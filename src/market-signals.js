@@ -81,7 +81,7 @@ function stampOnLine(r,rows,i,compact=false){
  if(mult){
   const j=rows.slice(0,i).findLastIndex(p=>p.shop===m);
   const source=j<0?'Saved reward':'Set up by #'+(j+1);
-  return '<div class="attached-pass" data-pass="'+m+'"><b>'+mult+' '+merchName(m)+'</b>'+(compact?'':'<span>'+source+'</span>')+'</div>';
+  return '<div class="attached-pass" data-pass="'+m+'"><b>'+mult+' '+merchName(m)+' loyalty'+(mult==='×2.5'?' + Companion':'')+'</b>'+(compact?'':'<span>'+source+'</span>')+'</div>';
  }
  if(!r.stamps||r.stamps.spent||compact)return '';
  const {count,extra}=r.stamps,filled=count>=a.goal;
@@ -89,6 +89,6 @@ function stampOnLine(r,rows,i,compact=false){
  const claim=filled?loyaltyUse(rows,m):-1;
  const label=claim>i?'Unlocks '+loyaltyMultiplier(rows[claim])+' for #'+(claim+1):
   filled?'Next '+merchName(m)+' purchase earns ×2':money(count)+' / '+merchantGoal(m);
- return '<div class="line-progress">'+punches(m,count)+'<span>'+label+'</span>'+
-  (extra&&count-previous>1?'<span>Signature adds 1 stamp</span>':'')+'</div>';
+ return '<div class="line-progress">'+punches(m,count)+'<span>'+(filled?(a.spend?'Spend goal met':'Stamp card filled')+' · ':'')+label+'</span>'+
+  (extra?'<span>'+(count-previous>1?'Signature adds 1 stamp':'Signature extra used · only one fits')+'</span>':'')+'</div>';
 }

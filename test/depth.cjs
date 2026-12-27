@@ -1,5 +1,5 @@
 // Scripted diagnostics only. No search across seeds, hidden inventory or future weeks.
-// node test/depth.cjs [sample size] [cruise|tour|resort|order]
+// node test/depth.cjs [sample size] [cruise|tour|resort|order|chains]
 // node test/depth.cjs 200 starter 916530 compares immediate payout and efficiency.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const n=Number(process.argv[2]||200),mode=process.argv[3]||'cruise',replaySeed=process.argv[4];
@@ -63,7 +63,45 @@ function diagnostic(){
   }
   return mode==='starter'?s.points:Number(s.points>=tripOf(s).goal);
  }
- if(mode==='starter'){
+ if(mode==='chains'){
+  // Same purchase and upgrade policies on both sides. Only the calendar differs.
+  for(const trip of Object.keys(trips))for(const plan of ['exchange','hold','choose']){
+   const wallet=plan==='exchange'?wallets[2]:wallets[3],scores=[];
+   const counts={choices:0,raises:0,boosts:0,exchanges:0,extraStamps:0,companion:0};
+   for(let i=0;i<n;i++){
+    let s=newRun('DEPTH'+i,wallet,trip);
+    if(plan==='choose'&&s.cal[1].cat!==2){navigatorChoose(s,1,2);counts.choices++}
+    for(let week=1;week<=4;week++){
+     if(has(s,'Exchange')&&s.points>=10000){convertPoints(s);counts.exchanges++}
+     const lines=[];
+     if(plan!=='exchange'&&week<=2){
+      // Set up Evergreen now, then use the stay actually on sale next week.
+      lines.push(week===1?{id:4,card:'Signature'}:{id:5,card:'Companion'});
+     }
+     const rest=preview(s,lines).next;
+     if(week===1&&lines.length)rest.deals=rest.deals.filter(d=>d.shop!=='Evergreen');
+     s.cart=lines.concat(picks(rest));
+     s=checkout(s).next;end(s);
+     if(week<4){
+      const list=upgrades(s);
+      let k=list.findIndex(u=>u.t==='mod'&&u.fee<=s.points);
+      if(k>=0)counts.boosts++;
+      else if(week===1){
+       k=list.findIndex(u=>u.t==='raise'&&u.fee<=s.points);
+       if(k>=0)counts.raises++;
+      }
+      advance(s,k,k>=0&&list[k].t==='mod'?wallet[0]:undefined);
+     }
+    }
+    counts.extraStamps+=s.log.filter(r=>r.stamps?.extra).length;
+    counts.companion+=s.log.filter(r=>r.details?.some(([k])=>k.includes('+ Companion'))).length;
+    scores.push(s.points);
+   }
+   scores.sort((a,b)=>a-b);
+   console.log(trip,plan,JSON.stringify({wins:scores.filter(x=>x>=trips[trip].goal).length,
+    quartiles:[.25,.5,.75].map(q=>scores[Math.floor(q*n)]),...counts}));
+  }
+ }else if(mode==='starter'){
   for(const policy of ['largest','efficiency']){
    const scores=Array.from({length:n},(_,i)=>run(i,wallets[0],policy)).sort((a,b)=>a-b);
    const median=(scores[Math.floor((n-1)/2)]+scores[Math.floor(n/2)])/2;

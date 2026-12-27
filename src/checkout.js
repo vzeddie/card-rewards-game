@@ -10,24 +10,30 @@ function checkoutSteps(r){
   total=factor?Math.round(total*factor):total+value;
   const label=rewardLabel(r,k,value);
   const kind=i===0?'base':k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
-   k.includes('Crown sequence')?'crown':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
+   k.includes('Crown sequence')?'crown':k.startsWith('Resort week')?'guest':k.includes('three categories')?'trio':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
   return {before,total,rate,factor:factor||1,kind,
-   label:i===0?label.split(' · ')[0]+' · '+rate+' pts/cr':factor?label:
+   label:i===0?(r.details[1]?.[0].startsWith('Remaining credits')?label:label.split(' · ')[0]+' · '+rate+' pts/cr'):factor?label:
+   kind==='guest'?'Resort guest bonus +'+pts(value):
    (k.includes('three categories')?'Trio bonus':kind==='promo'?cats[merchants[r.shop].cat]+' week':kind==='offer'?r.card+' offer':label.split(' · ')[0])+' +'+pts(value)};
  });
 }
 // Each beat has its own reading time. Long carts may speed up ordinary
 // purchases, but a multiplier always gets its own reveal and hold.
+const fillHold=580,trioHold=620;
 function paymentBeats(r,length){
  const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
  const pace=big?1:Math.max(.65,Math.min(1,4/length));
  let duration=(big?310:195)*pace;
  for(const step of steps){
   step.at=duration;
-  step.ms=step.factor>1?875:(big?510:steps.length===1?350:390)*pace;
+  step.ms=step.factor>1?875:step.kind==='trio'?trioHold:(big?510:steps.length===1?350:390)*pace;
   duration+=step.ms;
  }
- return {steps,big,pace,bankAt:duration,end:duration+(big?535:260*pace)};
+ // A fill gets its own short pause. Ordinary progress shares the deposit.
+ const progress=r.stamps&&!r.stamps.spent&&r.note?
+  {at:duration,filled:r.note.includes('next purchase')}:null;
+ if(progress?.filled)duration+=fillHold;
+ return {steps,big,pace,progress,bankAt:duration,end:duration+(big?535:260*pace)};
 }
 function checkoutTrip(cart,practice){
  const dest=practice?{name:'Island weekend',goal:weekendGoal}:tripOf(cart.next);
@@ -91,6 +97,7 @@ function rewardArt(r,hit){
   const pass=merchantSign(r.shop)+punches(r.shop,merchants[r.shop].goal);
   return [0,1].map(()=>'<div class="stamp-split">'+pass+'</div>').join('');
  }
+ if(hit.kind==='trio')return offerSeal('Trio','3/3 categories');
  if(hit.kind==='voucher')return '<div class="gold-rip">'+ic('gift')+' Gold voucher</div>';
  if(hit.kind==='promo')return '<div class="promo-swipe">'+ic('tag')+cats[merchants[r.shop].cat]+' week</div>';
  if(hit.kind==='offer')return offerSeal(r.card,'Weekly offer');
@@ -141,7 +148,7 @@ function runSwipe(play){
   fill.style.transform='scaleX('+Math.min(1,amount/trip.goal)+')';
  };
  bank(0);
- let start=null,last=-1,power=1,banking=false,printed=false;
+ let start=null,last=-1,power=1,banking=false,printed=false,punched=false;
  function frame(now){
   if(checkoutPlaying!==play)return;
   start??=now;
@@ -162,6 +169,14 @@ function runSwipe(play){
    const value=Math.round(hit.before+(hit.total-hit.before)*(1-(1-k)**3));
    number.textContent='+'+money(value);
    total.textContent=pts(play.credit+value);
+  }
+  if(!punched&&timing.progress&&t>=timing.progress.at){
+   punched=true;
+   const {filled}=timing.progress;
+   $('hitBadge').textContent='';
+   $('rewardArt').innerHTML='<div class="punch-beat">'+merchantSign(r.shop)+punches(r.shop,r.stamps.count)+'</div>';
+   $('hitReason').textContent=filled?'Reward ready · next visit ×2':money(r.stamps.count)+' / '+merchantGoal(r.shop);
+   if(filled)blip(6,.12);
   }
   if(t>=bankAt){
    if(!banking){

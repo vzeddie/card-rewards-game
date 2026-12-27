@@ -101,7 +101,7 @@ function paymentOffer(d,prior,receipt){
  return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
   (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+stampTrack(prior,d.shop)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
   (merchants[d.shop].spend?'':'<p>Earn 1 stamp per item. Stamps carry over between weeks.</p>')+'</details>')+
-  (promo.cat===d.cat?'<div class="salehint">'+(remaining?cats[d.cat]+' week · +'+promo.rate+' pts per credit on '+cr(Math.min(remaining,d.price))+' of this purchase.':'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
+  (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?cats[d.cat]+' week · +'+promo.rate+' pts per credit on '+cr(Math.min(remaining,d.price))+' of this purchase.':'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
 }
 function dealModal(id,i=-1,again=false){
  const state=inGuide?practiceModel(guide).s:s;
@@ -119,7 +119,7 @@ function dealModal(id,i=-1,again=false){
  const r=c&&can?transact(after,queued):null;
  const picker='<div class="choose-label">'+(c?'Pay with':'Choose a card to see its effects')+'</div><div class="tenders">'+state.wallet.map(name=>
   btn('choose:'+name,chipcard(name)+cardName(name)+(offerMatches(prior,d,name)?offerSeal(name,'Offer'):'')+(name===c?ic('check'):i>=0&&state.cart[i].card===name?small('Current'):''),
-   'tender '+(name===c?'selected':''),false,'Pay with '+name)).join('')+'</div>';
+   'tender '+(name===c?'selected':''),false,'Pay with '+name+(name===c?' · selected':'')+(i>=0&&state.cart[i].card===name?' · current':'')+(offerMatches(prior,d,name)?' · weekly offer':''))).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+' rules & offers')+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-available.credits)+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
@@ -128,9 +128,9 @@ function dealModal(id,i=-1,again=false){
   btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',i<0?'Add to cart':'Update cart','yellow big',!can||!r),again);
  if(again){
   panel.querySelector(queued.card?'.tender.selected':'[data-do="voucher"]')?.focus({preventScroll:true});
-  const quote=panel.querySelector('.effects');
-  if(quote){
-   const overlap=quote.getBoundingClientRect().bottom-panel.querySelector('.dfoot').getBoundingClientRect().top;
+  const effects=panel.querySelector('.effects');
+  if(effects){
+   const overlap=effects.getBoundingClientRect().bottom-panel.querySelector('.dfoot').getBoundingClientRect().top;
    const room=panel.querySelector('.tenders').getBoundingClientRect().top-panel.querySelector('.dhead').getBoundingClientRect().bottom;
    if(overlap>0)panel.scrollTop+=Math.max(0,Math.min(room-7,overlap+8));
   }
@@ -167,7 +167,8 @@ function progressClues(r,prior,after){
   if(a.diverse)used('Trio bonus',settled.u.diverse);
   else notes.push('Trio · '+count(a)+'/3 → '+count(b)+'/3 categories'+(a.marks[cat]?' · already counted':''));
  }
- if(c==='Seasonal')notes.push(cardProgress(c,after)+' after this purchase'+(cat!==prior.cal[prior.week-1].cat?' · outside featured category':''));
+ if(c==='Seasonal')notes.push('Seasonal · '+cardProgress(c,after)+' after this purchase'+(cat!==prior.cal[prior.week-1].cat?' · outside featured category':''));
+ if(cat===prior.cal[prior.week-1].cat&&a.cap===PROMO_CAP)used('Weekly promotion cap',settled.u.cap===PROMO_CAP);
  if(c==='Summit'&&!b.summit)notes.push('Big buy needs 2,500 CR');
  if(has(prior,'Crown')&&!b.crown&&(c==='Crown'||b.used.length!==a.used.length))
   notes.push('Crown · '+Math.min(2,b.used.length)+'/2 setup cards after this purchase. '+(b.used.length>=2?'Next Crown purchase of 3,000 CR or more qualifies.':'Use two different cards for at least 500 CR each.'));
@@ -183,9 +184,9 @@ function effectPreview(r,prior,after){
  const notes=simple?[]:progressClues(r,prior,after);
  if(!simple&&!r.stamps.spent){
   const a=merchants[r.shop],delta=r.stamps.count-loyalty(prior,r.shop).count;
-  notes.unshift(punches(r.shop,r.stamps.count)+' '+(a.spend?money(r.stamps.count)+' / '+merchantGoal(r.shop):'+'+delta+' stamp'+(delta===1?'':'s'))+
+  notes.unshift('<span class="stampstat">'+punches(r.shop,r.stamps.count)+' '+(a.spend?money(r.stamps.count)+' / '+merchantGoal(r.shop):'+'+delta+' stamp'+(delta===1?'':'s'))+
    (r.stamps.extra?(delta===2?' · Signature extra':' · extra stamp used, only one fits'):'')+
-   (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×2':''));
+   (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×2':'')+'</span>');
  }
  return '<div class="ticket effects col" role="status"><b>On this purchase</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
 }

@@ -182,20 +182,12 @@
  .practiceoffers .stamp-key .shop-sign{font-size:11px;gap:2px}
 }
 
-/* Ordered checkout. Highlight the increment and keep the subtotal secondary. */
-.running-score{background:#f5efff;border-radius:9px;padding:7px 9px;margin:4px 0;flex-wrap:wrap;gap:4px}
-.running-score>div:first-child{font-size:18px}
-.running-score>div:last-child{font-size:13px;color:#5a4d73}
+/* Unpaid cart actions and credit balances. */
 .orderline .lineactions{justify-content:flex-end;gap:10px}
 .orderline .lineactions:empty{display:none}
 .lineactions .danger{margin-right:auto}
-.chain .steps{border-left:2px solid #bcb1e4;margin-top:8px;padding-left:9px}
 .cart-totals{gap:7px}
-.cart-totals .ticketfoot{font-size:18px}
-.mini-earn{font-size:13px;margin-top:5px;flex-wrap:wrap;gap:5px}
 @media(max-width:359px){
- .running-score{padding:6px}
- .running-score>div:first-child,.cart-totals .ticketfoot{font-size:16px}
  .orderline .lineactions{gap:7px}
  .orderline .lineactions button{font-size:13px}
 }
@@ -218,3 +210,10 @@
 .nav-status{background:#eee9ff;color:#412882;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:700}
 .calweek{min-width:0;overflow-wrap:anywhere}
 .calweek .mint{font-size:14px;padding:8px 4px;white-space:normal}
+.punch-beat{display:flex;align-items:center;gap:9px;border-radius:12px;padding:8px 12px;background:#eafff4;color:var(--ink);border:var(--border);box-shadow:var(--shadow);animation:stamp-it .2s both}
+.punch-beat .spend-track{width:85px}
+.sr-edit{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.orderline button{scroll-margin-block:90px}
+@media(max-width:460px){
+ .practiceoffers .stamp-keys:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}

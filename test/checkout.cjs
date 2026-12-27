@@ -79,6 +79,9 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:108000}},true).crossing,-1);
  assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:150000}},false).crossing,1);
  assert.match(app.innerHTML,/×2 Evergreen/);assert.match(app.innerHTML,/paid-card/);
+ const fill=paymentBeats(receipt.rows[0],2);
+ assert(fill.progress.filled&&fill.bankAt>fill.progress.at);
+ assert.equal(paymentBeats(receipt.rows[1],2).progress,null);
  assert.equal(checkoutSteps(receipt.rows[1]).at(-1).factor,2);
  input('learn:pay');assert.equal(guide.stage,'receipt');
  assert.equal(practiceModel(guide).balance.points,56500);
@@ -87,6 +90,15 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('learn:deal:3');input('choose:Trio');input('add');
  assert.doesNotMatch(app.innerHTML,/12,000|short|Pay for this cart/);
  input('learn:review');assert.doesNotMatch(app.innerHTML,/12,000 pts/);assert.equal(practiceModel(guide).cart.total,12000);
+ // A saved practice cart may need a reversible safety hint in week three.
+ const trapped={stage:'cart',cart:[practiceLine(7)],past:[
+  {cart:[9,10].map(id=>practiceLine(id)),pick:'card'},
+  {cart:[3,3,2,1].map(id=>practiceLine(id)),pick:'raise'}
+ ]};
+ enterGuide(copy(trapped));assert.match(app.innerHTML,/Show a hint/);
+ input('learn:try');assert.equal(guide.cart.length,2);
+ input('learn:undo');assert.deepEqual(guide,trapped);
+ input('learn:try');input('learn:remove:1');assert.equal(priorPracticeCart,null);
  input('learn:exit');
  s=newRun('ROAM');render();
  assert(!panel.open);assert.match(app.innerHTML,/weekly offer on/);
@@ -107,6 +119,9 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('item:5');noChoice();input('choose:Signature');input('add');
  assert.doesNotMatch($('notice').textContent,/pts|points/);
  assert.doesNotMatch(app.innerHTML,/Projected reward/);
+ for(const action of ['help','card:Signature','loyal:Evergreen','offers']){
+  input(action);assert.doesNotMatch(popup(),/31,000 pts|Trip balance after payment|Show math/);input('close');
+ }
  input('offers');assert.match(popup(),/My card offers/);input('close');
  input('edit:0');noChoice();input('cart');
  assert.doesNotMatch(popup(),/Reordered|from reordering/);
@@ -137,7 +152,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  const total=preview(s).total;
  assert(!popup().includes(pts(total)));
  assert.equal(total,31000);input('pay');input('pay');
- assert.equal(s.points,total);assert.equal(s.log.filter(r=>r.card).length,2);
+ assert.deepEqual(loadSave(),s);assert.equal(s.points,total);assert.equal(s.log.filter(r=>r.card).length,2);
  assert(popup().includes(pts(total)));
  assert.match(ledger(),/class="steps"/);
  // Remove occurrences, not products. Replaying changes reservations only.
@@ -159,6 +174,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('edit:1');input('choose:Trio');assert.doesNotMatch(popup(),/Apply 1.5× voucher/);
  input('voucher');input('add');assert(!s.cart[1].v);
  assert(preview(s).next.u.crown);
+ checkoutPlaying={};input('remove:2');assert.deepEqual(s,original);checkoutPlaying=null;
  input('remove:2');assert(!preview(s).next.u.crown);
  assert.deepEqual(s.cart.map(l=>l.id),[4,4,5]);
  assert.equal(preview(s).next.voucher,0);
@@ -205,7 +221,6 @@ const samples=vm.runInContext(String.raw`(()=>{
   assert.equal(records[route],0);
   input('replay');assert.equal(s.trip,route);
  }
- // Replay the four-week cruise through the same actions used by the UI.
  // Read an old v1 cart and preserve both generations of discounted ledger entries.
  s=newRun('PLAN',['Navigator','Signature','Trio']);
  delete s.navigatorUsed;s.points=20000;s.cart=[planned(4,'Signature')];
@@ -227,7 +242,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.log.length,untouched.log.length+1);assert.equal(s.log.filter(r=>r.card).length,0);
  assert.deepEqual(loadSave(),s);assert.equal(s.points,20000);
  assert.match(showWallet(),/Used this month/);
- // This locks in scoring and checks that totals stay hidden until Pay.
+ // Replay the four-week cruise. Lock in scoring and keep totals hidden until Pay.
  s=newRun('916530');tab='shop';filter='All';render();
  const basket=(lines,total)=>{
   for(const [id,c,v] of lines){
@@ -299,4 +314,4 @@ const samples=vm.runInContext(String.raw`(()=>{
  }
  return samples;
 })()`,context);
-console.log('Single-card quotes, edits, receipt playback, repeated pay and '+samples+' stacked checkouts passed');
+console.log('Effect previews, edits, removals, Navigator, receipt playback, repeated pay and '+samples+' stacked checkouts passed');

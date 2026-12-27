@@ -4,7 +4,7 @@ function cartSequence(rows){
  let running=0;
  return rows.map(r=>{running+=r.pts;return {r,running}});
 }
-function cartClues(r,rows,i,prior,after){
+function cartClues(r,rows,prior,after){
  const terms=effectTerms(r).filter(t=>!t.includes(' loyalty'));
  const notes=progressClues(r,prior,after);
  const why=[rewardLabel(r,...r.details[0])];
@@ -29,8 +29,7 @@ function cartList(rows){
  return '<div class="sequence-help">Pay in the order you add items. Edit payment or remove any item.</div>'+
  '<div class="sortlist">'+rows.map((r,i)=>{
   const after=copy(prior);transact(after,state.cart[i]);
-  const clues=cartClues(r,rows,i,prior,after);prior=after;
-
+  const clues=cartClues(r,rows,prior,after);prior=after;
   return '<div class="sortrow"><div class="grow col orderline">'+
    '<div class="row">'+thumb(r.id)+'<div class="grow">'+merchantSign(r.shop)+'<b class="line-name">'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+'</div></div>'+
    stampOnLine(r,rows,i)+clues+
@@ -49,7 +48,7 @@ function miniCart(cart){
   const focus=terms.filter(t=>t.startsWith('×')||t.includes('offer')||t.includes('Trio bonus'));
   if(setup)focus.unshift(merchName(r.shop)+' ready');
   return '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
-   tokens((focus.length?focus:terms).slice(0,2))+'</div>','plain grow')+'</div>';
+   tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+'</div>';
  }).join('')+'</div>';
 }
 

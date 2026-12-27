@@ -1,4 +1,4 @@
-# Rewards Roguelike · Pre-alpha 0.7
+# Rewards Roguelike · Pre-alpha 0.8
 
 PerkMart is the fictional shop. The game title is open. This build asks whether ordering a small payment to set up a much larger one makes four weeks of deals worth replaying.
 
@@ -11,24 +11,50 @@ node build.cjs
 node test/run.cjs
 node test/checkout.cjs
 node test/reset.cjs
+node test/run.cjs --verify
 ```
 
 The source and assets are authoritative. The generated HTML contains the same code, illustrations, fonts and font licenses. For a smaller review diff, focus on `src/`, `test/`, `scripts/` and `build.cjs`.
 
-### What changed in 0.7
+### What changed in 0.8
 
-- Add deals in the order they should pay. Each line shows its own earnings, a running cart total and an expandable breakdown. Undo removes only the newest item. Payment edits keep the same item and position. Changing a card or voucher recalculates all later effects. The trip balance changes only when the player pays.
-- Each merchant has one shared loyalty reward for the month. The stamp tracker identifies the cart line that claims it. Colored tickets indicate the paying card required by each weekly offer. The purple heart still identifies a Signature partner.
-- The island tutorial asks players to find a partner and plan a stay sequence. Inline tips introduce offers, extra checkouts, exchanges and calendar planning in the first regular run. The credit fees for that week's upgrade shop appear before payment.
-- Checkout animates the scored receipt. Each multiplier gets time on screen even in a long cart. The meter prints a funded ticket when a payment crosses the goal. Only a successful week-four booking earns the booked stamp. Skip and reduced motion preserve the complete result.
+- Pick a deal and choose one card to see the applicable rate, covered credits, active offers, progress and separate multipliers. The trip meter uses settled points. Pay to discover each payout and inspect the arithmetic in the receipt or ledger.
+- Build the sequence by adding purchases. Edit a payment in place to see which later claims would change. Remove any unpaid occurrence to release its stock, credits and voucher. The other purchases retain their order. Adding a removed deal again puts it last.
+- Navigator reveals the calendar and lets its holder change one future unreserved category per month. Confirming reserves the week for free and keeps the rate. Stock remains a surprise. Paid reservations, influence and rerolls cost 1,000, 1,500 and 2,000 PT respectively for every wallet.
+- Checkout shows stamp progress and pauses briefly when a reward becomes ready. Trio completion gets a dedicated marker. Skip, Escape or reduced motion lead to the scored receipt. The upgrade reminder lists optional credit costs. The selection appears when the week ends.
 
-No rates, targets, deal generation, shop prices or upgrade effects changed in this release. Existing saves retain their purchase order. Earlier playtest reports below describe older behaviour where the cart could be reordered and points stayed hidden.
+The purchase scorer, rates, goals, fixed practice inventory and safety thresholds are unchanged. Existing v1 runs keep their cart and settled history. A missing Navigator flag means the choice is available when the card is held. Replacing it cannot restore a spent choice. The ledger still explains past discounts, without refunds or new charges. The Everyday migration and separate practice replay still apply.
 
 ### Fast playtest
 
-1. In the tutorial, buy both Orchard items on Signature in week one and check the shared reward next week. Try both products and see which one spends the reward.
-2. In week three add the Alpine cabin on Signature and then the Lagoon villa. Look for the link between rows. Change the cabin payment to Trio if you own it. The items stay put while the second payout changes.
-3. For a repeatable full run, choose the cruise with Trio, Signature and Exchange and enter seed `916530`. The action sequence in `test/checkout.cjs` covers an 83,400 PT flight, a second cart that crosses the threshold, a voucher that dips below it, and a 190,275 PT finish. A different set of choices will give different results.
+1. Find a heart on a 2,000 CR deal in practice. Choose Signature, check its rate and pay. Open the receipt to connect the rate to the points. Try Trio in week two and check which categories count.
+2. Jump to week three from a fresh practice month. Add Alpine cabin and Lagoon villa on Signature. Find the setup and claim before Pay. Preview Trio on the cabin, cancel and check the link again. Remove one stay and watch the tracker. With both original lines restored in order, Pay reveals 4,000 and 24,000 PT.
+3. Start a cruise with Navigator. Compare the week-three rate before and after choosing another category. Verify the reservation in Calendar and the free entry in Ledger. Check whether the deals that arrive fit your plan.
+4. Replay cruise seed `916530` with Trio, Signature and Exchange. The exact actions in `test/checkout.cjs` cover an 83,400 PT flight, a second checkout crossing the goal, a voucher taking the balance below it, and a 190,275 PT finish.
+
+### Pre-alpha 0.8 diagnostics
+
+The existing 50-seed simulations and 200-seed order and destination checks produced identical output on 0.7 and 0.8. Those policies ignore the calendar. The table shows wins over DEPTH0 through DEPTH199 using the existing efficiency policy.
+
+| Wallet | Cruise | Resort | Tour |
+| --- | ---: | ---: | ---: |
+| Trio / Signature / Exchange | 6 | 3 | 1 |
+| Summit / Crown / Seasonal | 122 | 93 | 59 |
+| Reserve / Dividend / Exchange | 12 | 21 | 7 |
+| Companion / Signature / Navigator | 4 | 9 | 1 |
+| Reserve / Trio / Seasonal | 41 | 43 | 26 |
+
+Run `node test/depth.cjs 200 chains` for a separate paired comparison. Both loyalty policies buy the cabin on Signature first, save Evergreen for week two and use Companion on the villa or day pass that actually arrives. Remaining purchases use immediate points per credit. The choice policy sets week two to Hotels unless already featured, using Navigator on 168 seeds. It reads no future stock. The exchange comparison uses Reserve, Dividend and Exchange and trades at each eligible weekly start.
+
+| Destination | No choice, wins and median PT | Choose Hotels, wins and median PT | Exchange, wins and median PT |
+| --- | ---: | ---: | ---: |
+| Cruise | 5 · 130,000 | 12 · 137,200 | 12 · 128,150 |
+| Resort | 10 · 163,850 | 23 · 171,150 | 21 · 168,400 |
+| Tour | 0 · 153,900 | 0 · 163,400 | 7 · 172,400 |
+
+Each group used 375 boosts and 77 raises. The exchange wallet traded 600 times per destination. The script also prints quartiles, Signature extra stamps and Companion redemptions. A calendar change can affect card offers and tie-breaking through display order. The fixed shopping policy rarely adapts to trip objectives. These scripted outcomes leave the wallet gap and World tour strategy open for testing. No balance adjustments were made.
+
+In fresh-player sessions, ask which line will use the reward before checkout and why. Watch for transfer to another merchant, whether the fee reminder supports planning, and whether players want another run. Record seed, starters, discoveries, score and confusion separately. Human sessions and physical touch testing remain open.
 
 ## Play experience plan
 
@@ -37,7 +63,7 @@ PerkMart is the storefront. The player’s discovery is that a humble purchase c
 1. Practice an island weekend. Start with Signature and a comparison between equally priced items. Add the option of Trio after the first receipt. Teach category tracking in week 2, stamp timing in week 3 and a limited shared dining offer in week 4. Show only one targeted explanation at a time. Keep the tutorial skippable, preserve the trip through three shops, and let the final checkout decide.
 2. Pick a trip and a three-card wallet or enter the cruise with the defaults. Spend four weekly paydays. Stock and offers vary by seed, never filtered for a win. The calendar shows partial information. Preserve CR for later stock or pay points to shape future offers.
 3. Browse one fake shop. Each item has its own illustration, each merchant has a distinct sign, a card carries its own color, name and family lettering. Keep business rules in consistent type. Read a price in CR, a rate in PT per CR, a flat award in PT, and a true multiplier with ×. Use the same language everywhere.
-4. Quote one card by tapping it. Top-down cart order determines which line gets each effect. Explain why an effect is active, reserved or unavailable at this point in the cart. Show the payout and running total without any reordering controls. Settle only after Pay and animate the contribution of each bonus in sequence. Receipt, shop and ledger must agree.
+4. Choose one card at a time. Top-down cart order determines which line gets each effect. Explain why an effect is active, reserved or unavailable at this point in the cart. Show the effects and reserve the payout for checkout. Settle only after Pay and animate the contribution of each bonus in sequence. Receipt, shop and ledger must agree.
 5. In a full run, pay again while stock and budget last. Exchange settled points for CR once a week. End the week for a new card, payday increase, family status, targeted boost, voucher or a pass. Preview the real fee and next payday before committing. Five slots maximum.
 6. Book at or above the goal after week 4. Preserve recent seeds, personal bests and a passport of trips. Change incentives with two optional destinations. Keep the main cruise free of those extra rules. New attempts start without permanent power. Reset includes all local progress.
 7. Playtest the transfer of learning. Can someone spot the same timing play in dining after learning it in hotels? Can they predict which purchase gets a multiplier before adding it? Do they change a plan when the destination changes? Evaluate these separately from win rate. Keep visuals and animation provisional.
@@ -65,7 +91,11 @@ A four-week run starts with three cards from five families. Earn 150,000 points 
 
 Provisional values include 400 credits per week for each extra wallet slot, +1,500 from a higher payday, a 2,000-credit weekly promotion cap and once-weekly card offers. Calendar changes never guarantee the inventory. The prototype uses all ten cards from the start so players can test different combinations. No permanent power progression.
 
-## Historical playtest record before 0.6
+## Historical experiments and playtest records
+
+The following notes describe earlier versions. Pre-alpha 0.7 exposed computed payouts and running totals before payment and allowed only last-item undo. Earlier builds experimented with cart reordering. Both experiments are retired. Navigator’s former fee discount applies only to historical entries.
+
+### Before 0.6
 
 Every new month rolls a random seed. No check filters for winnability or equal odds between wallets. For the repeatable test, enter ROAM with Everyday, Signature and Exchange. Pay for Alpine cabin on Signature before Lagoon villa to get 35,000 instead of 24,400. A browser run with a calendar reservation, reroll, Signature boost, higher payday and Summit finished at 154,450. A skip-only run lost. Mobile layouts checked at 320, 390 and 500 CSS pixels. Physical Android, persistence on particular file viewers, and audio quality still need device testing.
 
