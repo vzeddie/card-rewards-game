@@ -59,21 +59,17 @@ function practiceFix(s){
    const cart=withLine(i,practiceLine(l.id,c));
    if(fits(cart))return {cart,tip:'Pay for '+name(l)+' with '+c+'.'};
   }
-  for(let j=0;j<lines.length;j++){
-   if(i!==j&&fits(moveLine(lines,i,j)))return {manual:true,tip:'Try a different order. Drag a purchase by its handle. The next purchase after the last stamp gets the bonus.'};
-  }
  }
  for(const l of all){
   const cart=[...lines,l];
   if(fits(cart))return {cart,tip:'Add '+name(l)+' on '+l.card+'.'};
  }
- for(const [i,old] of lines.entries())for(const l of all){
-  const cart=withLine(i,l);
-  if(fits(cart))return {cart,tip:'Replace '+name(old)+' with '+name(l)+' on '+l.card+'.'};
- }
- for(const [i,l] of lines.entries()){
-  const cart=lines.filter((_,j)=>j!==i);
-  if(fits(cart))return {cart,tip:'Remove '+name(l)+' to carry more credits into next week.'};
+ // A suggestion may change payment, append or undo the last item only.
+ const last=lines.at(-1),prefix=lines.slice(0,-1);
+ if(fits(prefix))return {cart:prefix,tip:'Undo '+name(last)+' to carry more credits into next week.'};
+ for(const l of all){
+  const cart=[...prefix,l];
+  if(last&&l.id!==last.id&&fits(cart))return {manual:true,tip:'Undo the last item, then add '+name(l)+' on '+l.card+'.'};
  }
  // If one change cannot do it, prefer an example with the fewest purchases.
  let level=[[]];
@@ -82,7 +78,7 @@ function practiceFix(s){
   for(const prefix of level)for(const item of all){
    const cart=[...prefix,item],d=findDeal(s,item.id);
    if(cart.filter(l=>l.id===item.id).length>d.stock||cart.reduce((sum,l)=>sum+findDeal(s,l.id).price,0)>s.credits)continue;
-   if(practiceFits(s,cart))return {manual:true,tip:'Try this cart instead. '+cart.map(l=>name(l)+' on '+l.card).join(', then ')+'.'};
+   if(practiceFits(s,cart))return {manual:true,tip:'Undo items from the end, then build this cart in order. '+cart.map(l=>name(l)+' on '+l.card).join(', then ')+'.'};
    next.push(cart);
   }
   level=next;

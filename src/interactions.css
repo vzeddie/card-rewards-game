@@ -60,18 +60,10 @@
  .tenders{grid-template-columns:1fr 1fr}
 }
 /* A single, ordered cart for practice and ordinary shopping. */
-.draghelp{font-size:14px;color:var(--muted);line-height:1.45}
+.sequence-help{font-size:14px;color:var(--muted);line-height:1.45}
 .sortlist{position:relative;isolation:isolate}
 .sortrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;padding:12px 0;background:white}
 .sortrow+.sortrow{border-top:1px dashed #b3accf}
-.sortrow>.grip{width:38px;min-height:56px;padding:0;box-shadow:none;border:1px solid #cdc6e5;background:#f1effb;border-radius:9px;color:#443b6b;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.gripicon{height:28px;width:26px;pointer-events:none}
-.sortlist.sorting{user-select:none;cursor:grabbing}
-.sorting .sortrow:not(.lifted){transition:transform .14s ease-out}
-.sortrow.lifted{z-index:5;outline:2px solid var(--ink);border-radius:9px;background:#fff9d4;box-shadow:0 6px 0 #211b4530,0 10px 16px #211b4526}
-.sortrow.lifted>.grip{background:var(--yellow);cursor:grabbing}
-.sortrow .positions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-basis:100%;padding:7px;font-size:14px;border-radius:10px;background:#f6f5fc}
-.positions button{min-height:40px;min-width:40px;padding:3px}
 .orderline{gap:4px}
 .orderline .thumb{height:42px;width:42px}
 .orderline .row b{overflow-wrap:break-word}
@@ -83,7 +75,6 @@
 .orderline .details summary{font-size:14px}
 .sortlist.mini{padding:4px 10px}
 .mini .sortrow{gap:6px}
-.mini .grip{min-height:44px;width:30px}
 .mini .sortrow .thumb{display:none}
 .mini .sortrow .grow{font-size:14px}
 .mini .sortrow .unit.points{font-size:13px}
@@ -101,7 +92,6 @@
 @media(max-width:365px){
  .orderline .row:first-child{grid-template-columns:1fr}
  .orderline .thumb{display:none}
- .sortrow>.grip{width:32px}
  .sortrow .tag{font-size:12px}
 }
 /* Mask the real control, leaving its size and location intact. */
@@ -128,8 +118,8 @@
 .ribbon-stack:after{content:"";inset:auto 0 0;height:30%;position:absolute;background:linear-gradient(transparent,#211b43)}
 .paystrip{height:var(--strip);color:var(--ink);background:#fff;border-radius:12px;padding:10px;box-sizing:border-box;transform-origin:top left;border-bottom:3px dashed #bcb6dd}
 .paystrip .thumb{width:43px;height:43px}
-.paystrip.cut{animation:tear calc(620ms * var(--pace)) ease-in-out forwards}
-.paystrip.cut~.paystrip{opacity:.62;animation:advance-slip calc(470ms * var(--pace)) calc(225ms * var(--pace)) ease-in-out forwards}
+.paystrip.cut{animation:tear calc(480ms * var(--pace)) ease-in-out forwards}
+.paystrip.cut~.paystrip{opacity:.62;animation:advance-slip calc(330ms * var(--pace)) calc(165ms * var(--pace)) ease-in-out forwards}
 @keyframes tear{0%,32%{transform:none;opacity:1}48%{transform:translateX(-4%) skewX(9deg)}73%{transform:translate(55%,5%) skewX(-23deg);opacity:1}100%{transform:translate(127%,5%) skewX(-33deg);opacity:0}}
 @keyframes advance-slip{to{transform:translateY(-100%);opacity:.65}}
 .paystage{height:clamp(280px,43dvh,362px);position:relative;isolation:isolate;display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse,#6942bd 0%,#36226d 44%,#211b43 73%)}
@@ -188,7 +178,6 @@
  .paystrip .thumb{display:none}#hitBadge{right:6%}
  .checkout-foot .unit{font-size:17px}.checkout-foot{padding-inline:12px}
 }
-@media(prefers-reduced-motion:reduce){.sorting .sortrow:not(.lifted){transition:none}}
 #paying{color:#e0d7ff;font-size:14px;font-weight:700;margin:0}
 #inFlight{display:block;line-height:1.25}
 .paystrip.cut+.paystrip small:before{content:'Next · '}

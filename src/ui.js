@@ -6,7 +6,7 @@ const inks={
  Signature:'#7344a5',Companion:'#b12668',Seasonal:'#a84b06',Navigator:'#bb303a',
  Summit:'#243763',Crown:'#422047'
 };
-const familyIcon=['wallet','repeat','heart','sun','gem'];
+
 const paths={
  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
  grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
@@ -33,7 +33,7 @@ const btn=(a,t,cl='',disabled=false,label='')=>'<button type="button" class="'+c
 const row=(a,b,cl='')=>'<div class="spread '+cl+'"><div>'+a+'</div><div>'+b+'</div></div>';
 const small=t=>'<small>'+t+'</small>',tag=(t,cl='')=>'<span class="tag '+cl+'">'+t+'</span>';
 const pts=n=>money(n)+' pts',cr=n=>money(n)+' cr',color=c=>inks[c];
-const chipcard=c=>'<i aria-hidden="true" class="cardicon" style="--color:'+color(c)+'"></i>';
+const chipcard=c=>'<i aria-hidden="true" class="cardicon" style="--color:'+color(c)+'">'+ic(cardMarks[c])+'</i>';
 const paidCard=c=>'<span class="paid-card">'+chipcard(c)+cardName(c)+'</span>';
 const spr=id=>'<i class="sprite" style="--x:'+(.44+(id%4)*33.04)+'%;--y:'+(.44+Math.floor(id/4)*33.04)+'%"></i>';
 const thumb=id=>'<span class="thumb">'+spr(id)+'</span>';
@@ -200,11 +200,11 @@ function side(x){
  let n=s.cart.length;
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','Choose upgrade','yellow big fit')+'</div></aside>';
  return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+btn('exchange','Exchange','link')+'</div>'+
- (n?'<div class="gutter basketlist sortlist mini">'+x.rows.map((r,i)=>'<div class="sortrow" data-index="'+i+'">'+handle(i,r,n)+btn('edit:'+i,thumb(r.id)+'<div class="grow">'+dealName(r)+small(paidCard(r.card)+' · '+cr(-r.cr))+'</div>','plain grow')+'</div>').join('')+'</div>':'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
- '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini()+'</aside>';
+ (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
+ '<div class="gutter col divider">'+(n?row('Cart reward','+'+pts(x.total))+row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini()+'</aside>';
 }
-let layout='grid';
-try{if(localStorage.getItem(storage+'-layout')==='list')layout='list'}catch{}
+let layout=window.matchMedia?.('(max-width: 740px)').matches?'list':'grid';
+try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
 const heart='<svg class="sigheart" viewBox="0 0 28 26" aria-hidden="true"><path fill="#7542ae" stroke="#321956" stroke-width="1.5" d="M14 24C-11 8 6-5 14 6C22-5 39 8 14 24Z"/><path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" d="M16 9q-5-1.7-4.6 1.4c.3 2 5.5 1.1 5.1 3.7q-.4 2.8-5 1.1"/></svg>';
 const isSig=(d,x=s)=>has(x,'Signature')&&partner(d.shop);
 const sigLabel=(long=false)=>'<span class="siglabel" title="Signature partner" aria-label="Signature partner">'+heart+(long?'Signature partner':'')+'</span>';
@@ -214,9 +214,9 @@ function viewControl(){
 }
 function product(d,x){
  const stock=findDeal(x.next,d.id).stock,afford=d.price<=x.next.credits,feat=s.cal[s.week-1].cat===d.cat&&x.next.u.cap<PROMO_CAP;
- const l=loyalty(x.next,d.shop),ready=!l.spent&&l.count>=merchants[d.shop].goal;
- let t=!stock?(d.stock?'In cart':'Sold out'):ready?'×2 loyalty':feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
- const ribbon=t?'<span class="photoTag '+(!stock?'gone':ready?'redeem':'event')+'">'+t+'</span>':'';
+ const matches=dealOffers(d,x.next);
+ let t=!stock?(d.stock?'In cart':'Sold out'):feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
+ const ribbon=t?'<span class="photoTag '+(!stock?'gone':'event')+'">'+t+'</span>':'';
  const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold','',!stock,'Choose '+d.title);
  const pin=btn('pin:'+d.id,ic('pin'),'pin '+(s.pins.includes(d.id)?'on':''),false,(s.pins.includes(d.id)?'Unpin ':'Pin ')+d.title);
  const tagPrice='<div class="row price">'+coin+money(d.price)+'</div>';
@@ -224,34 +224,38 @@ function product(d,x){
  const merchant='<div class="dealtext">'+merchantSign(d.shop)+(isSig(d)?sigLabel():'')+small(cats[d.cat]+' · '+stock+' left')+'</div>';
  if(layout==='list')return '<article class="listing '+(!stock?'disabled':'')+'">'+
  btn('item:'+d.id,thumb(d.id),'plain listthumb',false,'Inspect '+d.title)+
- '<div class="grow">'+title+'<div class="byline">'+merchant+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+'</div>'+
+ '<div class="grow">'+title+'<div class="byline">'+merchant+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+matches+'</div>'+
  '<div class="action">'+tagPrice+buy+'</div>'+pin+'</article>';
  return '<article class="product '+(!stock?'disabled':'')+'">'+
  '<button data-do="item:'+d.id+'" aria-label="Inspect '+d.title+'" class="plain photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+art[d.img]+'">'+spr(d.img)+ribbon+'</button>'+
- pin+'<div class="body"><div class="byline">'+merchant+'</div>'+title+
+ pin+'<div class="body"><div class="byline">'+merchant+'</div>'+title+matches+
  '<div class="spread action">'+tagPrice+buy+'</div></div></article>';
 }
 function weeklyOffers(){
- const x=preview(s).next;
+ const cart=preview(s),x=cart.next;
  dialog('My card offers','<p>Each card has one offer this week. Pay with that card on its first matching purchase.</p>'+
  s.wallet.map(c=>{
   const {cat,pts:amount}=s.exclusive[c],available=x.deals.some(d=>d.cat===cat&&d.stock);
-  const status=s.u.offers.includes(c)?'Earned this week':x.u.offers.includes(c)?'In your cart':available?'':'Sold out';
-  return '<div class="offer-row">'+row(paidCard(c),status?tag(status):btn('offer:'+cat,'Show deals','link'))+
+  const status=s.u.offers.includes(c)?'Earned this week':x.u.offers.includes(c)?'On #'+(offerPosition(cart.rows,c)+1)+' in cart':available?'':'Sold out';
+  return '<div class="offer-row">'+row(offerSeal(c),status?tag(status):btn('offer:'+cat,'Show deals','link'))+
    '<p>Earn '+pts(amount)+' on your first purchase in <b>'+cats[cat]+'</b> with '+c+'.</p></div>';
  }).join(''),btn('close','Back to market','big yellow fit'));
 }
 function market(x){
+ const filters=['All',...cats,'Saved'];
  let cal=s.cal[s.week-1],show=s.deals.filter(d=>filter==='All'||(filter==='Saved'?s.pins.includes(d.id):cats[d.cat]===filter));
  return '<div class="layout"><div class="grow"><div class="promo">'+ic('tag')+'<div class="grow"><b>'+cats[cal.cat]+' week · +'+cal.rate+' pts per credit</b>'+small(cr(PROMO_CAP-x.next.u.cap)+' of bonus spend left'+(s.cart.length?' after cart':''))+'</div>'+btn('tab:cal','Calendar','link')+'</div>'+
  section('Weekly deals','<div class="row dealtools">'+viewControl()+btn('end','End week '+s.week,'mobileonly mint')+'</div>')+
- '<div class="filters">'+['All',...cats,'Saved'].map(t=>btn('filter:'+t,(t==='Saved'?ic('pin'):'')+t,'chip '+(filter===t?'active':''))).join('')+'</div>'+
- '<div class="legend">'+btn('offers',ic('tag')+'My offers','plain offer-link')+(has(s,'Signature')?btn('card:Signature',heart+'Signature partners earn 4 pts/cr','plain siglegend'):'') +'</div>'+
+ '<div class="filters">'+filters.map(t=>btn('filter:'+t,(t==='Saved'?ic('pin'):'')+t,'chip '+(filter===t?'active':''))).join('')+'</div>'+
+ '<div class="legend"><select class="mobile-filter" id="dealFilter" aria-label="Filter deals">'+
+ filters.map(t=>'<option '+(t===filter?'selected ':'')+'value="'+t+'">'+(t==='All'?'All deals':t)+'</option>').join('')+
+ '</select>'+btn('offers',ic('tag')+'Card offers','plain offer-link')+(has(s,'Signature')?btn('card:Signature',heart+'<span class="sig-long">Signature partners earn 4 pts/cr</span><span class="sig-short">Partners</span>','plain siglegend'):'')+'</div>'+
+ loyaltyBoard(x)+firstRunTip('market')+
  (show.length?'<div class="'+(layout==='list'?'listgoods box':'goods')+'">'+show.map(d=>product(d,x)).join('')+'</div>':'<div class="box empty"><h3>No saved deals this week</h3><p class="sub">Bookmark a deal to track it when it returns.</p></div>')+'</div>'+side(x)+'</div>';
 }
 function plastic(c,teaser=true){
  let f=cards[c].family;
- return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(familyIcon[families.indexOf(f)])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cards[c].tag):'')+'</div>'
+ return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(cardMarks[c])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cards[c].tag):'')+'</div>'
 }
 function exclusive(c,x=s){
  let a=x.exclusive[c];return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on your first purchase in '+cats[a.cat]+' this week'
@@ -261,11 +265,13 @@ function cardProgress(c,x=s){
  return ({Reserve:cr(income(x))+' per week',Trio:u.diverse?'Monthly bonus used':Object.keys(u.marks).length+' / 3 categories this month',Signature:u.partner?'Extra stamp used':'Extra stamp ready',Companion:u.companion?'Multiplier used':'Multiplier ready',Seasonal:cr(Math.max(0,SEASON_CAP-u.season))+' left at 5 pts/cr',Navigator:'All weeks visible',Summit:u.summit?'Big purchase used':'6 pts/cr ready',Crown:u.crown?'Sequence used':Math.min(2,u.used.length)+' / 2 setup cards used'})[c]||(u.converted?'Exchanged this week':cr(Math.round(value(x)))+' per exchange');
 }
 function showWallet(){
+ const cart=preview(s),after=cart.next;
  return section('My wallet · '+s.wallet.length+'/5',btn('exchange','Exchange points','yellow',locked()))+
- '<div class="walletgrid">'+s.wallet.map(c=>btn('card:'+c,cardSheet(c,s)+'<div class="card-status">'+cardProgress(c)+small(exclusive(c))+'</div>','walletitem box')).join('')+'</div>'+
+ '<div class="walletgrid">'+s.wallet.map(c=>btn('card:'+c,cardSheet(c,s)+'<div class="card-status">'+cardProgress(c,after)+small(!s.u.offers.includes(c)&&after.u.offers.includes(c)?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c))+'</div>','walletitem box')).join('')+'</div>'+
  section('Merchant loyalty',tag('Once per month'))+
  '<p class="loyal-intro">Each item earns one stamp at its merchant. Mirage tracks credits spent instead. Fill the target and your <b>next</b> purchase there earns double points. Each merchant pays out once, even across different weeks.</p>'+
- '<div class="support">'+Object.keys(merchants).map(m=>'<div class="sheet row">'+thumb(catalog.find(d=>d[2]===m)[0])+'<div>'+merchantSign(m)+(has(s,'Signature')&&partner(m)?sigLabel(true):'')+small(loyaltyText(s,m))+stampTrack(s,m)+'</div></div>').join('')+'</div>'+
+ (s.cart.length?small('Progress includes your cart.'):'')+
+ '<div class="support">'+Object.keys(merchants).map(m=>merchantPass(cart,m)).join('')+'</div>'+
  section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',s.voucher)+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status','+'+n+' pt/cr')).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost','+'+n+' pt/cr')).join('')+btn('catalog','All ten cards')+'</div>'
 }
 function calendar(){
@@ -298,16 +304,21 @@ function cartDialog(keep=false){
  const x=preview(s);
  dialog('Your cart · '+s.cart.length,
  row('<b>'+cr(s.credits)+'</b>',btn('exchange','Exchange points','link'))+
- (s.cart.length?cartList(x.rows)+
- '<div class="ticket">'+row('Spend',cr(x.cost))+row('Credits left',cr(x.next.credits))+'</div>':'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
+ (s.cart.length?feeReminder(x)+cartList(x.rows)+
+ cartTotals(x):'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
  s.cart.length?btn('close','Keep shopping')+btn('pay','Pay '+cr(x.cost),'big yellow'):btn('tab:shop','Shop deals','yellow big')+btn('end','End week '+s.week),keep);
 }
 function receipt(x){
- const target=pts(Math.max(0,tripOf(s).goal-s.points));
- dialog('Purchase complete','<div class="receipt col">'+receiptStory(x)+'<div class="ticket col">'+x.rows.map((r,i)=>'<details class="details" style="--i:'+Math.min(i,5)+'" '+(x.rows.length<4?'open':'')+'><summary>'+row(dealName(r)+small(paidCard(r.card)),ptChip('+'+pts(r.pts)))+'</summary>'+breakdown(r)+'</details>').join('')+
- '<div class="divider"></div>'+row('Total earned','<span class="total" id="added">+'+pts(x.total)+'</span>')+'</div>'+
- row('Credits left','<b>'+cr(s.credits)+'</b>')+row('Points balance','<b>'+pts(s.points)+'</b>')+progress(s.points,tripOf(s).goal)+small(s.points>=tripOf(s).goal?'Trip covered! Keep at least '+pts(tripOf(s).goal)+' through week 4.':target+' to the trip.')+
- (s.points>=10000&&!s.u.converted?btn('exchange','Exchange 10k pts for '+cr(Math.round(value(s))),'link'):'')+'</div>',
+ const trip=checkoutTrip(x,false),left=trip.goal-s.points;
+ const crossed=trip.crossing>=0;
+ dialog(crossed?'Trip covered!':'Purchase complete','<div class="receipt col">'+
+ (crossed?'<div class="'+(s.trip==='resort'?'island':'')+'">'+ticketArt(trip)+'</div>':'')+
+ '<div class="receipt-bank">'+row('Total earned','<b class="total" id="added">+'+pts(x.total)+'</b>')+
+ row('Credits left','<b>'+cr(s.credits)+'</b>')+row('Points balance','<b>'+pts(s.points)+'</b>')+progress(s.points,trip.goal)+
+ small(left<=0?'Keep at least '+pts(trip.goal)+' through week 4 to book '+trip.name+'.':pts(left)+' to the trip.')+'</div>'+
+ receiptStory(x)+firstRunTip('receipt')+
+ (s.points>=10000&&!s.u.converted?btn('exchange','Exchange 10k pts for '+cr(Math.round(value(s))),'link'):'')+
+ '<div class="ticket col">'+x.rows.map((r,i)=>'<details class="details" style="--i:'+Math.min(i,5)+'" '+(x.rows.length<4?'open':'')+'><summary>'+row(dealName(r)+small(paidCard(r.card)),ptChip('+'+pts(r.pts)))+'</summary>'+breakdown(r)+'</details>').join('')+'</div></div>',
  btn('close','Shop more','big')+btn('end','End week '+s.week,'big mint'));
 }
 function endModal(){
@@ -319,7 +330,7 @@ function endModal(){
 }
 function upgradeView(){
  const next=s.cal[s.week];
- return section('Week '+s.week+' complete',btn('tab:cal','Check calendar','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Pick one upgrade or save</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div><div class="layout"><div class="cardset">'+
+ return section('Week '+s.week+' complete',btn('tab:cal','Check calendar','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Pick one upgrade or save</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div>'+firstRunTip('upgrade')+'<div class="layout"><div class="cardset">'+
  upgrades(s).map((u,i)=>'<div class="shopcard box col">'+(u.c?cardSheet(u.c,s):'<h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>')+
  '<p class="grow">'+u.desc+'</p>'+btn('upgrade:'+i,(s[u.unit]<u.fee?'Need ':'Choose · ')+(u.unit==='credits'?cr:pts)(u.fee),'yellow big',s[u.unit]<u.fee)+'</div>').join('')+
  '<div class="shopcard box col"><h3>Save for next week</h3><p class="grow">Keep your points and credits. Start with '+cr(s.credits+income(s))+'.</p>'+btn('skip','Skip upgrade','mint big')+'</div></div>'+
@@ -338,6 +349,10 @@ function upgradeDialog(i,target=s.wallet[0]){
  btn('close','Cancel')+btn('next:'+i,'Buy & start week '+next.week,'yellow big'),panel.open&&!!$('target'));
 }
 document.addEventListener('change',e=>{
+ if(e.target.id==='dealFilter'){
+  input('filter:'+e.target.value);
+  $('dealFilter')?.focus({preventScroll:true});
+ }
  if(e.target.id==='target'){
   upgradeDialog(Number(e.target.dataset.upgrade),e.target.value);
   $('target').focus({preventScroll:true});
@@ -345,7 +360,8 @@ document.addEventListener('change',e=>{
 });
 function recap(){
  const won=s.points>=tripOf(s).goal,tx=s.log.filter(r=>r.card),best=tx.slice().sort((a,b)=>b.pts-a.pts)[0],nets=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
- return '<div class="endcard box"><div class="scene"></div><div class="gutter col">'+
+ return '<div class="endcard box '+(s.trip==='resort'?'island':'')+'"><div class="scene"></div><div class="gutter col">'+
+ (won?ticketArt(tripOf(s),true):'')+
  '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
  '<p>'+(won?'You have '+pts(s.points-tripOf(s).goal)+' left after redemption.':pts(tripOf(s).goal-s.points)+' short of the trip.')+'</p><h3>Net points per week</h3><div class="plots">'+nets.map((n,i)=>'<div class="plot">Week '+(i+1)+'<div><div style="width:'+Math.max(0,n)/Math.max(1,...nets)*100+'%"></div></div><b>'+money(n)+'</b></div>').join('')+'</div>'+
  (best?'<details class="details ticket"><summary>Best purchase · '+best.kind+' · +'+pts(best.pts)+'</summary>'+breakdown(best)+'</details>':'')+
@@ -360,16 +376,16 @@ function render(top=false){
  let page=tab==='shop'?market(preview(s)):tab==='cal'?calendar():tab==='wallet'?showWallet():tab==='receipt'?ledger():tab==='gift'?upgradeView():recap();
  app.innerHTML=header+'<main class="page">'+(tab==='shop'?hero():'')+
  (s.phase!=='shop'&&tab!=='done'&&tab!=='gift'?'<div style="margin-bottom:18px">'+btn('tab:shop',s.phase==='done'?'Run results':'Return to upgrades','yellow')+'</div>':'')+page+
- '<div class="foot"><span>Pre-alpha 0.6 · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
+ '<div class="foot"><span>Pre-alpha 0.7 · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
  markCurrencies(app);if(top)window.scrollTo(0,0)
 }
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Tap Signature in your wallet to see its partners.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the featured category qualify each week, across all cards.</p>'+
- '<p>A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
+ '<p>A colored ticket names the card with an offer on that deal. A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
  '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Mirage counts spending instead. Fill a merchant’s target, then the <b>next</b> purchase there doubles its points, bonuses included. Check progress in Wallet.</p>'+
- '<h3>Set the order</h3><p>Drag cart handles to rearrange purchases. Checkout runs from top to bottom. Loyalty, Crown and gold vouchers multiply the points after bonuses. Pay to reveal your total. Tap any receipt item to see the math.</p>'+
+ '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Each row shows what it earns and the running total. Tap Show math to check a bonus. Edit a payment in place or undo the last item. Loyalty, Crown and gold vouchers multiply your points after bonuses.</p>'+
  '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. End the week for a paid upgrade or save. Stock expires each week. Calendar offers affect rewards, not which deals appear.</p></div>',btn('close','Got it','big yellow'))
 }
 function newDialog(reset=false){
@@ -380,7 +396,7 @@ function newDialog(reset=false){
 }
 function goto(t){close();tab=t;filter='All';save();render(true)}
 function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.6</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+resetButton)
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.7</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+resetButton)
 }
 function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
@@ -417,7 +433,10 @@ function input(action){
  }
  case 'tab':goto(a);return;
  case 'offers':weeklyOffers();return;
- case 'offer':close();filter=cats[i];render();app.querySelector('.filters')?.scrollIntoView({block:'center'});return;
+ case 'loyal':showLoyalty(a);return;
+ case 'dismiss':dismissFirstTip(a);return;
+ case 'tabletips':tableTips.off=!tableTips.off;tableTips.seen=[];storeGuide();render();showMenu();return;
+ case 'offer':close();filter=cats[i];render();app.querySelector('.legend')?.scrollIntoView({block:'center'});return;
  case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}render();return;
  case 'filter':filter=a;render();return;
  case 'card':viewCard(a);return;
@@ -431,12 +450,16 @@ function input(action){
   if(!card)return;
   if(inGuide){learn('add',id+'.'+pos+'.'+card);return}
   let lines=s.cart.slice();
-  if(pos===-1)lines.push({id,card,v});else lines[pos]={id,card,v};
+  if(pos===-1)lines.push({id,card,v});
+  else if(lines[pos]?.id===id)lines[pos]={id,card,v};
+  else return;
   preview(s,lines);s.cart=lines;blip(2);close();render();save();
   if(pos!==-1)cartDialog();else say('Added to cart · '+s.cart.length+(s.cart.length===1?' item':' items'));return;
  }
  case 'cart':cartDialog();return;
- case 'remove':s.cart.splice(i,1);save();render();cartDialog(true);return;
+ case 'undo-last':
+  if(locked()||!s.cart.length)return;
+  s.cart.pop();save();render();cartDialog(true);return;
  case 'pay':{
   if(!s.cart.length||locked())return;
   const x=checkout(s);s=x.next;save();render();playCheckout(x,()=>receipt(x));return

@@ -161,13 +161,6 @@ function preview(s,lines=s.cart){
  const rows=lines.map(line=>transact(next,line));
  return {rows,next,total:next.points-s.points,cost:s.credits-next.credits};
 }
-// Moving one line preserves the relative order of all other purchases.
-function moveLine(lines,from,to){
- if(!Number.isInteger(from)||!Number.isInteger(to)||!lines[from]||!lines[to])throw Error('Invalid cart position');
- const result=lines.slice();
- result.splice(to,0,result.splice(from,1)[0]);
- return result;
-}
 function pay(s,amount,unit,kind){
  if(s[unit]<amount||amount<0)throw Error('Insufficient funds');
  s[unit]-=amount;s.log.push({kind,week:s.week,pts:unit==='points'?-amount:0,cr:unit==='credits'?-amount:0});

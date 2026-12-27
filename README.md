@@ -1,6 +1,34 @@
-# Rewards Roguelike · Pre-alpha 0.6
+# Rewards Roguelike · Pre-alpha 0.7
 
 PerkMart is the fictional shop. The game title is open. This build asks whether ordering a small payment to set up a much larger one makes four weeks of deals worth replaying.
+
+## Reviewing this build
+
+Open `dist/index.html` directly to play offline. To rebuild from the source, use a recent Node.js release. The project has no external packages or install step. The build calculates the practice safety limits and may take a minute.
+
+```sh
+node build.cjs
+node test/run.cjs
+node test/checkout.cjs
+node test/reset.cjs
+```
+
+The source and assets are authoritative. The generated HTML contains the same code, illustrations, fonts and font licenses. For a smaller review diff, focus on `src/`, `test/`, `scripts/` and `build.cjs`.
+
+### What changed in 0.7
+
+- Add deals in the order they should pay. Each line shows its own earnings, a running cart total and an expandable breakdown. Undo removes only the newest item. Payment edits keep the same item and position. Changing a card or voucher recalculates all later effects. The trip balance changes only when the player pays.
+- Each merchant has one shared loyalty reward for the month. The stamp tracker identifies the cart line that claims it. Colored tickets indicate the paying card required by each weekly offer. The purple heart still identifies a Signature partner.
+- The island tutorial asks players to find a partner and plan a stay sequence. Inline tips introduce offers, extra checkouts, exchanges and calendar planning in the first regular run. The credit fees for that week's upgrade shop appear before payment.
+- Checkout animates the scored receipt. Each multiplier gets time on screen even in a long cart. The meter prints a funded ticket when a payment crosses the goal. Only a successful week-four booking earns the booked stamp. Skip and reduced motion preserve the complete result.
+
+No rates, targets, deal generation, shop prices or upgrade effects changed in this release. Existing saves retain their purchase order. Earlier playtest reports below describe older behaviour where the cart could be reordered and points stayed hidden.
+
+### Fast playtest
+
+1. In the tutorial, buy both Orchard items on Signature in week one and check the shared reward next week. Try both products and see which one spends the reward.
+2. In week three add the Alpine cabin on Signature and then the Lagoon villa. Look for the link between rows. Change the cabin payment to Trio if you own it. The items stay put while the second payout changes.
+3. For a repeatable full run, choose the cruise with Trio, Signature and Exchange and enter seed `916530`. The action sequence in `test/checkout.cjs` covers an 83,400 PT flight, a second cart that crosses the threshold, a voucher that dips below it, and a 190,275 PT finish. A different set of choices will give different results.
 
 ## Play experience plan
 
@@ -9,10 +37,10 @@ PerkMart is the storefront. The player’s discovery is that a humble purchase c
 1. Practice an island weekend. Start with Signature and a comparison between equally priced items. Add the option of Trio after the first receipt. Teach category tracking in week 2, stamp timing in week 3 and a limited shared dining offer in week 4. Show only one targeted explanation at a time. Keep the tutorial skippable, preserve the trip through three shops, and let the final checkout decide.
 2. Pick a trip and a three-card wallet or enter the cruise with the defaults. Spend four weekly paydays. Stock and offers vary by seed, never filtered for a win. The calendar shows partial information. Preserve CR for later stock or pay points to shape future offers.
 3. Browse one fake shop. Each item has its own illustration, each merchant has a distinct sign, a card carries its own color, name and family lettering. Keep business rules in consistent type. Read a price in CR, a rate in PT per CR, a flat award in PT, and a true multiplier with ×. Use the same language everywhere.
-4. Quote one card by tapping it. Top-down cart order determines which line gets each effect. Explain why an effect is active, reserved or unavailable at this point in the cart. Leave the order, winning strategy and payout prediction to the player. Settle only after Pay and reveal the contribution of each bonus in sequence. Receipt, shop and ledger must agree.
+4. Quote one card by tapping it. Top-down cart order determines which line gets each effect. Explain why an effect is active, reserved or unavailable at this point in the cart. Show the payout and running total without any reordering controls. Settle only after Pay and animate the contribution of each bonus in sequence. Receipt, shop and ledger must agree.
 5. In a full run, pay again while stock and budget last. Exchange settled points for CR once a week. End the week for a new card, payday increase, family status, targeted boost, voucher or a pass. Preview the real fee and next payday before committing. Five slots maximum.
 6. Book at or above the goal after week 4. Preserve recent seeds, personal bests and a passport of trips. Change incentives with two optional destinations. Keep the main cruise free of those extra rules. New attempts start without permanent power. Reset includes all local progress.
-7. Playtest the transfer of learning. Can someone spot the same timing play in dining after learning it in hotels? Can they tell what will be consumed without seeing a projected cart score? Do they change a plan when the destination changes? Evaluate these separately from win rate. Keep visuals and animation provisional.
+7. Playtest the transfer of learning. Can someone spot the same timing play in dining after learning it in hotels? Can they predict which purchase gets a multiplier before adding it? Do they change a plan when the destination changes? Evaluate these separately from win rate. Keep visuals and animation provisional.
 
 ## Run and change
 
@@ -21,12 +49,15 @@ Open dist/index.html in a modern browser. The build is self-contained. Browser s
 For a first-time playtest, choose **Reset Everything** from **Weeks** in the tutorial or the **Game menu** in a regular run. **Erase & restart** removes this build’s local saves and preferences, including the legacy tutorial skip flag, then reloads week 1. Other open tabs sharing that tutorial save also reload. To keep the regular game intact, replay week 1 instead.
 
 - `node build.cjs` assembles the portable build from src and assets with no external dependencies.
-- `node test/run.cjs` checks deterministic rules, including the opening order puzzle.
+- `node test/run.cjs` checks deterministic rules, including the order in which deals are added.
 - `node test/checkout.cjs` checks card selection, single-card previews, receipt totals and animation stages against the scorer.
 - `node test/reset.cjs` checks the packaged game’s reset and cancellation paths with disposable saves.
 - `node test/run.cjs --simulate` samples 50 seeds per wallet per strategy.
 - src/game.js holds the rules. Keep changes in transact so preview and settlement agree. Weekly draws are seeded separately for inventory, fares, calendar and upgrades.
 - src/ui.js renders the shop, wallet, calendar, payment steps and results. src/look.css holds the responsive styles. Original illustrations are in three embedded WebP files. Font licensing travels with the build.
+
+- `src/market-signals.js` connects offers and stamp cards to the projected purchases. `src/ordering.js` builds the sequential cart. `src/checkout.js` plays back settled rewards.
+- `src/guide.js` and `src/coach.js` run the practice screens and tips. `src/signals.css` styles the new interactions.
 
 ## Rules being tested
 
@@ -66,7 +97,7 @@ In weeks 1–3 a player can commit any cart and any affordable upgrade or skip t
 
 The build calculates minimum point balances for the fixed practice inventory with the game's scoring and upgrade rules. The player sees hints for the current choice only. Run `node test/run.cjs --verify` to replay a winning continuation from each computed threshold. If the practice inventory changes, check the 500-credit increments, merchant state keys and last-week stock assumptions in scripts/practice-limits.js and src/practice-help.js.
 
-## Payment and checkout playtest
+## Historical payment and checkout playtest
 
 A deal starts with no card selected, even in a one-card wallet. Only the tapped card gets a quote. The wallet and practice card open the same merchant and bonus rules. The practice month stores dismissed tips with its existing save. Weeks can turn them back on.
 

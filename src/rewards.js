@@ -10,18 +10,8 @@ function stampRule(m){
  return (merchants[m].spend?'Spend '+merchantGoal(m):'Collect '+merchantGoal(m))+' at '+merchName(m)+'. The next purchase there earns double points, once per month.';
 }
 function stampTrack(x,m){
- const {count,spent}=loyalty(x,m),a=merchants[m];
- if(a.spend)return '';
- return '<span class="punches" aria-hidden="true">'+Array.from({length:a.goal},(_,i)=>'<i class="'+(spent?'spent':i<count?'filled':'')+'">'+(i<count?ic('check'):'')+'</i>').join('')+'</span>';
-}
-function stampForecast(cart,m){
- const x=cart.next,{count,spent}=loyalty(x,m);
- const use=cart.rows.find(r=>r.shop===m&&r.note.includes('redeemed'));
- if(use)return 'In this order, <b>'+use.kind+'</b> earns double points. That uses your one '+merchName(m)+' reward for the month.';
- if(spent)return 'You’ve used this month’s '+merchName(m)+' reward.';
- if(count>=merchants[m].goal)return 'Your next '+merchName(m)+' purchase earns <b>double points</b> with any card.';
- if(count)return 'One more stay fills your stamp card. The stay after that earns double points.';
- return 'Earn one stamp per stay. Signature adds a second stamp on your first partner stay this week.';
+ const {count,spent}=loyalty(x,m);
+ return punches(m,count,spent);
 }
 function trioTrack(x){
  const count=Object.keys(x.u.marks).length;
@@ -51,7 +41,8 @@ function cardRules(c,x,showFace=false){
   (c==='Signature'?partnerList(x):c==='Trio'?categoryProgress(x):'')+
   (c==='Crown'?small('Setup cards this week · '+(x.u.used.join(', ')||'None')):'')+
   (c!=='Trio'?'<b>'+cardProgress(c,x)+'</b>':'')+
-  (a.cat>=0?'<div class="subtle"><b>Weekly card offer</b><p>'+exclusive(c,x)+(x.u.offers.includes(c)?'.':' on '+c+'.')+'</p></div>':'');
+  (a.cat>=0?'<div class="subtle">'+offerSeal(c)+' <b>Weekly offer</b><p>'+
+   (!inGuide&&!s.u.offers.includes(c)&&x.u.offers.includes(c)?'Reserved for the first matching purchase in your cart.':exclusive(c,x)+(x.u.offers.includes(c)?'.':' on '+c+'.'))+'</p></div>':'');
 }
 function viewCard(c){
  const state=inGuide?practiceModel(guide).s:s;
@@ -108,7 +99,7 @@ function paymentOffer(d,prior,receipt){
  const factor=receipt?.details.find(([key])=>key.includes(' loyalty'))?.[1]||'×2';
  const intro=due?'Loyalty reward':l.spent?'Loyalty used this month':loyaltyText(prior,d.shop);
  return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
-  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
+  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+stampTrack(prior,d.shop)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
   (merchants[d.shop].spend?'':'<p>Earn 1 stamp per item. Stamps carry over between weeks.</p>')+'</details>')+
   (promo.cat===d.cat?'<div class="salehint">'+(remaining?cats[d.cat]+' week · +'+promo.rate+' pts per credit on '+cr(Math.min(remaining,d.price))+' of this purchase.':'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
 }
@@ -128,7 +119,7 @@ function dealModal(id,i=-1,again=false){
  if(!can)after.credits+=d.price;
  const r=c?transact(after,queued):null;
  const picker='<div class="choose-label">'+(c?'Pay with':'Tap a card to see its reward')+'</div><div class="tenders">'+state.wallet.map(name=>
-  btn('choose:'+name,chipcard(name)+cardName(name)+(name===c?ic('check'):i>=0&&state.cart[i].card===name?small('Current'):''),
+  btn('choose:'+name,chipcard(name)+cardName(name)+(offerMatches(prior,d,name)?offerSeal(name,'Offer'):'')+(name===c?ic('check'):i>=0&&state.cart[i].card===name?small('Current'):''),
    'tender '+(name===c?'selected':''),false,'Pay with '+name)).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+' rules & offers')+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
  let clue='';

@@ -17,6 +17,9 @@ const samples=vm.runInContext(`(()=>{
   assert.match(popup(),/data-do="add" disabled/);
  };
  assert.equal(new Set(names.map(color)).size,10);
+ assert.equal(new Set(names.map(c=>cardMarks[c])).size,10);
+ assert(names.every(c=>paths[cardMarks[c]]&&offerSeal(c).includes(c)));
+ assert(!checkpoints(practiceModel(guide)).flat().join(' ').includes('market haul'));
  assert(names.every(c=>labelParts('Use '+c+' now.').some(x=>x.cls==='card-mention')));
  // Check that the same rate and individual effect rows appear at each decision.
  for(const c of names){
@@ -55,7 +58,21 @@ const samples=vm.runInContext(`(()=>{
  assert.doesNotMatch(app.innerHTML,/Swap stays|from reordering|more than the reverse|learn:swap/);
  const receipt=practiceModel(guide).cart;
  assert.equal(receipt.total,28000);
- assert.doesNotMatch(app.innerHTML,/28,000|24,000|Projected reward|How it adds up/);
+ assert.match(app.innerHTML,/28,000 pts/);assert.match(app.innerHTML,/24,000 pts/);
+ assert.match(app.innerHTML,/Cart so far/);
+ assert.doesNotMatch(app.innerHTML,/grip|Drag |reorder|Swap |Move to|learn:remove:/);
+ assert.equal((app.innerHTML.match(/Undo last item/g)||[]).length,1);
+ input('learn:remove:0');assert.equal(guide.cart.length,2);
+ input('learn:undo-last');assert.deepEqual(guide.cart.map(l=>l.id),[4]);
+ input('learn:shop');input('learn:deal:5');input('choose:Signature');input('add');input('learn:review');
+ assert.deepEqual(cartSequence(receipt.rows).map(a=>a.running),[4000,28000]);
+ assert.equal(merchantStatus(receipt,'Evergreen').line,1);
+ assert.equal(merchantStatus(receipt,'Evergreen').state,'attached');
+ const view=checkoutTrip(receipt,true);assert.equal(view.goal,80000);assert.equal(view.crossing,-1);
+ const threshold=checkoutTrip({...receipt,next:{...receipt.next,points:80500}},true);
+ assert.equal(threshold.crossing,1);
+ assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:108000}},true).crossing,-1);
+ assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:150000}},false).crossing,1);
  assert.match(app.innerHTML,/×2 Evergreen/);assert.match(app.innerHTML,/paid-card/);
  assert.equal(checkoutSteps(receipt.rows[1]).at(-1).factor,2);
  input('learn:pay');assert.equal(guide.stage,'receipt');
@@ -64,8 +81,19 @@ const samples=vm.runInContext(`(()=>{
  input('learn:restart:4');
  input('learn:deal:3');input('choose:Trio');input('add');
  assert.doesNotMatch(app.innerHTML,/12,000|short|Pay for this cart/);
- input('learn:review');assert.doesNotMatch(app.innerHTML,/12,000|short|Pay for this cart/);
+ input('learn:review');assert.match(app.innerHTML,/12,000 pts/);
  input('learn:exit');
+ s=newRun('ROAM');render();
+ assert(!panel.open);assert.match(app.innerHTML,/weekly offer on/);
+ for(const c of s.wallet){
+  const d=s.deals.find(d=>d.cat===s.exclusive[c].cat);
+  if(!d)continue;
+  const cart=preview(s,[{id:d.id,card:c,v:false}]);
+  assert(offerMatches(s,d,c));assert(!offerMatches(cart.next,d,c));
+  assert.equal(offerPosition(cart.rows,c),0);
+  assert.equal(offerPosition([],c),-1);
+ }
+ assert.match(feeReminder(preview(s)),/600 cr/);
  input('catalog');for(const c of names)assert(popup().includes(cardTerms(c)));input('close');
  input('new');for(const c of names)assert(popup().includes(cardTerms(c)));input('close');
  for(const c of s.wallet)assert(showWallet().includes(cardSheet(c,s)));
@@ -77,7 +105,22 @@ const samples=vm.runInContext(`(()=>{
  input('offers');assert.match(popup(),/My card offers/);input('close');
  input('edit:0');noChoice();input('cart');
  assert.doesNotMatch(popup(),/Reordered|from reordering/);
- const total=preview(s).total;assert(!popup().includes(pts(total)));input('pay');input('pay');
+ assert.match(popup(),/Cart so far/);
+ assert.doesNotMatch(popup(),/grip|Drag |positionPicker|remove:|reorder/);
+ assert.equal((popup().match(/Undo last item/g)||[]).length,1);
+ input('remove:0');assert.deepEqual(s.cart.map(l=>l.id),[4,5]);
+ input('undo-last');assert.deepEqual(s.cart.map(l=>l.id),[4]);
+ assert.equal(merchantStatus(preview(s),'Evergreen').state,'ready');
+ input('item:5');input('choose:Signature');input('add');input('cart');
+ assert.equal(merchantStatus(preview(s),'Evergreen').state,'attached');
+ assert.match(miniCart(preview(s)),/31,000 pts/);
+ input('edit:0');input('choose:Trio');input('add');
+ assert.deepEqual(s.cart.map(l=>l.id),[4,5]);
+ assert.equal(merchantStatus(preview(s),'Evergreen').line,-1);
+ input('edit:0');input('choose:Signature');input('add');
+ const total=preview(s).total;
+ assert(popup().includes(pts(total)));
+ assert.equal(total,31000);input('pay');input('pay');
  assert.equal(s.points,total);assert.equal(s.log.filter(r=>r.card).length,2);
  assert(popup().includes(pts(total)));
  input('passport');assert.match(popup(),/Resort week/);
@@ -88,6 +131,54 @@ const samples=vm.runInContext(`(()=>{
   assert.equal(records[route],0);
   input('replay');assert.equal(s.trip,route);
  }
+ // Replay the four-week cruise through the same actions used by the UI.
+ // This locks in scoring and checks each displayed running total before pay.
+ s=newRun('916530');tab='shop';filter='All';render();
+ const basket=(lines,total)=>{
+  for(const [id,c,v] of lines){
+   input('item:'+id);input('choose:'+c);
+   if(v)input('voucher');
+   input('add');
+  }
+  input('cart');
+  const q=preview(s);
+  assert.deepEqual(s.cart.map(l=>l.id),lines.map(l=>l[0]));
+  let sum=0;
+  for(const r of q.rows){
+   sum+=r.pts;
+   assert(popup().includes('Cart so far <b>'+pts(sum)+'</b>'));
+  }
+  assert.equal(sum,total);
+  assert(popup().includes(pts(s.points+sum)));
+  const old=s.points;
+  input('pay');
+  assert.equal(s.points,old+sum);
+  assert(popup().includes('+'+pts(sum)));
+  return q;
+ };
+ const upgrade=(kind,card)=>{
+  input('finish');
+  const pos=upgrades(s).findIndex(u=>u.t===kind&&u.c===card);
+  assert(pos>=0);input('next:'+pos);
+ };
+ const T='Trio',S='Signature',P='Summit';
+ basket([[8,T],[8,T],[9,T],[4,S],[12,S],[1,T]],25800);
+ upgrade('card',P);
+ input('convert');
+ basket([[5,T],[14,T],[7,S],[1,P],[1,T],[0,S]],49250);
+ upgrade('voucher');
+ const jackpot=basket([[7,P,true]],83400);
+ assert.deepEqual(checkoutSteps(jackpot.rows[0]).map(h=>h.total),[19800,27800,55600,83400]);
+ assert.equal(checkoutTrip(jackpot,false).crossing,-1);
+ const covered=basket([[5,S],[2,T]],14850);
+ assert.equal(checkoutTrip(covered,false).crossing,0);
+ assert(popup().includes('Funded'));
+ upgrade('voucher');
+ assert.equal(s.points,148300);
+ const last=basket([[5,P,true],[13,T],[3,T],[1,T]],41975);
+ assert.equal(checkoutTrip(last,false).crossing,0);
+ assert.equal(s.points,190275);input('finish');
+ assert(s.phase==='done'&&app.innerHTML.includes('Booked'));
  // Cross-check playback stages against the scorer, including stacked multipliers.
  let samples=0;
  for(const card of names){
@@ -100,6 +191,13 @@ const samples=vm.runInContext(`(()=>{
    const r=transact(t,{id:d.id,card,v:true}),stages=checkoutSteps(r);
    assert.equal(stages.at(-1).total,r.pts);
    assert.equal(stages.at(-1).factor,1.5);
+   const beats=paymentBeats(r,10);
+   assert.equal(beats.steps.at(-1).kind,'voucher');
+   assert(beats.steps.at(-1).ms>=800);
+   assert(beats.end>beats.bankAt);
+   assert(beats.steps.every((step,i)=>i===0||step.at>beats.steps[i-1].at));
+   assert.equal(beats.steps.at(-1).total,r.pts);
+   assert.equal(checkoutTrip({next:t,total:r.pts,rows:[r]},false).start,t.points-r.pts);
    assert.doesNotMatch(breakdown(r),/NaN|undefined/);
    samples++;
   }

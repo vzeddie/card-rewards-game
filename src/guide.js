@@ -2,13 +2,14 @@
 let guide=practiceMonth(),inGuide=true,guideStored=true,priorPracticeCart=null;
 try{
  const state=readStored(localStorage.getItem(guideKey));
+ loadTableTips(state?.fieldTips);
  if(validPractice(state?.month)){restoreTips(state.tips);guide=state.month;inGuide=state.active===true}
  else if(JSON.parse(localStorage.getItem(legacyGuideKey))?.active===false)inGuide=false;
 }catch{}
 const fullInProgress=()=>s.phase!=='done'&&(s.cart.length||s.log.length>1||s.week>1);
 const fullLabel=()=>s.phase==='done'?'Return to results':fullInProgress()?'Resume full game':'Play full game';
 function storeGuide(){
- try{localStorage.setItem(guideKey,JSON.stringify({active:inGuide,month:guide,tips:tipState}));guideStored=true}catch{guideStored=false}
+ try{localStorage.setItem(guideKey,JSON.stringify({active:inGuide,month:guide,tips:tipState,fieldTips:tableTips}));guideStored=true}catch{guideStored=false}
 }
 function leaveGuide(){
  dismissTip();
@@ -50,18 +51,17 @@ function shopCoach(m){
  const tip=(title,text)=>coach(s.week,s.week===4?'Your turn':'Shop',title,text);
  if(s.week===1)return tip('Find a Signature partner',s.cart.length?
   'Add another deal or review your cart. Unspent credits carry over.':
-  'Compare the two 2,000 cr deals. Which one has a heart? Tap Signature to see why.');
+  'Compare the two 2,000 cr deals. Pick a deal, then tap Signature to check the points.');
  if(s.week===2)return duo?tip('Pick a card for each deal','Tap a card to see its reward. Try another card on the same deal before you choose.'):
   tip('Track your stamps','Tap Signature to check your Orchard stamps. You can buy Trio after week 3.');
- if(s.week===3)return tip('Two stays, one stamp card', 'The cabin and villa both belong to Evergreen. A flight earns stamps at Cloudline instead.');
+ if(s.week===3)return tip('Two stays, one stamp card', 'Your first stay can set up the second. Add the stays in the order you want to pay for them.');
  return tip('Make the most of dining week','Choose your last cart. Your dining offer works with any card.');
 }
 function practiceWallet(m){
  const {s,cart}=m;
  if(s.week===1)return btn('card:Signature','<div class="starterplastic">'+plastic('Signature')+'</div>','plain fit inspect-plastic',false,'Signature partners and rules');
  const purse='<div class="purse">'+s.wallet.map(c=>btn('card:'+c,chipcard(c)+cardName(c)+ic('info'),'plain row',false,c+' rules')).join('')+'</div>';
- if(s.week===3)return '<div class="stampbox" id="lesson-stamps">'+row(merchantSign('Evergreen'),stampTrack(cart.next,'Evergreen'))+
-   '<p>'+stampForecast(cart,'Evergreen')+'</p></div>'+purse;
+ if(s.week===3)return '<div id="lesson-stamps">'+merchantPass(cart,'Evergreen')+'</div>'+purse;
  if(s.week===4){
   const remaining=PROMO_CAP-cart.next.u.cap;
   return '<div class="stampbox" id="lesson-promo"><b>'+ic('tag')+' Dining week</b>'+
@@ -74,13 +74,13 @@ function shopLesson(m){
  return '<div class="lessonlayout"><div class="guidance">'+shopCoach(m)+practiceWallet(m)+
  '<div class="paystub">'+row('Weekly payday','+'+cr(paycheck))+(carry?row('Saved credits',cr(carry)):'')+'</div></div>'+
  '<section class="practiceoffers">'+row('<h3>Weekly deals</h3>','<b>'+cr(cart.next.credits)+' left</b>')+
+ (s.week===2||s.week===4?loyaltyBoard(cart,[...new Set(s.deals.map(d=>d.shop))]):'')+
  '<div class="guidegoods">'+s.deals.map(d=>{
   const stock=findDeal(cart.next,d.id).stock,added=d.stock-stock,match=isSig(d,s),enabled=stock&&d.price<=cart.next.credits;
-  const ready=loyalty(cart.next,d.shop),boosted=!ready.spent&&ready.count>=merchants[d.shop].goal;
-  const label=!stock?'In cart':boosted?'×2 loyalty':s.week===4&&d.cat===1&&cart.next.u.cap<PROMO_CAP?'+2 pts/cr':d.stock>1?stock+' left':'';
+  const label=!stock?'In cart':s.week===4&&d.cat===1&&cart.next.u.cap<PROMO_CAP?'+2 pts/cr':d.stock>1?stock+' left':'';
   return '<button class="sampledeal '+(!stock?'reserved':'')+'" data-do="learn:deal:'+d.id+'" aria-label="Choose '+d.title+'">'+
    '<div class="photo '+([4,5,6,7].includes(d.id)?'scenic':'')+'" style="background-color:'+art[d.id]+'">'+spr(d.id)+
-   (label?tag(label,!stock||boosted?'minty':''):'')+'</div>'+
+   (label?tag(label,!stock?'minty':''):'')+'</div>'+
    '<div class="sampletext">'+row(merchantSign(d.shop),match?sigLabel():'','samplestore')+
    '<b>'+dealName(d)+'</b>'+row('<strong>'+cr(d.price)+'</strong>',enabled?ic('plus'):added&&!stock?ic('check'):'View','sampleprice')+'</div></button>';
  }).join('')+'</div></section></div>'+
@@ -91,8 +91,8 @@ const weekTags={card:'Trio',raise:'Higher payday',save:'Saved',Signature:'Signat
 function cartCoach(m){
  const {s}=m;
  let note='Pay once each week in practice. Leftover credits carry over.';
- if(s.week===2)note=has(s,'Trio')?'Use Edit to change the card on any purchase.':'Stamps stay with the merchant between weeks.';
- if(s.week===3)note='Your cart runs from the top down. Tap a reward to see what triggers it.';
+ if(s.week===2)note=has(s,'Trio')?'Use Edit payment to change the card. Check how it affects the purchases below it.':'Stamps stay with the merchant between weeks.';
+ if(s.week===3)note='Follow the stamps from one stay to the next. Tap Show math to see how a reward stacks.';
  if(s.week===4)note='Last checkout. Finish with at least '+pts(weekendGoal)+' to book your island weekend.';
  return coach(s.week,'Checkout','Review your cart',note);
 }
@@ -113,18 +113,19 @@ function cartLesson(m){
  }
  return '<div class="lessonlayout compact"><div class="guidance">'+cartCoach(m)+'</div>'+
  '<section class="box col gutter practicecart">'+cartList(cart.rows)+
- '<div class="ticket col">'+row('Spend',cr(cart.cost))+row('Credits left',cr(cart.next.credits))+'</div>'+
+ cartTotals(cart)+
  action+btn('learn:shop','Back to deals','fit')+'</section></div>';
 }
 function receiptLesson(m){
  const {s,cart,balance}=m;
  const title=s.week===4?'Last checkout':'Week '+s.week+' paid';
- const message=['Tap a purchase to see why it earned those points. Next you can trade some trip points for a second card.',
+ const message=['Tap any purchase to check its points. Next, decide whether to spend some on a second card.',
  'Credits carry over, and your stamps stay with each merchant. A new set of deals arrives next week.',
  'Next week is dining week. You’ll get 2 extra points per credit on your first 2,000 cr of meals.',
  balance.points>=weekendGoal?'You’ve reached the booking price. Your weekend is ready!':'You finished '+pts(weekendGoal-balance.points)+' short. You can retry this week or look back at the month.'][s.week-1];
  return '<div class="lessonlayout compact"><div class="guidance">'+coach(s.week,'Receipt',title,message)+
- '<div class="stampbox">'+row('Points this week',ptChip('+'+pts(cart.total)))+row('Trip balance',pts(balance.points))+row(s.week===4?'Unused credits':'Carrying forward',cr(balance.credits))+'</div></div>'+
+ '<div class="stampbox">'+row('Points this week',ptChip('+'+pts(cart.total)))+row('Trip balance',pts(balance.points))+row(s.week===4?'Unused credits':'Carrying forward',cr(balance.credits))+'</div>'+
+ (s.week===1&&loyalty(balance,'Orchard').count?merchantPass(cart,'Orchard'):'')+'</div>'+
  '<section class="gutter box col weekreceipt">'+row('<h3>Purchases</h3>',cr(cart.cost))+receiptStory(cart)+cart.rows.map(receiptLine).join('')+
  btn(s.week<4?'learn:offers':'learn:results',s.week<4?'See upgrades':balance.points>=weekendGoal?'Book island weekend':'See month results','yellow big fit')+
  btn('learn:retry','Retry week '+s.week,'link')+'</section></div>';
@@ -165,10 +166,11 @@ function lessonDone(m){
  const replay=m.s.points>=practiceMinimum(m.s)?'You can still win from week 4. Retry with '+cr(m.s.credits)+' and '+pts(m.s.points)+'.':'Open Weeks to revisit your last upgrade or cart.';
  const clue=has(m.s,'Trio')&&!m.s.u.diverse?trioPromo+' Time the third category to land on a loyalty reward for double points.':'A full stamp card doubles the next purchase at that merchant. Try saving the more expensive deal for that spot.';
  return '<div class="guidefinish box"><div class="tripart"></div><div class="gutter col">'+row('<b class="guide-kicker">Four weeks complete</b>',tag(won?'Booked':'Trip missed',won?'minty':''))+
+ (won?'<div class="island">'+ticketArt({name:'Island weekend',goal:weekendGoal},true)+'</div>':'')+
  '<h1>'+(won?'Island weekend booked!':pts(weekendGoal-b.points)+' short of the trip')+'</h1>'+
  '<div class="ticket col">'+weeks.map(w=>row('<b>Week '+w.week+'</b>'+small(cr(w.spent)),ptChip('+'+pts(w.earned))+(w.fee?small(weekTags[w.pick]+' · −'+pts(w.fee)):''))
  ).join('')+row('<b>Trip total</b>',ptChip(money(b.points)+' / '+pts(weekendGoal)),'ticketfoot')+'</div>'+
- '<p>'+(won?'In the full game you get four weeks to earn 150,000 points for a cruise. Deals change every run.':replay)+(fullInProgress()?' Your full game is saved.':'')+'</p>'+
+ '<p>'+(won?'You’re ready for the 150,000 point cruise. Your next wallet starts with three cards. Each card gets its own weekly offer.':replay)+(fullInProgress()?' Your full game is saved.':'')+'</p>'+
  (won?'':'<details class="details"><summary>One hint for the retry</summary><p>'+clue+'</p></details>'+btn('learn:retry','Retry week 4','fit big mint'))+btn('learn:exit',fullLabel(),'big fit yellow')+btn('learn:reset','Replay month','link fit')+'</div></div>';
 }
 function repairLesson(m,back){
@@ -212,7 +214,9 @@ function learn(action,arg){
   if(action==='edit'){dealModal(t.cart[id].id,id);return}
   if(action==='add'){
    const cart=copy(t.cart);
-   if(edit<0)cart.push(practiceLine(id,c));else cart[edit]=practiceLine(id,c);
+   if(edit<0)cart.push(practiceLine(id,c));
+   else if(cart[edit]?.id===id)cart[edit]=practiceLine(id,c);
+   else return;
    const next={...t,cart};if(!validPractice(next))return;
    priorPracticeCart=null;blip(2);enterGuide(next,false);return
   }
@@ -229,7 +233,7 @@ function learn(action,arg){
    const cart=priorPracticeCart;priorPracticeCart=null;enterGuide({...t,cart},false);return
   }
   priorPracticeCart=null;
-  if(action==='remove'){t.cart.splice(id,1);go(t.cart.length?'cart':'shop',!t.cart.length);return}
+  if(action==='undo-last'){t.cart.pop();go(t.cart.length?'cart':'shop',!t.cart.length);return}
   if(action==='pay'&&t.cart.length){
    if(w<4&&!practiceFits(practiceModel(t).s,t.cart))return;
    guide={...t,stage:'receipt'};storeGuide();

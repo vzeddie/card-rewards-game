@@ -7,6 +7,15 @@ const source=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
 const cases=fs.readFileSync(path.join(__dirname,'route.js'),'utf8').split('function auto(')[0];
 require('node:vm').runInNewContext(source+'\n'+cases+'\n('+diagnostic.toString()+')()',{assert,console,n,mode,replaySeed});
 function diagnostic(){
+ // Counterfactual simulation only. Players commit to order when adding items.
+ // Moving one line preserves the relative order of all other purchases.
+ function moveLine(lines,from,to){
+  if(!Number.isInteger(from)||!Number.isInteger(to)||!lines[from]||!lines[to])throw Error('Invalid cart position');
+  const result=lines.slice();
+  result.splice(to,0,result.splice(from,1)[0]);
+  return result;
+ }
+
  function step(s,l){
   const x={...s,deals:s.deals.map(d=>({...d})),loyal:copy(s.loyal),u:copy(s.u)};
   transact(x,l);

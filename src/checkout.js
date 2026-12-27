@@ -9,10 +9,40 @@ function checkoutSteps(r){
   const before=total;
   total=factor?Math.round(total*factor):total+value;
   const label=rewardLabel(r,k,value);
-  return {before,total,rate,factor:factor||1,
+  const kind=i===0?'base':k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
+   k.includes('Crown sequence')?'crown':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
+  return {before,total,rate,factor:factor||1,kind,
    label:i===0?label.split(' · ')[0]+' · '+rate+' pts/cr':factor?label:
-   (k.includes('three categories')?'3 categories':k.includes('week ·')?'Weekly promo':label.split(' · ')[0])+' +'+pts(value)};
+   (k.includes('three categories')?'Trio bonus':kind==='promo'?cats[merchants[r.shop].cat]+' week':kind==='offer'?r.card+' offer':label.split(' · ')[0])+' +'+pts(value)};
  });
+}
+// Each beat has its own reading time. Long carts may speed up ordinary
+// purchases, but a multiplier always gets its own reveal and hold.
+function paymentBeats(r,length){
+ const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
+ const pace=big?1:Math.max(.65,Math.min(1,4/length));
+ let duration=(big?310:195)*pace;
+ for(const step of steps){
+  step.at=duration;
+  step.ms=step.factor>1?875:(big?510:steps.length===1?350:390)*pace;
+  duration+=step.ms;
+ }
+ return {steps,big,pace,bankAt:duration,end:duration+(big?535:260*pace)};
+}
+function checkoutTrip(cart,practice){
+ const dest=practice?{name:'Island weekend',goal:weekendGoal}:tripOf(cart.next);
+ const start=cart.next.points-cart.total;
+ let balance=start;
+ const crossing=cart.rows.findIndex(r=>{
+  const before=balance;balance+=r.pts;
+  return before<dest.goal&&balance>=dest.goal;
+ });
+ return {...dest,start,crossing};
+}
+function ticketArt(dest,booked=false){
+ return '<div class="travel-ticket"><div class="travel-window"></div><div class="ticket-print"><small>'+
+ (booked?'Boarding pass':'Trip fund')+'</small><strong>'+dest.name+'</strong>'+
+ '<span class="unit points">'+pts(dest.goal)+'</span></div><i class="ink-stamp">'+(booked?'Booked':'Funded')+'</i></div>';
 }
 function endCheckout(){
  const play=checkoutPlaying;if(!play)return;
@@ -26,14 +56,18 @@ function playCheckout(cart,finish){
  if(!settlement?.showModal||matchMedia('(prefers-reduced-motion: reduce)').matches){
   blip(4,.13);finish();return;
  }
- const rows=cart.rows;
- const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,speed:Math.max(.53,Math.min(1,5/rows.length))};
+ const rows=cart.rows,trip=checkoutTrip(cart,inGuide);
+ const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,trip};
+ settlement.classList.toggle('island',inGuide||cart.next.trip==='resort');
  settlement.innerHTML='<div class="till">'+
   '<div class="checkout-head spread"><div class="grow"><small id="paying"></small><strong id="inFlight"></strong></div>'+btn('skip-show','Skip','skip-show')+'</div>'+
-  '<div class="ribbon-stack" aria-hidden="true">'+rows.map((r,i)=>'<div class="paystrip row">'+thumb(r.id)+'<div class="grow">'+small(merchName(r.shop))+'<b>'+dealName(r)+'</b></div><strong class="unit credits">'+cr(-r.cr)+'</strong></div>').join('')+'</div>'+
-  '<div class="paystage" aria-hidden="true"><div class="rays"></div><div id="bursts" aria-hidden="true"></div><div id="swipeCard"></div>'+
-   '<div id="hitBadge"></div><div class="hitNumber"><b id="hitValue"></b><span>pts</span></div><div id="hitReason"></div></div>'+
-  '<div class="checkout-foot spread"><b>Cart reward</b><b id="tally" class="unit points"></b></div></div>';
+  '<div class="ribbon-stack" aria-hidden="true"><div id="chainRoll"></div>'+rows.map(r=>'<div class="paystrip row">'+thumb(r.id)+'<div class="grow">'+small(merchName(r.shop))+'<b>'+dealName(r)+'</b></div><strong class="unit credits">'+cr(-r.cr)+'</strong></div>').join('')+'</div>'+
+  '<div class="paystage" id="paystage" aria-hidden="true"><div class="rays"></div><div id="bursts"></div><div id="swipeCard"></div>'+
+   '<div id="rewardArt"></div><div id="hitBadge"></div><div class="hitNumber"><b id="hitValue"></b><span>PT</span></div><div id="hitReason"></div><div id="trail"></div>'+
+   '<div id="printPass" hidden>'+ticketArt(trip)+'</div></div>'+
+  '<div class="checkout-foot">'+row('Cart reward','<b id="tally" class="unit points"></b>')+
+  '<div class="trip-live"><b id="destination">'+trip.name+'</b><span class="unit points"><b id="tripNow">'+money(trip.start)+'</b> / '+pts(trip.goal)+'</span></div>'+
+  '<div class="trip-track"><div id="tripFill"></div></div></div></div>';
  settlement.oncancel=e=>{e.preventDefault();endCheckout()};
  settlement.showModal();settlement.scrollTop=0;blip(1,.09);
  runSwipe(play);
@@ -52,51 +86,103 @@ function burst(type,count,speed){
  }
  host.append(fragment);
 }
+function rewardArt(r,hit){
+ if(hit.kind==='loyalty'){
+  const pass=merchantSign(r.shop)+punches(r.shop,merchants[r.shop].goal);
+  return [0,1].map(()=>'<div class="stamp-split">'+pass+'</div>').join('');
+ }
+ if(hit.kind==='voucher')return '<div class="gold-rip">'+ic('gift')+' Gold voucher</div>';
+ if(hit.kind==='promo')return '<div class="promo-swipe">'+ic('tag')+cats[merchants[r.shop].cat]+' week</div>';
+ if(hit.kind==='offer')return offerSeal(r.card,'Weekly offer');
+ if(hit.kind==='crown')return '<div class="gold-rip">'+ic('crown')+' Crown</div>';
+ return '';
+}
+function playBeat(r,hit,level,pace){
+ const deck=$('swipeCard'),badge=$('hitBadge'),stage=$('paystage'),multi=hit.factor>1;
+ const number=$('hitValue');
+ $('hitReason').textContent=hit.label;
+ $('rewardArt').innerHTML=rewardArt(r,hit);
+ badge.textContent=multi?'×'+hit.factor:hit.rate?hit.rate+' PT/CR':'+';
+ badge.classList.toggle('baserate',!!hit.rate);
+ badge.dataset.echo=badge.textContent;
+ stage.dataset.beat=hit.kind;
+ stage.style.setProperty('--power',Math.min(1,level/5));
+ for(const el of [deck,number,badge,stage])el.classList.remove('surge','glitch','impact');
+ void deck.offsetWidth;
+ if(hit.kind!=='base')deck.classList.add('surge');
+ number.classList.add('surge');badge.classList.add(multi?'glitch':'surge');
+ if(multi)stage.classList.add('impact');
+ burst('sparks',Math.min(48,Math.ceil(level*(multi?6:2.5))),pace);
+ blip(Math.min(10,Math.round(level*1.4)),multi?.19:.09);
+}
 function runSwipe(play){
  if(checkoutPlaying!==play)return;
- const r=play.rows[play.index],steps=checkoutSteps(r),speed=play.speed;
- const strip=settlement.querySelector('.paystrip'),deck=$('swipeCard'),badge=$('hitBadge'),number=$('hitValue'),total=$('tally'),reason=$('hitReason');
- $('paying').innerHTML='Paying '+(play.index+1)+' of '+play.rows.length+' · '+paidCard(r.card);
+ const {index,rows,trip}=play,r=rows[index],timing=paymentBeats(r,rows.length);
+ const {steps,pace,bankAt,end,big}=timing;
+ const strip=settlement.querySelector('.paystrip'),stage=$('paystage'),number=$('hitValue'),total=$('tally');
+ const fill=$('tripFill'),balance=$('tripNow'),starts=trip.start+play.credit;
+ const chain=$('chainRoll');
+ chain.replaceChildren();
+ const crossing=index===trip.crossing;
+ $('paying').innerHTML='Paying '+(index+1)+' of '+rows.length+' · '+paidCard(r.card);
  $('inFlight').textContent=r.kind;
- $('bursts').replaceChildren();settlement.style.setProperty('--pace',speed);
- deck.innerHTML=plastic(r.card);
- deck.classList.remove('surge');number.classList.remove('glitch','surge');badge.classList.remove('glitch','surge');
- number.textContent='0';number.dataset.echo='0';
- total.textContent=pts(play.credit);reason.textContent=merchName(r.shop);badge.textContent='';
- strip.classList.add('cut');burst('cash',10,speed);
- const timeline=[];let duration=325,last=-1,count=3;
- for(const step of steps){
-  timeline.push(duration);
-  duration+=step.factor>1?505:370;
- }
- let start=null;
+ $('bursts').replaceChildren();settlement.style.setProperty('--pace',pace);
+ $('swipeCard').innerHTML=plastic(r.card);
+ stage.className='paystage'+(big?' high':'');
+ stage.dataset.beat='start';stage.style.setProperty('--power',0);
+ $('hitBadge').textContent='';$('rewardArt').replaceChildren();
+ number.textContent='0';total.textContent=pts(play.credit);
+ $('hitReason').textContent=merchName(r.shop);
+ $('printPass').hidden=true;
+ strip.classList.add('cut');burst('cash',big?13:6,pace);
+ const bank=value=>{
+  const amount=starts+value;
+  balance.textContent=money(amount);
+  fill.style.transform='scaleX('+Math.min(1,amount/trip.goal)+')';
+ };
+ bank(0);
+ let start=null,last=-1,power=1,banking=false,printed=false;
  function frame(now){
   if(checkoutPlaying!==play)return;
   start??=now;
-  const t=(now-start)/speed;
-  while(last+1<steps.length&&t>=timeline[last+1]){
-   const hit=steps[++last],multi=hit.factor>1;
-   reason.textContent=hit.label;badge.textContent=multi?'×'+hit.factor:hit.rate?hit.rate+' pts/cr':'+';
-   badge.classList.toggle('baserate',!!hit.rate);
-   badge.dataset.echo=badge.textContent;
-   count=Math.min(52,multi?Math.round(count*hit.factor):count+2);
-   burst('sparks',count,speed);
-   for(const el of [deck,number,badge])el.classList.remove('surge','glitch');
-   void deck.offsetWidth;
-   deck.classList.add('surge');
-   number.classList.add(multi?'glitch':'surge');badge.classList.add(multi?'glitch':'surge');
-   blip(Math.min(10,2+last*2+play.index%3+(multi?1:0)),.105);
+  const t=now-start;
+  while(last+1<steps.length&&t>=steps[last+1].at){
+   const hit=steps[++last];
+   power=hit.factor>1?(power+1)*hit.factor:power+1;
+   playBeat(r,hit,power,pace);
+   if(index===rows.length-1){
+    const token=document.createElement('b');
+    token.textContent=hit.factor>1?'×'+hit.factor:(last?'+':'')+money(hit.total-hit.before);
+    if(hit.factor>1)token.className='power-token';
+    chain.append(token);
+   }
   }
   if(last>=0){
-   const hit=steps[last],k=Math.min(1,(t-timeline[last])/235);
+   const hit=steps[last],k=Math.min(1,(t-hit.at)/(.54*hit.ms));
    const value=Math.round(hit.before+(hit.total-hit.before)*(1-(1-k)**3));
-   number.textContent='+'+money(value);number.dataset.echo=number.textContent;
+   number.textContent='+'+money(value);
    total.textContent=pts(play.credit+value);
   }
-  if(t>=duration+330){
-   play.credit+=r.pts;strip.remove();
-   if(++play.index>=play.rows.length){endCheckout();return}
-   runSwipe(play);return;
+  if(t>=bankAt){
+   if(!banking){
+    banking=true;stage.classList.add('deposit');
+    $('trail').innerHTML=Array.from({length:big?9:3},(_,j)=>'<i style="--dx:'+((j%3-1)*58)+'px;--j:'+j+'">✦</i>').join('');
+   }
+   bank(Math.round(r.pts*Math.min(1,(t-bankAt)/(end-bankAt)*1.16)));
+  }
+  if(t>=end){
+   if(crossing&&!printed){
+    printed=true;
+    $('printPass').hidden=false;
+    $('destination').textContent='Trip covered!';
+    stage.classList.add('funded');
+    blip(8,.24);
+   }
+   if(!crossing||t>=end+1540){
+    play.credit+=r.pts;strip.remove();
+    if(++play.index>=rows.length){endCheckout();return}
+    runSwipe(play);return;
+   }
   }
   play.frame=requestAnimationFrame(frame);
  }

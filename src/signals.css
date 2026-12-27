@@ -1,0 +1,212 @@
+/* Merchant ink marks shared progress. A perforated ticket always names a card. */
+.cardicon{justify-content:flex-end;align-items:center;padding:1px 2px}
+.cardicon:before{position:absolute;left:3px;bottom:4px;width:6px;height:5px}
+.cardicon>.ic,.tender .cardicon>.ic,.purse button .cardicon>.ic{position:relative;inset:auto;width:13px;height:13px;z-index:1;color:#fff;margin:0;stroke-width:2.5}
+.paid-card .cardicon:before,.purse .cardicon:before,.tender .cardicon:before{width:5px;height:4px;left:2px}
+.paid-card .cardicon{padding:1px}
+.offer-seal{display:inline-flex;align-items:center;gap:4px;color:white;background:var(--brand);font:700 12px/1.2 DM,sans-serif;white-space:nowrap;padding:3px 7px 3px 5px;vertical-align:middle;border-radius:4px;mask:radial-gradient(circle 2px at right center,#0000 98%,#000)}
+.offer-seal>.ic,.tender .offer-seal>.ic{position:static;color:white;width:14px;height:14px;stroke-width:2.3;margin:0}
+.offer-seal>span{padding-left:5px;border-left:1px dashed #ffffffab}
+.match-tags{display:flex;gap:2px 5px;flex-wrap:wrap;align-items:center;margin-top:3px}
+.match-tags .offer-tap{padding:0;border:0;min-height:27px}
+.tender .offer-seal{margin-top:auto}
+.cart-clues>span:has(.offer-seal){padding:0;background:transparent}
+.terms summary .punches,.terms summary .spend-track{display:inline-flex;vertical-align:middle;margin:0 7px 0 1px}
+.spend-track{display:block;width:68px;height:10px;border:1.5px solid #403869;border-radius:10px;background:#eeeaf7;overflow:hidden}
+.spend-track>i{display:block;height:100%;background:#0c8967}
+.loyalty-board{margin:0 0 12px;display:grid;gap:6px}
+.stamp-keys{display:flex;gap:5px;align-items:stretch}
+.stamp-key{flex:1 1 0;min-width:0;min-height:50px;padding:5px 1px;gap:4px;flex-direction:column;background:white;border:1px solid #bab2d8;border-bottom-width:2px;box-shadow:none;border-radius:10px}
+.stamp-brief{display:flex;align-items:center;justify-content:center;font-size:12px;height:14px}
+.stamp-key .punches{gap:3px}
+.stamp-key .punches i{border-width:1.2px;width:10px;height:10px}
+.stamp-key .punches .ic{width:8px;height:8px}
+.stamp-key .spend-track{width:34px;height:7px}
+.stamp-key.ready,.pass-alert.ready,.stamp-pass.ready{border-color:#16745b;background:#c8ffea;color:#054939}
+.stamp-key.attached,.pass-alert.attached,.stamp-pass.attached{background:#fff3bb;border-color:#a8730a}
+.stamp-key.spent,.stamp-pass.spent{color:#615d76;background:#f5f3fc}
+.stamp-key.spent .shop-sign{filter:grayscale(1)}
+.stamp-key .shop-sign{font-size:13px;gap:3px}
+.pass-alert{font-size:14px;line-height:1.2;text-align:left;min-height:39px;justify-content:flex-start;padding:6px 10px;border-width:1.5px;box-shadow:none}
+.pass-alert>.ic{margin-left:auto;flex:none;width:17px}
+.stamp-pass{border:1.6px solid #a9a0cb;border-radius:13px;background:#fffcf4;box-shadow:0 2px #322d531c;padding:12px 14px}
+.stamp-pass>.spread{padding-bottom:9px;margin-bottom:8px;border-bottom:1.5px dashed #827ba384}
+.stamp-pass p{font-size:14px;line-height:1.4;margin:4px 0}
+.pass-item{text-align:left;padding:6px 9px}
+.pass-item .thumb{height:36px;width:36px}
+.line-progress,.attached-pass{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;font-size:13px;font-weight:700}
+.line-progress{margin-top:3px;color:#4c4368}
+.line-progress .punches i{width:17px;height:17px}
+.attached-pass{position:relative;z-index:2;border-radius:8px;border:1.5px solid #125b4a;color:#064739;background:#a8f7d8;padding:4px 9px;width:fit-content;margin-top:5px;box-shadow:0 2px #125b4a}
+.attached-pass>span{border-left:1px dashed currentColor;padding-left:7px;font-size:12px}
+.fieldtip,.fee-note{display:flex;align-items:center;gap:8px;background:#efeaff;border-left:4px solid #7553d0;border-radius:8px;padding:9px 12px;font-size:14px;line-height:1.45}
+.fieldtip{justify-content:space-between;margin:0 0 12px;padding-right:4px}
+.fieldtip .plain{flex:none;width:34px;height:34px}
+.fee-note{background:#fff7d1;border-color:#e3a312}
+.fee-note>.ic{flex:none}
+@media(max-width:1120px){
+ .stamp-key .shop-sign{font-size:0;gap:0}
+ .stamp-key .shop-sign svg{width:22px;height:22px}
+}
+@media(max-width:390px){
+ .pass-alert .shop-sign,.pass-alert{font-size:12px}
+ .pass-alert{gap:6px}
+ .stamp-keys{gap:3px}
+ .stamp-key .punches{gap:2px}
+}
+@media(min-width:741px){
+ .practiceoffers .stamp-key .shop-sign{font-size:13px;gap:4px}
+}
+
+/* Read the value on a stable plane. Animate the source and frame around it. */
+#settlement{overflow:hidden}
+#paying{color:#e6deff}
+#settlement .checkout-foot{padding:10px 17px 16px}
+.checkout-foot>.spread{font-size:15px}
+.trip-live{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:14px;margin:9px 0 5px}
+.checkout-foot .trip-live .unit{font-size:14px;white-space:nowrap}
+.trip-track{border:1px solid #a296c9;height:15px;background:#392965;overflow:hidden;border-radius:6px}
+.trip-track>div{width:100%;height:100%;transform-origin:left;background:repeating-linear-gradient(115deg,#84edce 0 14px,#51cfb1 14px 17px)}
+.paystage .rays{opacity:calc(.18 + var(--power)*.63);transition:opacity .17s}
+.paystage.high .rays{animation:turn-light 10s linear infinite;inset:-25%}
+.paystage.impact{box-shadow:inset 0 0 0 5px #e4aaff,inset 0 0 44px #be5fff;animation:hit-ring .62s both}
+.paystage[data-beat=voucher] .rays{background:repeating-conic-gradient(#ffe67aa1 0deg 3deg,transparent 4deg 14deg)}
+.paystage[data-beat=loyalty] .rays{background:repeating-conic-gradient(#9affc880 0deg 4deg,transparent 6deg 18deg)}
+.paystage{overflow:hidden}
+#swipeCard{top:10%}
+#swipeCard .plastic{animation:deal-down calc(340ms * var(--pace)) cubic-bezier(.18,.95,.47,1.35)}
+#rewardArt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
+#rewardArt>*{grid-area:1/1}
+#rewardArt .offer-seal{font-size:16px;padding:6px 12px;animation:cross-in .55s both}
+#rewardArt .offer-seal>.ic{width:19px;height:19px}
+.gold-rip,.promo-swipe,.stamp-split{display:flex;gap:9px;align-items:center;padding:7px 13px;font-size:17px;font-weight:700;background:#fff2ad;border:2px dashed #302754;border-radius:11px;color:var(--ink);box-shadow:0 0 0 2px white,0 4px 0 2px #161334}
+.promo-swipe{background:#f5e8ff;animation:cross-in .62s both}
+.gold-rip{background:linear-gradient(110deg,#ffcb32,#fff7bd,#ffe061);animation:cash-voucher .78s both}
+.stamp-split{background:#eafff4;animation:split-pass .86s both;clip-path:polygon(-5% -15%,58% -15%,45% 40%,57% 60%,46% 120%,-5% 120%)}
+.stamp-split+.stamp-split{--half:1;clip-path:polygon(58% -15%,105% -15%,105% 120%,46% 120%,57% 60%,45% 40%)}
+#hitBadge{top:20%;right:6%}
+#hitReason{bottom:4.5%;padding:4px 10px;border-radius:9px;background:#251543ee;font-size:clamp(14px,3.5vw,16px)}
+.hitNumber{bottom:17%;font-size:clamp(36px,9vw,49px)}
+.high .hitNumber{font-size:clamp(39px,10.5vw,53px)}
+.hitNumber span{font-size:16px;background:#d6c0ff;color:#251344;border-radius:6px;padding:4px;text-shadow:none;letter-spacing:0}
+#trail{position:absolute;bottom:27%;left:50%;z-index:4;pointer-events:none}
+#trail i{position:absolute;color:#e2c0ff;font-size:24px;text-shadow:0 0 8px #ac53ff;animation:meter-flight calc(225ms * var(--pace)) calc(var(--j) * 15ms) both}
+.high #trail i{animation-duration:.37s}
+.deposit .hitNumber{animation:banked calc(.23s * var(--pace)) both}
+.high.deposit .hitNumber{animation-duration:.47s}
+#printPass:not([hidden]){position:absolute;inset:0;z-index:5;background:#271858c9;display:grid;place-items:center;padding:16px}
+.travel-ticket{position:relative;display:flex;overflow:hidden;border-radius:13px;border:2px solid var(--ink);box-shadow:0 3px var(--ink);background:#fff9df;color:var(--ink);width:100%;max-width:490px;align-items:stretch;margin:auto;animation:print-pass .37s cubic-bezier(.12,.85,.42,1.2) both}
+.travel-window{width:30%;border-right:2px dashed var(--ink);background-position:51% 58%}
+
+.ticket-print{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:10px 12px 23px}
+.ticket-print strong{font-size:clamp(17px,4.5vw,22px);font-style:italic;letter-spacing:-.5px}
+.ticket-print small{font-weight:700;letter-spacing:1.4px;text-transform:uppercase;font-size:11px}
+.ticket-print .unit{font-size:14px}
+.ink-stamp{position:absolute;right:4%;bottom:11px;transform:rotate(-12deg);font:900 17px/1 DM,sans-serif;text-transform:uppercase;color:#04634f;border:3px double currentColor;background:#c3ffe8ed;padding:3px 7px;letter-spacing:.7px;border-radius:6px;animation:stamp-it .35s .37s both}
+.receipt-bank{display:grid;gap:5px}
+.receipt-bank .total{font-size:21px}
+.receipt .fieldtip{margin:0}
+@keyframes stamp-it{0%{scale:2.4;opacity:0}50%{opacity:1;scale:.88}80%{scale:1.12}100%{scale:1}}
+@keyframes print-pass{from{opacity:0;transform:translateY(-50%) rotate(-5deg)}to{opacity:1;transform:none}}
+@keyframes hit-ring{0%{outline:6px solid #fbe786;outline-offset:-6px}100%{outline:1px solid transparent;outline-offset:-24px;box-shadow:inset 0 0 28px #8644df}}
+@keyframes turn-light{to{transform:rotate(1turn)}}
+@keyframes deal-down{from{opacity:0;transform:translate(-40%,-22%) rotate(-14deg) scale(1.38)}to{transform:none;opacity:1}}
+@keyframes cross-in{0%{transform:translateX(-140%) rotate(-5deg)}22%,84%{transform:rotate(-4deg)}100%{transform:translateX(120%);opacity:0}}
+@keyframes cash-voucher{0%{transform:scale(.4);opacity:0}20%,67%{transform:rotate(5deg);opacity:1}100%{transform:rotate(8deg) scale(1.4);opacity:0}}
+@keyframes split-pass{0%{transform:scale(.5);opacity:0}20%,53%{transform:rotate(-4deg);opacity:1}100%{transform:translate(calc(var(--half,-1)*72%),10%) rotate(calc(var(--half,-1)*22deg));opacity:0}}
+@keyframes meter-flight{0%{transform:translate(var(--dx),0) scale(.4);opacity:0}30%{opacity:1}100%{transform:translate(-8px,110px) scale(1.24);opacity:0}}
+@keyframes banked{0%,35%{opacity:1}100%{transform:translateY(35px) scale(.7);opacity:0}}
+@media(max-width:420px){
+ .travel-window{width:24%}
+ .ticket-print{padding:9px 7px 34px}
+ .ink-stamp{font-size:15px;bottom:10px}
+ .trip-live,.checkout-foot .trip-live .unit{font-size:12px}
+}
+@media(max-height:670px){
+ .ribbon-stack{height:var(--strip)}
+ #settlement .checkout-foot{padding-block:6px}
+ .paystage{height:clamp(188px,calc(95dvh - 252px),288px)}
+ #swipeCard{top:6%}
+ #swipeCard .plastic{height:85px}
+ #swipeCard .plastic .token{display:none}
+ .hitNumber,.high .hitNumber{font-size:35px;bottom:20%}
+ #hitReason{bottom:2%;font-size:14px}
+ #hitBadge{font-size:24px}
+}
+@media(max-height:470px){
+ .ribbon-stack{display:none}
+ .paystage{height:calc(95dvh - 142px)}
+ .trip-live{margin:3px 0}
+ .checkout-foot>.spread{display:none}
+ #swipeCard .plastic{height:65px}
+ #swipeCard .plastic .sticker{font-size:10px}
+ #swipeCard .plastic b{font-size:18px}
+ .hitNumber,.high .hitNumber{font-size:29px}
+}
+@media(prefers-reduced-motion:reduce){
+ .travel-ticket,.ink-stamp,.receipt .details{animation:none}
+}
+
+.mobile-filter,.sig-short{display:none}
+.legend .siglegend{display:inline-flex;align-items:center}
+.listing .listtag,.listing .match-tags{display:inline-flex;vertical-align:middle;margin-right:4px}
+.listing .match-tags{flex-wrap:wrap}
+.listing .listtag .photoTag{margin:0}
+.listing .match-tags .offer-tap{min-height:26px}
+@media(max-width:740px){
+ .layout .filters,.sig-long{display:none}
+ .mobile-filter,.sig-short{display:inline}
+ .legend{margin:0 0 8px;flex-wrap:nowrap;gap:6px}
+ .legend .siglegend{font-size:13px;min-height:35px}
+ .legend .mobile-filter{width:114px;min-width:78px;flex-shrink:1;background-color:white;font-size:14px;font-weight:700;padding:6px 3px;height:36px}
+ .legend button{flex:none}
+ .layout .promo{padding:7px 10px}
+ .promo+.section{margin:11px 0 9px}
+ main:has(.listgoods)>.hero{min-height:110px}
+ main:has(.listgoods)>.hero .objective{padding:9px 12px}
+ main:has(.listgoods)>.hero h1{margin:4px 0}
+ .listing{padding:7px 8px;min-height:80px}
+ .loyalty-board{margin-bottom:8px}
+ .stamp-key{gap:3px;min-height:46px;padding-block:4px}
+ .practiceoffers .stamp-key .shop-sign{font-size:13px;gap:4px}
+ .fieldtip{font-size:13px;padding:6px 5px 6px 9px;margin-bottom:8px}
+ .header+main:has(.listgoods){padding-top:9px}
+}
+@media(max-width:365px){
+ .legend .offer-link{font-size:13px;padding:3px 5px}
+ .legend .offer-link .ic{display:none}
+ .legend .mobile-filter,.legend .siglegend{font-size:12px}
+ .legend .mobile-filter{width:99px}
+ .legend .siglegend{gap:3px}
+ .legend .siglegend .sigheart{width:17px}
+ .practiceoffers .stamp-key .shop-sign{font-size:11px;gap:2px}
+}
+
+/* Ordered checkout. Highlight the increment and keep the subtotal secondary. */
+.running-score{background:#f5efff;border-radius:9px;padding:7px 9px;margin:4px 0;flex-wrap:wrap;gap:4px}
+.running-score>div:first-child{font-size:18px}
+.running-score>div:last-child{font-size:13px;color:#5a4d73}
+.orderline .lineactions{justify-content:flex-end;gap:10px}
+.orderline .lineactions:empty{display:none}
+.lineactions .danger{margin-right:auto}
+.chain .steps{border-left:2px solid #bcb1e4;margin-top:8px;padding-left:9px}
+.cart-totals{gap:7px}
+.cart-totals .ticketfoot{font-size:18px}
+.mini-earn{font-size:13px;margin-top:5px;flex-wrap:wrap;gap:5px}
+@media(max-width:359px){
+ .running-score{padding:6px}
+ .running-score>div:first-child,.cart-totals .ticketfoot{font-size:16px}
+ .orderline .lineactions{gap:7px}
+ .orderline .lineactions button{font-size:13px}
+}
+
+.sortrow .orderline{padding:0;border:0}
+.sortrow{padding:9px 0}
+.orderline .chain summary{min-height:31px}
+.orderline .lineactions button{min-height:34px}
+.fee-note{font-size:13px;padding:6px 10px}
+#chainRoll{position:absolute;inset:0 10px;display:flex;gap:5px;align-content:center;align-items:center;justify-content:center;flex-wrap:wrap}
+#chainRoll b{border-radius:6px;background:#d7beff;color:#32194c;padding:3px 6px;font-size:14px;animation:pop .24s both}
+#chainRoll .power-token{background:#ffdb61;transform:rotate(-5deg)}
+.ribbon-stack:has(.paystrip:last-child:nth-child(2)){height:var(--strip)}
+.ribbon-stack:has(.paystrip:last-child:nth-child(2)):after{display:none}

@@ -16,17 +16,16 @@ function checkpoints(m){
  const {s}=m,w=s.week,duo=has(s,'Trio');
  if(guide.stage==='shop'&&!s.cart.length){
   if(w===1)return [
-   ['.inspect-plastic','Meet Signature','Look for the heart. Signature earns 4 points per credit at partner stores and 2 elsewhere. Tap the card anytime to see its partners.'],
-   ['[data-do="learn:deal:0"]','Try a deal','Tap the market haul, then tap Signature to see what you could earn. You only spend credits when you pay.']
+   ['.inspect-plastic','Can you spot a partner?','Signature earns 4 points per credit at stores with a heart and 2 elsewhere. Find the heart on one of the two 2,000 cr deals.']
   ];
   if(w===2)return duo?
-   [['[data-do="learn:deal:3"]','One purchase, one card','Tap each card on this meal to compare its rate. Only the card you pick earns points. Each new category on Trio counts toward a monthly bonus.']]:
+   [['[data-do="learn:deal:3"]','One purchase, one card','Try each card on the same meal. Only the card you choose earns points. Each new category counts toward Trio’s bonus.']]:
    [['.purse','Stamps carry over','Tap Signature to see your Orchard stamps. A full row makes your next purchase there worth double, once this month.']];
-  if(w===3)return [['#lesson-stamps','Collect two stamps','Fill both spaces to double your next Evergreen stay, even in the same cart. Any card can use the reward once it’s ready.']];
-  return [['#lesson-promo','Your last shopping week','Dining adds 2 points per credit to your card’s rate. A rate of 3 becomes 5. Only the first 2,000 cr of meals qualify.']];
+  if(w===3)return [['#lesson-stamps','Collect two stamps','Fill both stamps to double your next Evergreen stay. The order you add items is the order you pay. Which stay would you add first?']];
+  return [['#lesson-promo','Your last shopping week','Every card earns 2 extra points per credit on dining. Which meals should get the first 2,000 cr of that bonus?']];
  }
  if(guide.stage==='cart'&&w===3&&s.cart.length>1)return [
-  ['.sortlist .grip','Choose the order','Drag the dots or tap to pick a position. Your card moves with the purchase. Watch what happens to the stamps.']
+  ['.sortlist .running-score','Read your cart','The first number shows what this item earns. Cart so far adds it to the purchases above. Pay to move those points into your trip balance.']
  ];
  if(guide.stage==='upgrade'&&w===1)return [
   ['[data-do="learn:buy:0"]','Pay with trip points','Trio costs 4,000 points from your island fund. Buy it to unlock a second card next week, or keep your points.']
@@ -105,4 +104,43 @@ if(spotlight){
  window.addEventListener('resize',positionTip);
  window.addEventListener('scroll',positionTip,{passive:true});
  if(document.fonts)document.fonts.ready.then(positionTip);
+}
+
+// Inline help in the first full month. It never opens a modal or selects a card.
+// Remember dismissal with the tutorial settings, independent of a particular seed.
+let tableTips={off:false,seen:[]};
+function loadTableTips(saved){
+ tableTips={off:saved?.off===true,seen:Array.isArray(saved?.seen)?saved.seen:[]};
+}
+function firstRunTip(place){
+ if(tableTips.off||recent.length||tableTips.seen.includes(place))return '';
+ let body='';
+ if(place==='market'&&s.week===1&&!s.cart.length&&!s.log.some(r=>r.card)){
+  const example=s.deals.find(d=>d.stock&&s.wallet.some(c=>offerMatches(s,d,c)));
+  if(!example)return '';
+  const c=s.wallet.find(c=>offerMatches(s,example,c));
+  body=offerSeal(c)+' Pay with '+c+' on a marked deal for '+pts(s.exclusive[c].pts)+' extra, once this week.';
+ }
+ if(place==='receipt'&&s.week<4){
+  body='You can shop again before ending the week. '+(s.points>=10000&&!s.u.converted?
+   'Once a week you can trade 10,000 trip points for '+cr(Math.round(value(s)))+'.':'Keep any unused credits for next week.');
+ }
+ if(place==='upgrade'&&s.week<4){
+  body='Check the calendar before you choose. A promotion boosts a category. The deals are a surprise.';
+ }
+ if(!body)return '';
+ return '<div class="fieldtip" data-tip="'+place+'"><div>'+body+'</div>'+
+ btn('dismiss:'+place,ic('cross'),'plain',false,'Dismiss tip')+'</div>';
+}
+function dismissFirstTip(key){
+ if(!tableTips.seen.includes(key))tableTips.seen.push(key);
+ storeGuide();
+ document.querySelector('[data-tip="'+key+'"]')?.remove();
+}
+function feeReminder(cart){
+ if(s.week>=4||s.phase!=='shop')return '';
+ const x=cart.next,fees=upgrades(x).filter(u=>u.unit==='credits');
+ if(!fees.length)return '';
+ const what=fees.map(u=>(u.t==='card'?'New card':'Family status')+' '+cr(u.fee)).join(' · ');
+ return '<div class="fee-note">'+ic('gift')+'<div><b>Optional upgrades after shopping</b><br>'+what+'</div></div>';
 }

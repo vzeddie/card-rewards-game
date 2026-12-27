@@ -148,12 +148,10 @@ check('higher payday changes both later paychecks, and upgrades never overdraft'
 });
 check('both hotel orders work, only Signature sets up both stamps in one purchase',()=>{
  const t={...practiceAt(3),stage:'cart',cart:[practiceLine(5),practiceLine(4)]};
- const m=practiceModel(t),z=moveLine(m.s.cart,0,1);
+ const m=practiceModel(t),z=[practiceLine(4),practiceLine(5)];
  eq(m.cart.total,20000);eq(m.cart.cost,4000);
  const rev=practiceModel({...t,cart:z});
  eq(rev.cart.total,28000);eq(rev.cart.next.loyal.Evergreen.spent,true);
- eq(moveLine(rev.s.cart,1,0),m.s.cart);
- eq(moveLine(['a','b','c','d'],0,2),['b','c','a','d']);
  eq(practiceModel({...t,cart:[practiceLine(4,'Trio'),practiceLine(5)]}).cart.total,14000);
 });
 check('final checkout uses actual promotion caps, loyalty, and card boost',()=>{
