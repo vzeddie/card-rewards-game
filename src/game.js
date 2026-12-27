@@ -1,0 +1,230 @@
+// Discrete, deterministic game model. No DOM, storage or clock dependencies.
+const TARGET=150000, PAY=5000, WEEKS=4, PROMO_CAP=2000;
+const cats=['Groceries','Dining','Hotels','Airfare','Electronics'];
+const money=x=>x.toLocaleString('en-US'), copy=x=>JSON.parse(JSON.stringify(x));
+const def=(family,tag,rate,...effects)=>({family,tag,rate,effects});
+// Each optional challenge adds one visible condition. Practice stays on the classic rules.
+const trips={
+ cruise:{name:'5-day cruise',goal:TARGET,rule:'Book by the end of week 4. Stack card offers, weekly deals and merchant loyalty.'},
+ resort:{name:'Resort week',goal:185000,rule:'Earn 4,000 extra pts on each loyalty reward before its multiplier. Once per merchant.'},
+ tour:{name:'World tour',goal:195000,rule:'Change both card and category from the previous purchase this week for 2 extra pts per credit.'}
+};
+const tripOf=x=>trips[x.trip]||trips.cruise;
+const qualifiesTour=(s,c,cat)=>s.trip==='tour'&&!!s.u.last&&s.u.last.card!==c&&s.u.last.cat!==cat;
+const SEASON_CAP=2000;
+const trioPromo='Earn 6,000 PT for buying in 3 different categories with Trio. Once per month, no minimum spend.';
+const cards={
+ Reserve:def('Foundation','+1,000 cr / week','2 PT per CR',
+  '+1,000 CR every payday while you hold this card.'),
+ Trio:def('Foundation','3 pts/cr on food','3 PT per CR on groceries and dining',
+  '2 PT per CR elsewhere',
+  trioPromo),
+ Exchange:def('Cycle','2,500 cr for 10k pts','2 PT per CR',
+  'Trade 10,000 PT for 2,500 CR once a week.',
+  'Trade from your wallet or cart.'),
+ Dividend:def('Cycle','+40% exchange value','2 PT per CR',
+  'Get 40% more CR when you trade in points.',
+  'With Exchange, 10,000 PT buys 3,500 CR.'),
+ Signature:def('Affinity','4 pts/cr at partners','4 PT per CR at Evergreen and Orchard',
+  '2 PT per CR elsewhere',
+  '+1 stamp on your first stamp-earning partner purchase each week.'),
+ Companion:def('Affinity','×2.5 loyalty','2 PT per CR',
+  'Your first loyalty reward on Companion each week pays ×2.5 instead of ×2.'),
+ Seasonal:def('Solstice','5 pts/cr on featured deals','5 PT per CR in the featured category',
+  'Applies to the first 2,000 CR in that category on Seasonal each week.',
+  '2 PT per CR on all other spending',
+  'The weekly promotion stacks with this rate.'),
+ Navigator:def('Solstice','25% off calendar fees','2 PT per CR',
+  'See all four weeks of promotions.',
+  'Save 25% on calendar fees for reservations, rerolls and influence.'),
+ Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT per CR on your first purchase of 2,500 CR or more each week',
+  'Up to 4,000 CR of that purchase earns this rate.',
+  '2 PT per CR on all other spending'),
+ Crown:def('Pinnacle','×1.5 after two cards','2 PT per CR',
+  'Spend 500 CR or more in one purchase on each of two cards this week. Crown can be one.',
+  'Then earn 1.5× on your next Crown purchase of 3,000 CR or more. Once a week.')
+};
+const names=Object.keys(cards),families=[...new Set(names.map(c=>cards[c].family))];
+const merchants={
+ Orchard:{cat:0,goal:3},Noodle:{cat:1,goal:3},Evergreen:{cat:2,goal:2},Mirage:{cat:2,goal:2500,spend:true},Cloudline:{cat:3,goal:2},Byte:{cat:4,goal:2}
+};
+// Image index, title, merchant, base price, stock
+const catalog=[
+ [0,'Market haul','Orchard',600,4],[1,'Fruit basket','Orchard',350,4],
+ [2,'Burger combo','Noodle',500,3],[3,'Omakase','Noodle',1100,2],[12,'Café brunch','Noodle',300,4],[13,'Ramen night','Noodle',700,3],
+ [4,'Alpine cabin','Evergreen',1150,2],[5,'Lagoon villa','Evergreen',3200,1],[6,'Palace suite','Mirage',2700,2],
+ [7,'Island flight','Cloudline',3300,1],[14,'Weekend fare','Cloudline',1350,2],
+ [8,'Arcade pad','Byte',700,2],[9,'Headphones','Byte',1100,2],[10,'Film camera','Byte',2100,1],[11,'Pro laptop','Byte',3700,1]
+];
+function rng(seed,...tags){
+ let n=2166136261;
+ for(const ch of [seed,...tags].join('/'))n=Math.imul(n^ch.charCodeAt(0),16777619);
+ return ()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^n>>>15,1|n);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296};
+}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+function shuffle(r,a){let out=[...a];for(let i=out.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
+const has=(s,c)=>s.wallet.includes(c);
+const income=s=>PAY+s.raise+Math.max(0,s.wallet.length-3)*400+(has(s,'Reserve')?1000:0);
+const value=s=>(has(s,'Exchange')?2500:1500)*(has(s,'Dividend')?1.4:1);
+const visible=(s,i)=>i!==2||s.week>=2||has(s,'Navigator')||s.peek;
+const partners=['Evergreen','Orchard'];
+const partner=m=>partners.includes(m);
+function forecast(s,i){
+ const r=rng(s.seed,'calendar',i,s.roll);
+ const pool=cats.flatMap((_,k)=>Array(1+s.weights[k]*3).fill(k));
+ return {cat:pick(r,pool),rate:pick(r,[2,3,3,4]),locked:false};
+}
+function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise'){
+ let s={v:1,seed,trip,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',pins:[],peek:false};
+ s.cal=cats.slice(0,4).map((_,i)=>forecast(s,i));
+ return startWeek(s);
+}
+function startWeek(s){
+ const r=rng(s.seed,'inventory',s.week),featured=s.cal[s.week-1].cat;
+ const ids=[0,1,...shuffle(r,[2,3,12,13]).slice(0,2),4,5,6,7,14,...shuffle(r,[8,9,10,11]).slice(0,2)];
+ let deals=ids.map(id=>{
+  const [img,title,shop,base,max]=catalog.find(a=>a[0]===id);
+  const price=base+pick(r,[-100,0,0,100]),stock=max===1?1:max-Math.floor(r()*2);
+  return {id,img,title,shop,price,stock,cat:merchants[shop].cat};
+ });
+ // Some weeks have only short stays and local fares. Premium inventory is
+ // independent of calendar rerolls so a promotion can't guarantee a jackpot.
+ const fares=rng(s.seed,'fares',s.week),supply=fares();
+ const luxury=shuffle(fares,deals.filter(d=>d.price>=2500));
+ const compact={5:['Villa day pass',1800],6:['Palace day spa',1550],7:['Island shuttle',2000],11:['Laptop rental',1650]};
+ for(const d of luxury.slice(supply<.30?0:supply<.75?1:luxury.length)){
+  const [title,cost]=compact[d.id];d.title=title;d.price=cost+pick(fares,[-100,0,100]);
+ }
+ // Keep the two off-category display candidates and the old seed sequence.
+ // Skip the retired price draws so saved seeds retain card offers and deal order.
+ const alternatives=shuffle(r,deals.filter(d=>d.cat!==featured)).slice(0,2);
+ r();r();
+ const pool=shuffle(r,deals);
+ let main=pool.find(d=>d.cat===featured&&d.price>=500)||pool.find(d=>d.cat===featured);
+ let second=pool.find(d=>alternatives.includes(d)),third=pool.find(d=>d.cat!==featured&&d.cat!==second.cat&&d.price<2000);
+ s.deals=[...new Set([main,second,third,...pool].filter(Boolean))];
+ // Trio is a monthly offer. Keep its stamps when weekly promotions reset.
+ s.u={cap:0,season:0,used:[],marks:s.u?.marks||{},offers:[],summit:false,crown:false,partner:false,companion:false,converted:false,diverse:s.u?.diverse||false,rerolls:0,influenced:false};
+ s.exclusive={};shuffle(r,names).forEach((c,k)=>{s.exclusive[c]={cat:(k+featured+1)%5,pts:['Crown','Companion'].includes(c)?3000:1250}});
+ s.credits+=income(s);s.phase='shop';s.cart=[];s.log.push({week:s.week,kind:'Payday',cr:income(s),pts:0});
+ if(has(s,'Navigator'))s.peek=true;
+ return s;
+}
+const findDeal=(s,id)=>s.deals.find(d=>d.id===id);
+function loyalty(s,m){return s.loyal[m]||{count:0,spent:false}}
+function transact(s,line){
+ const d=findDeal(s,line.id),c=line.card,u=s.u,cal=s.cal[s.week-1];
+ if(!d||!has(s,c)||d.stock<1||d.price>s.credits||s.phase!=='shop'||(line.v&&s.voucher<1))throw Error('Unavailable purchase');
+ const {cat,price:p,shop}=d, m=merchants[shop],l=loyalty(s,shop),featured=cat===cal.cat, f=cards[c].family;
+ let details=[],sum=0;
+ const add=(text,n)=>{sum+=n;details.push([text,n])},mult=(text,k)=>{sum=Math.round(sum*k);details.push([text,'×'+k])};
+ let rate=2,part=p;
+ if(c==='Trio'&&cat<=1)rate=3;
+ if(c==='Signature'&&partner(shop))rate=4;
+ if(c==='Seasonal'&&featured&&u.season<SEASON_CAP){rate=5;part=Math.min(SEASON_CAP-u.season,p);u.season+=part}
+ if(c==='Summit'&&p>=2500&&!u.summit){rate=6;part=Math.min(4000,p);u.summit=true}
+ add(c+' · '+rate+'× on '+money(part),rate*part);
+ if(part<p)add('Remaining credits · 2×',2*(p-part));
+ if(s.rank[f])add(f+' status · +'+s.rank[f]+'/cr',s.rank[f]*p);
+ if(s.bonus[c])add(c+' mod · +'+s.bonus[c]+'/cr',s.bonus[c]*p);
+ if(featured&&u.cap<PROMO_CAP){let amt=Math.min(p,PROMO_CAP-u.cap);add(cats[cat]+' week · +'+cal.rate+' on '+money(amt),cal.rate*amt);u.cap+=amt}
+ if(s.exclusive[c].cat===cat&&!u.offers.includes(c)){u.offers.push(c);add(c+' exclusive',s.exclusive[c].pts)}
+ if(c==='Trio'&&!u.diverse){
+  u.marks[cat]=true;
+  if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
+ }
+ if(qualifiesTour(s,c,cat))add('World tour · +2/cr',2*p);
+ if(s.trip==='tour')u.last={card:c,cat};
+ let note='',usedExtra=false;
+ if(!l.spent){
+  if(l.count>=m.goal){
+   if(s.trip==='resort')add('Resort week · guest bonus',4000);
+   const plus=c==='Companion'&&!u.companion;
+   mult(shop+' loyalty'+(plus?' + Companion':''),plus?2.5:2);if(plus)u.companion=true;
+   l.spent=true;note=shop+' bonus redeemed';
+  }else{
+   let extra=c==='Signature'&&partner(shop)&&!u.partner;
+   l.count=Math.min(m.goal,l.count+(m.spend?p:extra?2:1));if(extra){u.partner=true;usedExtra=true}
+   note=l.count>=m.goal?shop+' · next purchase earns 2×':shop+' · '+money(l.count)+' / '+money(m.goal)+(m.spend?' cr':' stamps');
+  }
+  s.loyal[shop]=l;
+ }
+ if(c==='Crown'&&p>=3000&&u.used.length>=2&&!u.crown){mult('Crown sequence',1.5);u.crown=true}
+ if(line.v){mult('Gold voucher',1.5);s.voucher--}
+ if(p>=500&&!u.used.includes(c))u.used.push(c);
+ d.stock--;s.points+=sum;s.credits-=p;
+ return {week:s.week,kind:d.title,shop,card:c,id:d.id,cr:-p,pts:sum,details,note,
+  stamps:{count:l.count,spent:l.spent,extra:usedExtra}};
+}
+function preview(s,lines=s.cart){
+ const next=copy(s);next.cart=[];
+ const rows=lines.map(line=>transact(next,line));
+ return {rows,next,total:next.points-s.points,cost:s.credits-next.credits};
+}
+// Moving one line preserves the relative order of all other purchases.
+function moveLine(lines,from,to){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||!lines[from]||!lines[to])throw Error('Invalid cart position');
+ const result=lines.slice();
+ result.splice(to,0,result.splice(from,1)[0]);
+ return result;
+}
+function pay(s,amount,unit,kind){
+ if(s[unit]<amount||amount<0)throw Error('Insufficient funds');
+ s[unit]-=amount;s.log.push({kind,week:s.week,pts:unit==='points'?-amount:0,cr:unit==='credits'?-amount:0});
+}
+function checkout(s){
+ if(!s.cart.length)throw Error('Empty cart');
+ let x=preview(s);x.next.log.push(...x.rows);return x;
+}
+function convertPoints(s){
+ if(s.phase!=='shop'||s.u.converted||s.points<10000)throw Error('Exchange unavailable');
+ let amt=Math.round(value(s));s.points-=10000;s.credits+=amt;s.u.converted=true;
+ s.log.push({kind:'Points exchange',cr:amt,pts:-10000,week:s.week});
+}
+const calendarBase={lock:1000,bias:1500,roll:2000};
+const calendarFee=(s,type)=>calendarBase[type]*(has(s,'Navigator')?.75:1);
+function calendarBuy(s,type,i){
+ if(s.phase==='done'||s.week>=4)throw Error('No more weeks');
+ let t=s.cal[i],future=s.cal.slice(s.week);
+ if(type==='lock'&&(!t||i<s.week||!visible(s,i)||t.locked))throw Error('Cannot reserve');
+ if(type==='roll'&&(s.u.rerolls>=2||!future.some(p=>!p.locked)))throw Error('No rerolls left');
+ if(type==='bias'&&(!cats[i]||s.u.influenced||!future.some(p=>!p.locked)))throw Error('Cannot influence');
+ pay(s,calendarFee(s,type),'points',type==='lock'?'Reserved week '+(i+1):type==='roll'?'Rescheduled promotions':cats[i]+' influence');
+ const entry=s.log[s.log.length-1];
+ entry.calendar=type;entry.fullFee=calendarBase[type];entry.saved=entry.fullFee+entry.pts;
+ if(type==='lock')t.locked=true;
+ if(type==='bias'){s.weights[i]++;s.u.influenced=true}
+ if(type==='roll'||type==='bias'){
+  if(type==='roll')s.u.rerolls++;
+  s.roll++;
+  for(let k=s.week;k<4;k++)if(!s.cal[k].locked&&(type==='roll'||!visible(s,k)))s.cal[k]=forecast(s,k);
+ }
+}
+function upgrades(s){
+ const r=rng(s.seed,'shop',s.week);
+ let pool=shuffle(r,names.filter(c=>!has(s,c))).slice(0,2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'+400 CR each payday for the new slot.':'Replaces one of your five cards.',fee:i?4000:600,unit:i?'points':'credits'}));
+ const choices=[
+  {t:'raise',title:'Higher payday',desc:'+1,500 credits every remaining week.',fee:6500,unit:'points'},
+  {t:'rank',title:'Family status',desc:'+1 point per credit on all cards in a family, including future cards.',fee:650,unit:'credits'},
+  {t:'mod',title:'Card boost',desc:'+1 point per credit on one card for the rest of the run.',fee:3000,unit:'points'}];
+ return [...pool,...shuffle(r,choices).slice(0,2),{t:'voucher',title:'Gold voucher',desc:'1.5× on one future purchase. Apply in the cart before paying.',fee:5500,unit:'points'}];
+}
+function advance(s,index=-1,target){
+ if(s.phase!=='upgrade'||s.week>=4||s.cart.length)throw Error('Cannot advance');
+ if(index>=0){
+  const {t,c,title,fee,unit}=upgrades(s)[index];
+  if(['mod','rank'].includes(t)&&!has(s,target))throw Error('Choose a card');
+  if(t==='card'&&s.wallet.length===5&&!has(s,target))throw Error('Replace a card');
+  pay(s,fee,unit,title+(target?' · '+target:''));
+  if(t==='raise')s.raise+=1500;
+  if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}
+  if(t==='mod')s.bonus[target]=(s.bonus[target]||0)+1;
+  if(t==='voucher')s.voucher++;
+  if(t==='card'){if(s.wallet.length===5)s.wallet.splice(s.wallet.indexOf(target),1);s.wallet.push(c)}
+ }
+ s.week++;startWeek(s);
+}
+function end(s){
+ if(s.phase!=='shop'||s.cart.length)throw Error('Finish cart first');
+ s.phase=s.week===4?'done':'upgrade';
+}

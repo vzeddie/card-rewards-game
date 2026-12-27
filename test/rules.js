@@ -1,0 +1,300 @@
+// Usage from project root: node test/run.cjs
+const assert=require('node:assert/strict');
+let checked=0;
+function check(label,fn){try{fn();checked++}catch(e){console.error('FAIL',label);throw e}}
+const eq=assert.deepStrictEqual;
+const line=(id,card='Trio',v=false)=>({id,card,v});
+function fixture(wallet,cat=4){
+ const s=newRun('LAB',wallet);
+ s.credits=100000;s.cal[0]={cat,rate:3,locked:false};
+ s.deals=catalog.map(([id,title,shop,price])=>({id,title,shop,price,cat:merchants[shop].cat,stock:10,initial:10}));
+ for(const x of Object.values(s.exclusive))x.cat=-1;
+ return s;
+}
+function play(s,id,c,v=false){return transact(s,line(id,c,v)).pts}
+check('ten cards / five pairs',()=>{eq(families.map(f=>names.filter(c=>cards[c].family===f).length),[2,2,2,2,2])});
+check('Reserve',()=>{eq(newRun('A',['Reserve','Trio','Dividend']).credits,6000);eq(newRun('A').credits,5000)});
+check('Trio',()=>{
+ let s=fixture(['Trio','Reserve']);eq(play(s,0),1800);eq(play(s,2),1500);eq(play(s,14,'Reserve'),2700);eq(play(s,4),8300);eq(play(s,14),2700);
+});
+check('Exchange and Dividend',()=>{
+ for(const [wallet,amount] of [[[],1500],[['Exchange'],2500],[['Dividend'],2100],[['Dividend','Exchange'],3500]]){
+  let s=fixture(wallet);s.points=20000;convertPoints(s);eq(s.points,10000);eq(s.credits,100000+amount);assert.throws(()=>convertPoints(s));
+ }
+});
+check('Signature and Companion',()=>{
+ const s=fixture(['Signature','Companion']);eq(play(s,4,'Signature'),4600);eq(s.loyal.Evergreen.count,2);
+ eq(play(s,5,'Companion'),16000);eq(play(s,5,'Companion'),6400);eq(play(s,0,'Signature'),2400);eq(s.loyal.Orchard.count,1);
+ s.loyal.Byte={count:2,spent:false};eq(play(s,8,'Companion'),7000);
+});
+check('Seasonal and two independent caps',()=>{
+ let s=fixture(['Seasonal','Trio'],2);eq(play(s,6,'Seasonal'),2000*5+700*2+2000*3);
+ eq(play(s,4,'Seasonal'),1150*2);eq(s.u.cap,2000);eq(s.u.season,2000);
+ let x=fixture(['Seasonal','Signature'],2);
+ play(x,4,'Signature');eq(play(x,5,'Seasonal'),(2000*5+1200*2+850*3)*2);
+});
+check('Navigator, visible and hidden calendar, price and locks',()=>{
+ let s=fixture(['Navigator']);s.points=50000;eq(visible(s,2),true);eq(calendarFee(s,'roll'),1500);calendarBuy(s,'lock',1);
+ let original=copy(s.cal);calendarBuy(s,'bias',1);eq(s.cal,original);eq(s.weights,[0,1,0,0,0]);assert.throws(()=>calendarBuy(s,'bias',4));
+ calendarBuy(s,'roll');calendarBuy(s,'roll');eq(s.cal[1],original[1]);eq(s.cal[0],original[0]);eq(s.points,50000-750-1125-3000);assert.throws(()=>calendarBuy(s,'roll'));
+ s=newRun('ROAM');eq(visible(s,2),false);assert.throws(()=>calendarBuy(s,'lock',2));assert.throws(()=>calendarBuy(s,'roll'));end(s);advance(s);eq(visible(s,2),true);
+});
+check('Summit first big transaction and cap',()=>{
+ let s=fixture(['Summit'],0);eq(play(s,14,'Summit'),2700);findDeal(s,11).price=4400;eq(play(s,11,'Summit'),24800);eq(play(s,7,'Summit'),6600);
+});
+check('Crown sequence and voucher',()=>{
+ let s=fixture(['Trio','Crown','Exchange']);s.voucher=1;
+ play(s,0);play(s,2);play(s,1,'Exchange');eq(s.u.used.length,1);eq(play(s,5,'Crown'),6400);
+ eq(play(s,7,'Crown',true),14850);eq(s.voucher,0);eq(play(s,11,'Crown'),13400);assert.throws(()=>play(s,11,'Crown',true));
+});
+check('atomic order, stock and non-mutating preview',()=>{
+ let s=newRun('ROAM');let a=line(4,'Signature'),b=line(5,'Signature');s.cart=[a,b];
+ const first=copy(s),x=preview(s);eq(x.total,31000);eq(preview(s,[b,a]).total,22400);eq(s,first);
+ assert.throws(()=>preview(s,[b,b]));assert.throws(()=>preview(s,[line(4,'Crown')]));assert.throws(()=>end(s));
+ let y=checkout(s);eq(y.next.points,31000);eq(y.next.credits,550);eq(y.rows,x.rows);eq(findDeal(y.next,5).stock,0);eq(y.next.cart,[]);
+ assert.throws(()=>preview(y.next,[a]));eq(s,first);
+});
+check('only paying card can trigger an exclusive',()=>{
+ let s=fixture(['Signature','Trio']);s.exclusive.Trio.cat=1;s.exclusive.Signature.cat=1;
+ eq(play(s,3),4550);eq(s.u.offers,['Trio']);eq(play(s,3),3300);eq(play(s,2,'Signature'),2250);
+});
+check('spend loyalty across weeks, one use',()=>{
+ let s=fixture(['Trio']);play(s,6);eq(s.loyal.Mirage.count,2500);end(s);advance(s);
+ let a=findDeal(s,6);eq(preview(s,[line(6)]).rows[0].details.at(-1)[1],'×2');eq(a.stock>0,true);
+});
+check('credit lines, wallet cap and replacements',()=>{
+ let s=newRun('A');
+ for(let w=1;w<=3;w++){end(s);const next=upgrades(s)[0].c;advance(s,0,w===3?s.wallet[0]:undefined);eq(s.wallet.length,Math.min(w+3,5));eq(income(s),5000+Math.min(w,2)*400+1000*Number(has(s,'Reserve')));eq(has(s,next),true)}
+});
+check('upgrade costs, targets, vouchers',()=>{
+ for(const type of ['rank','mod','raise','voucher','card']){
+  let s,i;for(let n=0;n<30;n++){s=newRun('T'+n);end(s);i=upgrades(s).findIndex(u=>u.t===type);if(i>=0)break}
+  const u=upgrades(s)[i];s.points=10000;let balance=s[u.unit];advance(s,i,['rank','mod'].includes(type)?'Signature':undefined);
+  eq(s[u.unit],balance-u.fee+(u.unit==='credits'?income(s):0));eq(s.week,2);
+  if(type==='rank')eq(s.rank.Affinity,1);if(type==='mod')eq(s.bonus.Signature,1);if(type==='raise')eq(income(s),6500);if(type==='voucher')eq(s.voucher,1);
+ }
+});
+check('skip saving and loss',()=>{
+ let s=newRun('A');for(let w=1;w<=4;w++){end(s);if(w!==4)advance(s)}
+ eq(s.credits,20000);eq(s.points,0);eq(s.phase,'done');assert.throws(()=>advance(s));assert.throws(()=>calendarBuy(s,'roll'));assert.throws(()=>end(s));
+});
+check('calendar ledger records price and actual savings without changing credits',()=>{
+ for(const own of [true,false]){
+  let s=newRun('ROAM',own?['Navigator','Signature','Trio']:['Exchange','Signature','Trio']);
+  s.points=5000;
+  for(const [kind,index,regular] of [['roll',0,2000],['lock',1,1000],['bias',0,1500]]){
+   const before=s.points;
+   calendarBuy(s,kind,index);
+   const last=s.log.at(-1);
+   eq([last.fullFee,last.saved,last.pts,last.cr],[regular,own?regular/4:0,-regular*(own?.75:1),0]);
+   eq(s.points,before+last.pts);eq(s.credits,5000);
+  }
+ }
+});
+check('first and repeat purchases earn the same base rate, even on an old market',()=>{
+ const s=fixture(['Trio','Signature']);
+ findDeal(s,0).flash=1250; // An old save can still have an unclaimed first-copy flag.
+ const a=line(0,'Trio'),b=line(0,'Signature');
+ for(const lines of [[a,b],[b,a]]){
+  const {rows,next}=preview(s,lines);
+  for(const row of rows)eq(row.pts,row.card==='Trio'?1800:2400);
+  eq(next.points,4200);
+ }
+ eq(preview(s,[a,a]).rows.map(r=>r.pts),[1800,1800]);
+ const paid=checkout({...s,cart:[a]}).next;
+ eq(checkout({...paid,cart:[a]}).total,1800);
+ const run=newRun('ROAM');
+ for(let i=0;i<4;i++){
+  assert(run.deals.every(d=>!('flash' in d)));
+  if(i<3){end(run);advance(run)}
+ }
+});
+check('Signature labels match payment rates at every merchant',()=>{
+ for(const [id,,shop,base] of catalog){
+  const s=fixture(['Signature','Trio']);
+  const r=transact(s,line(id,'Signature'));
+  eq(partner(shop),['Evergreen','Orchard'].includes(shop));eq(r.details[0][1],base*(partner(shop)?4:2));
+ }
+});
+const practiceAt=(w=1)=>practiceJump(practiceMonth(),w);
+const offerAt=(t,cart)=>({...t,stage:'upgrade',cart});
+check('four practice markets, starting on Signature with a clean payday',()=>{
+ const {s}=practiceModel(practiceMonth());
+ eq(lessons.length,4);eq(practiceMarkets.length,4);eq(s.wallet,['Signature']);
+ eq(s.credits,5000);eq(s.points,0);eq(s.cart,[]);
+ eq(practiceQuote(s,0,'Signature').r.pts,8000);
+ eq(practiceQuote(s,9,'Signature').r.pts,4000);
+ eq(s,practiceModel(practiceMonth()).s);
+});
+check('first purchase, paid card, and unspent budget carry over',()=>{
+ const t=offerAt(practiceMonth(),[practiceLine(0)]),paid=practiceModel(t);
+ eq(paid.balance.credits,3000);eq(paid.balance.points,8000);eq(paid.balance.phase,'upgrade');
+ const {s,carry}=practiceModel(practiceNext(t,'card'));
+ eq(s.credits,8000);eq(carry,3000);eq(s.wallet,['Signature','Trio']);eq(s.points,4000);
+ eq(s.loyal.Orchard.count,2);eq(s.week,2);eq(s.cart,[]);
+ eq(practiceQuote(s,3,'Trio').r.pts,6000);
+ eq(practiceQuote(s,3,'Signature').r.pts,4000);
+ eq(practiceModel(practiceNext(t,'save')).s.wallet,['Signature']);
+ assert.throws(()=>practiceNext(t,'raise'));
+});
+check('higher payday changes both later paychecks, and upgrades never overdraft',()=>{
+ const cheap=offerAt(practiceNext(offerAt(practiceMonth(),[practiceLine(1)]),'card'),[practiceLine(1)]);
+ assert.throws(()=>practiceNext(cheap,'raise'));
+ const t=offerAt(practiceAt(2),[practiceLine(3,'Trio')]);
+ const raised=practiceNext(t,'raise'),saved=practiceNext(t,'save');
+ const x=practiceModel(raised),y=practiceModel(saved);
+ eq(y.s.points-x.s.points,6500);eq(x.s.credits-y.s.credits,1500);eq(x.paycheck,6500);
+ eq(practiceModel(practiceNext(offerAt(raised,[practiceLine(4)]),'save')).paycheck,6500);
+});
+check('both hotel orders work, only Signature sets up both stamps in one purchase',()=>{
+ const t={...practiceAt(3),stage:'cart',cart:[practiceLine(5),practiceLine(4)]};
+ const m=practiceModel(t),z=moveLine(m.s.cart,0,1);
+ eq(m.cart.total,20000);eq(m.cart.cost,4000);
+ const rev=practiceModel({...t,cart:z});
+ eq(rev.cart.total,28000);eq(rev.cart.next.loyal.Evergreen.spent,true);
+ eq(moveLine(rev.s.cart,1,0),m.s.cart);
+ eq(moveLine(['a','b','c','d'],0,2),['b','c','a','d']);
+ eq(practiceModel({...t,cart:[practiceLine(4,'Trio'),practiceLine(5)]}).cart.total,14000);
+});
+check('final checkout uses actual promotion caps, loyalty, and card boost',()=>{
+ const t=practiceAt(4),m=practiceModel(t);
+ eq(m.paycheck,6500);eq(m.s.points,58500);eq(m.s.bonus.Trio,1);
+ const q=practiceQuote(m.s,3,'Trio');eq(q.base,3);eq(q.boost,1);eq(q.bonus,4000);eq(q.r.pts,12000);
+ const cart=[practiceLine(3,'Trio'),practiceLine(5),practiceLine(0)];
+ const done=practiceModel({...t,stage:'done',cart});eq(done.balance.phase,'done');
+ eq(done.weeks.length,4);eq(done.balance.points,88500);eq(done.balance.credits,0);
+ eq(done.weeks.reduce((sum,w)=>sum+w.earned-w.fee,0),done.balance.points);
+ eq(done.balance.log.filter(r=>r.kind==='Payday').length,4);
+ const split=practiceModel({...t,cart:[practiceLine(13,'Trio'),practiceLine(3,'Trio')]});
+ eq(split.cart.next.u.cap,2000);
+ eq(practiceQuote(split.s,2,'Trio').bonus,0);
+ eq(practiceModel({...t,stage:'done',cart:[practiceLine(2)]}).balance.points<weekendGoal,true);
+});
+check('every upgrade or save branch can finish the four sessions',()=>{
+ function visit(t){
+  const {s}=practiceModel(t);
+  if(s.week===4){const last={...t,cart:[practiceLine(3)],stage:'done'};assert(validPractice(last));return 1}
+  const now=offerAt(t,[practiceLine([0,0,5][s.week-1])]);
+  return ['save',...practiceOffers(s).map(o=>o.target||o.t)].reduce((count,pick)=>count+visit(practiceNext(now,pick)),0);
+ }
+ assert(visit(practiceMonth())>=8);
+});
+check('month resume and replay honor custom decisions and reject malformed history',()=>{
+ const t=practiceNext(offerAt(practiceMonth(),[practiceLine(1)]),'save');
+ const v=practiceNext(offerAt(t,[practiceLine(0)]),'raise');
+ const before=copy(v);
+ for(const stage of ['shop','cart','receipt','upgrade']){
+  const saved={...v,cart:[practiceLine(5)],stage};assert(validPractice(copy(saved)));
+  eq(practiceModel(saved),practiceModel(copy(saved)));
+ }
+ eq(practiceJump(v,2),t);eq(v,before);
+ for(const bad of [{stage:'done'},{stage:'cart'},{cart:[practiceLine(4)]},{cart:[practiceLine(0,'Crown')]},{cart:[practiceLine(0),practiceLine(0)]},{past:[{}]},{stage:'receipt'}])assert(!validPractice({...practiceMonth(),...bad}));
+ assert(!validPractice({...practiceAt(4),cart:[practiceLine(3)],stage:'upgrade'}));
+});
+check('display styles cover all families and the entire shop without changing partner rules',()=>{
+ for(const name of names)assert(cardName(name,true).includes(cards[name].family+' '+name));
+ const styles=new Set();
+ for(const [id,title,shop] of catalog){
+  const d={id,title,shop};
+  styles.add(dealStyle(d));assert(dealName(d).includes(title));
+  eq(dealName(d),dealName({id,kind:title,shop}));
+ }
+ eq(styles,new Set(families));
+ for(const id of [5,6])eq(dealStyle({id,shop:catalog.find(d=>d[0]===id)[2]}),cards.Crown.family);
+ const {s}=practiceModel(practiceAt(3));eq(practiceQuote(s,5,'Signature').base,4);
+ eq(dealStyle(findDeal(practiceModel(practiceAt(2)).s,3)),cards.Trio.family);
+});
+// A deliberately inefficient start. Keeps only a narrow path to the island.
+function roughStart(){
+ const first=practiceNext(offerAt(practiceMonth(),[9,10].map(id=>practiceLine(id))),'card');
+ return practiceNext(offerAt(first,[3,3,2,1].map(id=>practiceLine(id))),'raise');
+}
+check('a trapped third-week basket gets a reversible, feasible suggestion',()=>{
+ const t={...roughStart(),stage:'cart',cart:[practiceLine(7)]};
+ const m=practiceModel(t),before=copy(m.s);
+ eq(m.s.points,10500);eq(m.s.credits,6500);
+ assert(!practiceFits(m.s,t.cart));eq(practiceRecovery(t),null);
+ const fix=practiceFix(m.s);
+ assert(practiceFits(m.s,fix.cart));eq(m.s,before);
+ eq(fix.cart,[practiceLine(7),practiceLine(4)]);
+ assert(practiceChoices(practiceModel({...t,cart:fix.cart}).cart.next).some(c=>c.safe));
+});
+check('the same cart can be safe or unsafe depending on the last upgrade',()=>{
+ const t=offerAt(roughStart(),[practiceLine(7),practiceLine(14)]);
+ const {balance}=practiceModel(t);
+ const picks=practiceChoices(balance);eq(picks.map(c=>[c.pick,c.safe]),[['save',false],['Signature',false],['Trio',true]]);
+ const good=practiceNext(t,'Trio'),s=practiceModel(good).s;
+ eq(practiceRecovery(good),null);
+ const winning=[3,0,7].map(id=>practiceLine(id,'Trio'));
+ const last=practiceModel({...good,cart:winning,stage:'done'});
+ eq(last.balance.points,80500);eq(last.balance.credits,0);
+ eq(s.points-practiceMinimum(s),500);
+ const loss={...good,cart:[practiceLine(2)],stage:'done'};
+ assert(practiceFits(s,loss.cart));eq(practiceRecovery(loss),null);
+ assert(practiceModel(loss).balance.points<weekendGoal);
+ eq(practiceChoices(last.balance),[]);
+});
+check('legacy practice saves recover the closest safe decision, without changing a completed result',()=>{
+ const old=offerAt(roughStart(),[practiceLine(7)]);
+ eq(practiceRecovery(old),{...old,stage:'cart'});
+ eq(practiceRecovery(practiceNext(old,'save')),{...old,stage:'cart'});
+ const redoOffer=offerAt(roughStart(),[practiceLine(7),practiceLine(14)]);
+ const t=practiceNext(redoOffer,'Signature');
+ eq(practiceRecovery(t),redoOffer);
+ eq(practiceRecovery({...t,stage:'done',cart:[practiceLine(7)]}),null);
+});
+check('saved credits and stamps matter more than a fixed weekly point target',()=>{
+ let a=practiceNext(offerAt(practiceMonth(),[practiceLine(1)]),'card');
+ eq(practiceModel(a).s.points,0);eq(practiceRecovery(a),null);
+ a=practiceNext(offerAt(a,[practiceLine(1)]),'save');
+ eq(practiceRecovery(a),null);
+ const s=practiceModel(practiceAt(4)).s;
+ const base=practiceMinimum(s);
+ const more={...s,credits:s.credits+1000};
+ assert(practiceMinimum(more)<base);
+ const loyal=copy(s);loyal.loyal.Evergreen={count:2,spent:false};
+ assert(practiceMinimum(loyal)<base);
+});
+check('all opening tiers allow more credits without raising required points',()=>{
+ for(const [k,values] of Object.entries(practiceLimits)){
+  for(let i=10;i<values.length;i++){
+   assert(Number.isFinite(values[i])&&values[i]>=0,k);
+   assert(values[i]<=values[i-1],k);
+  }
+ }
+});
+check('Trio counts small purchases across weeks, only once per month',()=>{
+ let s=fixture(['Trio','Signature']);
+ const post=id=>transact(s,line(id));
+ post(1);post(1);eq(Object.keys(s.u.marks),['0']);
+ post(12);eq(Object.keys(s.u.marks),['0','1']);
+ end(s);advance(s);play(s,14,'Signature');assert(!s.u.diverse);
+ const qualifies=r=>r.details.some(([k,p])=>k.includes('three categories')&&p===6000);
+ assert(qualifies(post(4)));end(s);advance(s);
+ for(const d of s.deals)assert(!qualifies(post(d.id)));
+ assert(s.u.diverse);
+});
+check('trip rewards use ordered payments even over multiple checkouts',()=>{
+ let s=fixture(['Signature','Trio']);s.trip='tour';
+ const first=line(4,'Signature'),next=line(3);
+ eq(preview(s,[first,next]).total,4600+5500);
+ s.cart=[first];s=checkout(s).next;
+ eq(play(s,3),5500);eq(play(s,2,'Signature'),1000);
+ end(s);advance(s);assert(!s.u.last);
+ assert(!qualifiesTour(s,'Trio',0));
+ let r=fixture(['Signature','Companion']);r.trip='resort';
+ play(r,4,'Signature');eq(play(r,5,'Companion'),(6400+4000)*2.5);
+ eq(play(r,4,'Signature'),4600);
+ eq(tripOf({}).goal,TARGET);
+});
+check('a tie on the villa leaves two distinct flights',()=>{
+ const a=practiceLine;
+ const t=practiceNext(offerAt(practiceAt(2),[a(3,'Trio'),a(0,'Trio'),a(2,'Trio'),a(1)]),'raise');
+ for(const [card,flight] of [['Signature',12000],['Trio',6000]]){
+  const u=offerAt(t,[a(4),a(5,card)]);
+  const m=practiceModel(u);eq(m.cart.rows[1].pts,24000);eq(m.balance.points,53500);
+  assert(practiceChoices(m.balance).find(c=>c.pick==='save').safe);
+  eq(practiceQuote(practiceModel(practiceNext(u,'save')).s,7,'Trio').r.pts,flight);
+ }
+});
+console.log(checked+' rule groups passed');

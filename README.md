@@ -1,0 +1,107 @@
+# Rewards Roguelike · Pre-alpha 0.6
+
+PerkMart is the fictional shop. The game title is open. This build asks whether ordering a small payment to set up a much larger one makes four weeks of deals worth replaying.
+
+## Play experience plan
+
+PerkMart is the storefront. The player’s discovery is that a humble purchase can set up an extravagant one, and two identical payouts can leave different options for next week.
+
+1. Practice an island weekend. Start with Signature and a comparison between equally priced items. Add the option of Trio after the first receipt. Teach category tracking in week 2, stamp timing in week 3 and a limited shared dining offer in week 4. Show only one targeted explanation at a time. Keep the tutorial skippable, preserve the trip through three shops, and let the final checkout decide.
+2. Pick a trip and a three-card wallet or enter the cruise with the defaults. Spend four weekly paydays. Stock and offers vary by seed, never filtered for a win. The calendar shows partial information. Preserve CR for later stock or pay points to shape future offers.
+3. Browse one fake shop. Each item has its own illustration, each merchant has a distinct sign, a card carries its own color, name and family lettering. Keep business rules in consistent type. Read a price in CR, a rate in PT per CR, a flat award in PT, and a true multiplier with ×. Use the same language everywhere.
+4. Quote one card by tapping it. Top-down cart order determines which line gets each effect. Explain why an effect is active, reserved or unavailable at this point in the cart. Leave the order, winning strategy and payout prediction to the player. Settle only after Pay and reveal the contribution of each bonus in sequence. Receipt, shop and ledger must agree.
+5. In a full run, pay again while stock and budget last. Exchange settled points for CR once a week. End the week for a new card, payday increase, family status, targeted boost, voucher or a pass. Preview the real fee and next payday before committing. Five slots maximum.
+6. Book at or above the goal after week 4. Preserve recent seeds, personal bests and a passport of trips. Change incentives with two optional destinations. Keep the main cruise free of those extra rules. New attempts start without permanent power. Reset includes all local progress.
+7. Playtest the transfer of learning. Can someone spot the same timing play in dining after learning it in hotels? Can they tell what will be consumed without seeing a projected cart score? Do they change a plan when the destination changes? Evaluate these separately from win rate. Keep visuals and animation provisional.
+
+## Run and change
+
+Open dist/index.html in a modern browser. The build is self-contained. Browser storage, when available, keeps the tutorial, current run, three recent finishes, sound and layout preferences locally. The hosted build and a file opened from disk have separate saves.
+
+For a first-time playtest, choose **Reset Everything** from **Weeks** in the tutorial or the **Game menu** in a regular run. **Erase & restart** removes this build’s local saves and preferences, including the legacy tutorial skip flag, then reloads week 1. Other open tabs sharing that tutorial save also reload. To keep the regular game intact, replay week 1 instead.
+
+- `node build.cjs` assembles the portable build from src and assets with no external dependencies.
+- `node test/run.cjs` checks deterministic rules, including the opening order puzzle.
+- `node test/checkout.cjs` checks card selection, single-card previews, receipt totals and animation stages against the scorer.
+- `node test/reset.cjs` checks the packaged game’s reset and cancellation paths with disposable saves.
+- `node test/run.cjs --simulate` samples 50 seeds per wallet per strategy.
+- src/game.js holds the rules. Keep changes in transact so preview and settlement agree. Weekly draws are seeded separately for inventory, fares, calendar and upgrades.
+- src/ui.js renders the shop, wallet, calendar, payment steps and results. src/look.css holds the responsive styles. Original illustrations are in three embedded WebP files. Font licensing travels with the build.
+
+## Rules being tested
+
+A four-week run starts with three cards from five families. Earn 150,000 points by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per run. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
+
+Provisional values include 400 credits per week for each extra wallet slot, +1,500 from a higher payday, a 2,000-credit weekly promotion cap and once-weekly card offers. Calendar changes never guarantee the inventory. The prototype uses all ten cards from the start so players can test different combinations. No permanent power progression.
+
+## Historical playtest record before 0.6
+
+Every new month rolls a random seed. No check filters for winnability or equal odds between wallets. For the repeatable test, enter ROAM with Everyday, Signature and Exchange. Pay for Alpine cabin on Signature before Lagoon villa to get 35,000 instead of 24,400. A browser run with a calendar reservation, reroll, Signature boost, higher payday and Summit finished at 154,450. A skip-only run lost. Mobile layouts checked at 320, 390 and 500 CSS pixels. Physical Android, persistence on particular file viewers, and audio quality still need device testing.
+
+Initially Summit could always trigger. Varied premium inventory reduced automatic high-value purchases while preserving the original card terms. With the provisional rules, the automated test using immediate points per credit with upgrades won 28/50 default, 45/50 Summit/Crown/Seasonal, 9/50 Reserve/Dividend/Exchange, 10/50 Companion/Signature/Navigator and 38/50 Reserve/Everyday/Seasonal. These are scripted strategies with the same seeds. They do not plan loyalty chains or use calendar manipulation and should not be treated as player win rates.
+
+For the first three human runs, let the market roll freely. Use seed replays only to isolate a choice. Track whether a player ever chooses a lower immediate reward to set up a later transaction. Watch whether players can predict a payoff before tapping a second card. Look for strategies that succeed regardless of the market. Differences in build win rates are expected.
+
+## Pre-alpha 0.2 · Market feedback
+
+The grid and the compact list use a shared set of shop deals. The browser remembers the preferred layout independently of the run. Signature’s heart and 4× label use the scoring engine’s partner list. Checkout distinguishes the first item bonus, normal copies, and partner rates. A yellow amount is a cost or balance in credits. A purple amount is a reward, fee or balance in points. Navigator affects calendar fees only. Receipts retain the full fee, savings, and actual point debit. Historical entries recover the discount from their original fee and debit.
+
+The opening save format and scoring rules are unchanged. Replay tested on three phone widths and desktop. Tests cover fee metadata, per-item order, and partner rates across the catalog.
+
+## Pre-alpha 0.4 · Practice month
+
+New players begin a four-week island weekend tutorial with Signature, 5,000 credits and an 80,000-point goal. Game menu → Play tutorial opens it again. A previous skip still opens the full game. The previous tutorial used a single checkout and has no purchase history to migrate. The active practice month, full game, and recent regular scores have separate storage keys.
+
+Each week has a shop, one editable cart, checkout and receipt. The first three receipts lead to a paid offer or saving. Week 1 introduces partners and offers Everyday for 4,000 points. Week 2 compares cards and offers higher paydays. Week 3 introduces hotel ordering and offers a card boost, or Everyday again if the first offer was skipped. Week 4 adds a capped dining promotion. The final receipt can lead to either outcome. Retry restores the starting state of that week. The Weeks menu uses the player’s history for rewinds and a disclosed sample history for jumping ahead.
+
+src/tutorial.js replays the practice history using the normal game's preview, checkout, end, upgrades and advance functions. It uses the BAY seed to select ordinary upgrades, scripted inventory, and no surprise or card-exclusive offers. src/guide.js handles the screens. The full game supports multiple checkouts per week and keeps its original random draws. In the playtest, watch whether the player revisits a card or changes cart order before paying.
+
+## Lettering
+
+The five card families have distinct display faces and patterns. src/brands.js pairs Foundation with groceries and meals, Cycle with electronics, Affinity with cabins, Solstice with flights and Pinnacle with villas and palace stays. Font choices never determine partner status or scoring. A heart explicitly marks a Signature partner. The font assets and licenses are embedded by build.cjs for offline play.
+
+## Pre-alpha 0.5 · Guided practice
+
+In weeks 1–3 a player can commit any cart and any affordable upgrade or skip that still leaves a way to book the island. When no such route exists, checkout offers an optional hint. Single edits can be tried and undone. The player always sets the order. The player still pays manually. Older saves that are already stuck can reopen their most recent recoverable decision. Week 4 permits losing checkouts and offers a retry. None of these checks apply to the regular cruise.
+
+The build calculates minimum point balances for the fixed practice inventory with the game's scoring and upgrade rules. The player sees hints for the current choice only. Run `node test/run.cjs --verify` to replay a winning continuation from each computed threshold. If the practice inventory changes, check the 500-credit increments, merchant state keys and last-week stock assumptions in scripts/practice-limits.js and src/practice-help.js.
+
+## Payment and checkout playtest
+
+A deal starts with no card selected, even in a one-card wallet. Only the tapped card gets a quote. The wallet and practice card open the same merchant and bonus rules. The practice month stores dismissed tips with its existing save. Weeks can turn them back on.
+
+Drag a handle to insert one row at another position, tap for numbered positions or use the arrow keys. Attachments stay with their purchases. The game recalculates each row without grading the change. Evergreen shares a two-stamp target across two differently priced stays, so week 3 makes the timing of a single loyalty reward visible.
+
+Settlement writes the result before playing the animation. The animation reads each scoring step from the same receipt that the player can inspect later. Skip and reduced motion go directly to that receipt. The preview run finished with 86,500 points. In the regular market, a reload during playback preserved the two purchased items exactly once in the ledger. Checked mouse dragging at phone width, tapping, keyboard moves, and the portrait and landscape tip layouts. Physical Android touch and subjective animation timing are still worth testing.
+
+## Pre-alpha 0.6 · Trip passport
+
+Trio replaces Everyday. Buy in three distinct categories across the month for 6,000 points once, with no minimum. Seasonal pays its featured rate on 2,000 credits per week. Its cap is separate from the shared category offer. The classic cruise goal is 150,000. Resort week adds 4,000 points before each loyalty multiplier and costs 185,000. World tour rewards a switch of both category and card within a week, even across carts, and costs 195,000. Older saves keep posted point totals in the full game. Practice replays choices under the new rules. Passport records begin with trips completed in this version.
+
+Use `node test/depth.cjs 200 order` for a paired test across DEPTH0 to DEPTH199, with Summit, Crown and Seasonal. Purchases, cards and weekly budgets are held constant. There are no upgrades, calendar edits or exchanges. Immediate points per credit won 77 months, cheapest first won 83 and trying every single-item move each week won 102. In DEPTH6, putting the second brunch before the second ramen in week 1 moved the 2× reward to ramen. Final score went from 147,450 to 150,250.
+
+Repeat with cruise, resort or tour in place of order for the five-wallet test. The script exchanges when possible at the start of a week if holding Exchange. It prioritizes a boost on its first starter, otherwise a payday raise after week 1. It ignores calendar controls. In the order listed in test/route.js, cruise wins were 44, 144, 65, 38 and 150 of 200. Resort wins were 30, 120, 96, 42 and 131. Tour wins were 37, 90, 66, 10 and 113. These are results for that policy only. Before the next round of tuning, test whether visible planning changes the relative value of Navigator, Companion and the exchange pair.
+
+The 0.6 playtest should be three fresh runs after practice. First, let the player use the cruise with any starters. Watch for the first choice to delay a reward. Then try Resort week and ask which merchant is worth a second visit. Finally try World tour and watch whether the player switches cards for an intended payoff. For each run, collect the seed, wallet, score, one intended combo, one surprise and the last upgrade the player remembers buying. If choices remain confusing, reduce simultaneous weekly offers before adding content. If the same wallet dominates across planning styles, adjust the weakest opportunity costs before raising every goal.
+
+## Pre-alpha 0.6 experiment · Remove first-copy bonuses
+
+Remove the two weekly item awards. Each card still has an offer for its first matching purchase. Stock, prices, market order, weekly promotions, card offers, upgrade choices and destinations use the same seeds. Old markets ignore unused item awards. Settled purchases keep their posted totals.
+
+### Phone-width playthrough
+
+One simulated first visit with a clean save. The tester knew the design and used the visible UI to make decisions. This is evidence about which interactions the build supports. Test with new players before drawing conclusions about learnability.
+
+- Practice finished at 99,000 of 80,000 PT. Moving the cabin ahead of the villa made sense once the cart explained which purchase filled the stamps. In week 4 the same idea turned a 500 CR burger into a setup for a 22,000 PT meal. Two simultaneous Orchard ×2 labels looked like two rewards. Try a single merchant reward that visibly attaches to the first eligible cart row.
+- Default cruise 916530 finished at 190,275 of 150,000 PT. Week 1 ended with 200 CR. The first shop revealed that this ruled out both the 600 CR card and 650 CR status upgrade. Consider showing the cost of the next shop's credit options before the last payment.
+- A cabin on Signature set up a 30,000 PT villa day pass on Trio, including the third category. Summit had no qualifying big buy in week 2. Two Cloudline purchases built stamps for the announced airfare week. Buying the gold voucher before seeing the flight inventory made the next market reveal matter.
+- In week 3, a 3,300 CR flight earned 19,800 PT from Summit and 8,000 from airfare week. Cloudline doubled 27,800 to 55,600. The voucher raised that to 83,400. The quote already showed the result. Animate where each factor came from and land the points in a visible trip meter. Speed through routine rows. A later villa covered the cruise at 153,800 after the cart settled. Week 4 became a high-score attempt. Consider a stretch reward for early qualifiers.
+- The tutorial gives away the first partner choice. Try asking the player to spot the heart. Introduce the first card offer on a matching deal in the full market. Keep the calendar forecast easy to see and put protection inside the reroll decision.
+
+### Repeatable diagnostics
+
+Run `node test/depth.cjs 200 starter 916530`. The same default starting cards, exchange rule and upgrade policy apply to both scripted shoppers. Neither plans loyalty chains or buys new cards. Highest immediate payout finished this seed at 121,250 PT. Best immediate points per credit finished at 126,000 PT. The UI playthrough made different upgrade, exchange and shopping decisions, so the score gap cannot be attributed to a single mechanic.
+
+On DEPTH0 through DEPTH199, immediate payout won 4 cruises before removal and 1 after. Immediate points per credit won 44 before and 6 after. Its median fell from 142,150 to 131,650 PT. With Summit, Crown and Seasonal the same efficiency policy went from 144 wins to 122. These are scripted results. Measure how new players handle the default wallet before tuning the cruise.
+
+Use `node test/depth.cjs 200 order` for the separate cart-order test. With the bonuses removed, leaving the chosen purchases in place won 55 cruises, sorting cheapest first won 57 and trying a single move per week won 69. Same purchases and payment cards across the three variants. Keep the ability to decide which transaction consumes the payoff.

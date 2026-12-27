@@ -1,0 +1,470 @@
+// Views and input. Only committed shopping actions change the run.
+const $=id=>document.getElementById(id), app=$('app'),panel=$('panel');
+const art=['#bafab6','#fff598','#f6c19e','#ffacd4','#d3f2b6','#a6fafd','#dbc9ff','#87c2ff','#a2aefb','#ffda77','#f9b1cf','#a7dbff','#ffcea8','#afdcff','#e5c2ff','#8ac4ff'];
+const inks={
+ Reserve:'#17523f',Trio:'#008071',Exchange:'#2355bc',Dividend:'#036e97',
+ Signature:'#7344a5',Companion:'#b12668',Seasonal:'#a84b06',Navigator:'#bb303a',
+ Summit:'#243763',Crown:'#422047'
+};
+const familyIcon=['wallet','repeat','heart','sun','gem'];
+const paths={
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+ grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
+ list:'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
+ shop:'M3 10v11h18V10M2 9l2-6h16l2 6Q20 14 17 10Q14 14 12 10Q9 14 7 10Q4 14 2 9M9 21v-6h6v6',
+ wallet:'M20 9V6H5Q2 6 3 3L17 2V6 M3 5v14q0 2 2 2h15v-6M21 10h-6a3 3 0 0 0 0 6h6zM16 13h.1',
+ cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4M17 3v4M3 10h18M8 14h1m4 0h2m-7 3h1',
+ menu:'M3 6h18M3 12h18M3 18h18',cart:'M2 3h3l3 13h12l2-10H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0m10 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+ cross:'M6 6l12 12M6 18L18 6',plus:'M12 4v16M4 12h16',pin:'M6 3h12v18l-6-4-6 4z',
+ tag:'M3 3h9l10 10-9 9L3 12z M8 8h.1',up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',
+ receipt:'M4 2l4 2 4-2 4 2 4-2v20l-4-2-4 2-4-2-4 2zM8 9h8M8 13h8M8 17h3',
+ check:'M4 12l5 5L20 6',repeat:'M3 11a9 9 0 0 1 16-5l2 2M21 3v5h-5M21 13a9 9 0 0 1-16 5l-2-2M3 21v-5h5',
+ lock:'M5 11h14v10H5ZM8 11V7a4 4 0 1 1 8 0v4M12 15v2',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ heart:'M12 21C-9 8 8-2 12 7c4-9 21 1 0 14Z',gem:'M2 9l5-6h10l5 6-10 12zM2 9h20M12 3L8 9l4 12 4-12z',
+ gift:'M3 11h18V7H3zM5 11v10h14V11M12 7v14M12 7C0 8 7-4 12 7c5-11 12 1 0 0',sound:'M3 9v6h4l5 4V5L7 9zM16 8q4 4 0 8M19 5q7 7 0 14',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.3'
+};
+const ic=k=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+const symbol=(content,cls='glyph')=>'<svg class="'+cls+'" aria-hidden="true" viewBox="0 0 32 32" stroke="#211d43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
+const coin=symbol('<circle cx="16" cy="16" r="14" fill="#f4a734"/><circle cx="15" cy="14.5" r="12.5" fill="#ffdb54"/><path d="M19 10a6 6 0 1 0 0 9" stroke-width="3" fill="none"/><path d="M6 12l3-5" stroke="#fffbc0"/>');
+const star=symbol('<path fill="#a486fd" d="m16 2 4.8 8.8 10 2-7 7.5 1.2 10-9-4.6-9 4.6 1.3-10-7-7.5 10-2Z"/><path d="M16 7l-2.8 6-6.2 1" stroke="#fff" fill="none"/>');
+const logo=symbol('<path fill="#ffbd3d" d="M3 9h26l2 19-4 2H5l-4-2z"/><path d="M3 9h24l-1 19H2Z" fill="#ffdc5b"/><path fill="none" d="M9 12V7a6 6 0 0 1 12 0v5"/><path fill="#fff" d="M14 13l2.1 4 4.9.8-3.5 3.5.6 4.4-4.1-2.2-4.1 2.2.7-4.4L7 17.8l4.8-.8Z" stroke-width="1.6"/>','logo');
+const basket=symbol('<path d="M2 12h28l-4 16H6Z" fill="#b3a3fa"/><path d="M6 20h21l-1 8H6Z" fill="#8672cf" stroke="none"/><path d="M2 12h28v4H2z" fill="#efeaff"/><path d="M9 13l5-9m9 9-5-9M10 20l1 4m5-4v4m6-4-1 4" fill="none"/>','bigicon');
+const btn=(a,t,cl='',disabled=false,label='')=>'<button type="button" class="'+cl+'" data-do="'+a+'" '+(disabled?'disabled ':'')+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>';
+const row=(a,b,cl='')=>'<div class="spread '+cl+'"><div>'+a+'</div><div>'+b+'</div></div>';
+const small=t=>'<small>'+t+'</small>',tag=(t,cl='')=>'<span class="tag '+cl+'">'+t+'</span>';
+const pts=n=>money(n)+' pts',cr=n=>money(n)+' cr',color=c=>inks[c];
+const chipcard=c=>'<i aria-hidden="true" class="cardicon" style="--color:'+color(c)+'"></i>';
+const paidCard=c=>'<span class="paid-card">'+chipcard(c)+cardName(c)+'</span>';
+const spr=id=>'<i class="sprite" style="--x:'+(.44+(id%4)*33.04)+'%;--y:'+(.44+Math.floor(id/4)*33.04)+'%"></i>';
+const thumb=id=>'<span class="thumb">'+spr(id)+'</span>';
+function boostLines(c,x){
+ if(!x)return [];
+ const f=cards[c].family,lines=[];
+ if(x.bonus[c])lines.push('+'+x.bonus[c]+' PT per CR from your card boost');
+ if(x.rank[f])lines.push('+'+x.rank[f]+' PT per CR from '+f+' status');
+ return lines;
+}
+// One block per rule lets long effects wrap independently on a phone.
+function cardTerms(c,x){
+ const {rate,effects}=cards[c];
+ return '<span class="card-terms"><span class="card-rate">'+rate+'</span>'+
+  effects.map(t=>'<span class="card-perk">'+t+'</span>').join('')+
+  boostLines(c,x).map(t=>'<span class="card-perk good">'+t+'</span>').join('')+'</span>';
+}
+function cardSheet(c,x){
+ return '<div class="card-sheet">'+plastic(c,false)+cardTerms(c,x)+'</div>';
+}
+const merchName=m=>m==='Noodle'?'Noodle Club':m==='Byte'?'Byte Shop':m;
+const storage='perk-mart-run-01';
+const guideKey=storage+'-tutorial-month-v1',legacyGuideKey=storage+'-tutorial-v1';
+const resetButton=btn('ask-reset',ic('trash')+'Reset Everything','reset-button danger');
+function askReset(){
+ dialog('Reset everything?',
+  '<p>You’ll start at week 1 of the tutorial with just Signature.</p>'+
+  '<p>This erases your tutorial progress, current run, passport and run history in this browser. Sound and layout return to their defaults.</p>'+
+  '<strong class="danger">This can’t be undone.</strong>',
+  btn('close','Cancel')+btn('reset-all','Erase & restart','pink big'));
+ panel.querySelector('.dfoot button').focus({preventScroll:true});
+}
+function restartFromScratch(){
+ // Use the real first launch, including all default settings and a fresh market.
+ window.scrollTo(0,0);
+ window.location.reload();
+}
+function resetEverything(){
+ // Only remove this game's saves. Remove the practice month last to signal other tabs.
+ try{
+  for(const key of [storage,storage+'-recent',storage+'-mute',storage+'-layout',tripKey,legacyGuideKey,guideKey]){
+   localStorage.removeItem(key);
+  }
+ }catch(error){
+  // A tab that never had storage can still restart its in-memory game.
+  if(error.name!=='SecurityError'||(inGuide?guideStored:stored)){
+   dialog('Reset incomplete','<p>This browser blocked access to saved data. Some progress may remain. Allow site storage and try again.</p>',btn('close','Back','big'));
+   return;
+  }
+ }
+ restartFromScratch();
+}
+window.addEventListener('storage',e=>{
+ if(e.key===guideKey&&e.newValue===null)restartFromScratch();
+});
+// Older saves use the old card name as both a field and a value. Seeds are uppercase.
+// Preserve all posted amounts. Rebuild monthly progress from settled purchases only.
+function readStored(raw){
+ if(!raw||!raw.includes('Everyday'))return JSON.parse(raw);
+ const d=JSON.parse(raw.replace(/\bEveryday\b/g,'Trio'));
+ if(d?.u&&Array.isArray(d.log)){
+  const u=d.u;
+  u.marks={};
+  for(const r of d.log)if(r.card==='Trio'&&merchants[r.shop]){
+   if(Object.keys(u.marks).length<3)u.marks[merchants[r.shop].cat]=true;
+   if(r.details?.some(([label])=>label.includes('three categories')))u.diverse=true;
+  }
+ }
+ return d;
+}
+let recent=[];
+try{
+ const data=readStored(localStorage.getItem(storage+'-recent'));
+ if(Array.isArray(data))recent=data.filter(r=>r&&/^[A-Z0-9-]{1,18}$/.test(r.seed)&&
+  Array.isArray(r.starters)&&r.starters.length===3&&r.starters.every(c=>names.includes(c))&&
+  Array.isArray(r.totals)&&r.totals.length===4&&r.totals.every(Number.isFinite)&&Number.isFinite(r.points)&&Number.isFinite(r.exchanges)).slice(0,3);
+}catch{}
+function recordRun(){
+ recordTrip();
+ const totals=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
+ recent.unshift({seed:s.seed,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
+ recent=recent.slice(0,3);
+ try{localStorage.setItem(storage+'-recent',JSON.stringify(recent))}catch{}
+}
+function pastRuns(){
+ dialog('Last three runs',small('Finished months on this device, newest first.')+
+ (recent.length?recent.map((r,i)=>'<div class="ticket col">'+row('<b>'+r.seed+'</b>'+small(historyTrip(r)),'<b class="'+(r.points>=tripOf(r).goal?'good':'danger')+'">'+pts(r.points)+'</b>')+
+ '<div>'+r.starters.join(' · ')+small('Net by week · '+r.totals.map(v=>ptChip(money(v))).join(' / '))+small('Point exchanges · '+r.exchanges)+'</div>'+
+ btn('practice:'+i,'Try this setup')+'</div>').join(''):'<p>Finish your first month to record the score and starting cards.</p>'),btn('close','Done','big'));
+}
+
+const freshSeed=()=>Math.floor(100000+Math.random()*900000).toString();
+function loadSave(){try{let d=readStored(localStorage.getItem(storage));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>names.includes(c))){preview(d);return d}}catch{}return newRun(freshSeed())}
+let s=loadSave(),tab='shop',filter='All',draft,queued,muted=false,stored=true,audioCtx,toastTimer;
+try{muted=localStorage.getItem(storage+'-mute')==='1'}catch{}
+function save(){try{localStorage.setItem(storage,JSON.stringify(s));stored=true}catch{stored=false}}
+function blip(i=0,d=.07){
+ if(muted||!window.AudioContext)return;
+ try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume();
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+ o.type='sine';o.frequency.setValueAtTime(365+i*76,t);o.frequency.exponentialRampToValueAtTime((365+i*76)*1.22,t+d);
+ g.gain.setValueAtTime(.038,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(t+d)}catch{}
+}
+// Keep each mixed label in one wrapper so that flex buttons don't split apart.
+// Skip brand lettering. Reserve and Exchange are also verbs in action labels.
+const cardWords=new RegExp('\\b('+names.join('|')+')\\b','g');
+function labelParts(text){
+ const amounts=/([+−-]?\d[\d,]*(?:\.\d+)?k?\s+)?\b(cr|credits?|pts?|points?)\b/gi;
+ const parts=[];
+ for(const a of text.matchAll(amounts)){
+  parts.push({at:a.index,text:a[0],cls:'unit '+(a[2].toLowerCase().startsWith('c')?'credits':'points')});
+ }
+ for(const a of text.matchAll(cardWords)){
+  if(/^(?:Reserve (?:·|week|an )|Exchange (?:points|\d))/.test(text.slice(a.index)))continue;
+  parts.push({at:a.index,text:a[0],cls:'card-mention'});
+ }
+ return parts.sort((a,b)=>a.at-b.at);
+}
+function markCurrencies(root){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];
+ while(walker.nextNode()){
+  const n=walker.currentNode;
+  if(n.parentElement.closest('.card-mention,.lettering,.unit,.metric,.price,.total,.tracklabel,.score,.plots,svg,option'))continue;
+  const parts=labelParts(n.data);
+  if(parts.length)nodes.push([n,parts]);
+ }
+ for(const [n,parts] of nodes){
+  const wrap=document.createElement('span');
+  let from=0;
+  for(const {at,text,cls} of parts){
+   const chip=document.createElement(cls==='card-mention'?'strong':'span');
+   chip.className=cls;chip.textContent=text;
+   wrap.append(n.data.slice(from,at),chip);from=at+text.length;
+  }
+  wrap.append(n.data.slice(from));n.replaceWith(wrap);
+ }
+}
+function say(text){let n=$('notice');n.textContent=text;markCurrencies(n);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.textContent='',2100)}
+function close(){if(panel.open)panel.close();panel.innerHTML=''}
+function dialog(title,body,footer='',keep=false){
+ let scroll=keep?panel.scrollTop:0;
+ panel.innerHTML='<div class="dhead spread"><h2 id="dialogtitle">'+title+'</h2>'+btn('close',ic('cross'),'ghost',false,'Close')+'</div><div class="gutter col">'+body+'</div>'+(footer?'<div class="dfoot row">'+footer+'</div>':'');
+ markCurrencies(panel);if(!panel.open)panel.showModal();panel.scrollTop=scroll;
+}
+function confirmAction(title,body,action,label){dialog(title,body,btn('close','Cancel')+btn(action,label,'yellow big'))}
+function nav(mobile=false){
+ let links=[['shop','Market'],['wallet','Wallet'],['cal','Calendar'],['receipt','Ledger']];
+ if(s.phase==='done')links[0]=['shop','Results'];
+ if(mobile&&s.phase!=='done')links.push(s.phase==='upgrade'?['gift','Upgrades']:['cart','Cart']);
+ return '<nav class="'+(mobile?'floatnav':'nav')+'">'+links.map(([k,t])=>btn(k==='cart'?'cart':'tab:'+k,ic(k)+t+(k==='cart'&&s.cart.length?'<span class="count">'+s.cart.length+'</span>':''),'navbtn '+(tab===k||k==='shop'&&tab==='done'?'active ':'')+(['cart','gift'].includes(k)?'cartgo':''))).join('')+'</nav>';
+}
+const progress=(val,max)=>'<div class="progress" role="progressbar" aria-label="Trip points" aria-valuenow="'+Math.min(max,val)+'" aria-valuemin="0" aria-valuemax="'+max+'"><div style="width:'+Math.min(100,val/max*100)+'%"></div></div>';
+function hero(){
+ const dest=tripOf(s);
+ return '<div class="hero '+(s.trip==='resort'?'escape':'')+'"><div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+tripHint(preview(s).next)
+}
+const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
+function walletMini(){
+ return '<div class="walletmini">'+row('<b>My wallet · '+s.wallet.length+'/5</b>',btn('tab:wallet','View cards','link'))+s.wallet.map(c=>btn('card:'+c,chipcard(c)+'<div>'+cardName(c)+small(cards[c].tag)+boostLines(c,s).map(small).join('')+'</div>','cardline plain')).join('')+'</div>'
+}
+const locked=()=>s.phase!=='shop';
+function side(x){
+ let n=s.cart.length;
+ if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','Choose upgrade','yellow big fit')+'</div></aside>';
+ return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+btn('exchange','Exchange','link')+'</div>'+
+ (n?'<div class="gutter basketlist sortlist mini">'+x.rows.map((r,i)=>'<div class="sortrow" data-index="'+i+'">'+handle(i,r,n)+btn('edit:'+i,thumb(r.id)+'<div class="grow">'+dealName(r)+small(paidCard(r.card)+' · '+cr(-r.cr))+'</div>','plain grow')+'</div>').join('')+'</div>':'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
+ '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini()+'</aside>';
+}
+let layout='grid';
+try{if(localStorage.getItem(storage+'-layout')==='list')layout='list'}catch{}
+const heart='<svg class="sigheart" viewBox="0 0 28 26" aria-hidden="true"><path fill="#7542ae" stroke="#321956" stroke-width="1.5" d="M14 24C-11 8 6-5 14 6C22-5 39 8 14 24Z"/><path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" d="M16 9q-5-1.7-4.6 1.4c.3 2 5.5 1.1 5.1 3.7q-.4 2.8-5 1.1"/></svg>';
+const isSig=(d,x=s)=>has(x,'Signature')&&partner(d.shop);
+const sigLabel=(long=false)=>'<span class="siglabel" title="Signature partner" aria-label="Signature partner">'+heart+(long?'Signature partner':'')+'</span>';
+const ptChip=n=>'<span class="unit points">'+n+'</span>';
+function viewControl(){
+ return '<div class="mode" role="group" aria-label="Weekly deals layout">'+['grid','list'].map(k=>'<button class="plain" aria-label="'+(k==='grid'?'Grid':'List')+' view" aria-pressed="'+(layout===k)+'" data-do="layout:'+k+'">'+ic(k)+'</button>').join('')+'</div>';
+}
+function product(d,x){
+ const stock=findDeal(x.next,d.id).stock,afford=d.price<=x.next.credits,feat=s.cal[s.week-1].cat===d.cat&&x.next.u.cap<PROMO_CAP;
+ const l=loyalty(x.next,d.shop),ready=!l.spent&&l.count>=merchants[d.shop].goal;
+ let t=!stock?(d.stock?'In cart':'Sold out'):ready?'×2 loyalty':feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
+ const ribbon=t?'<span class="photoTag '+(!stock?'gone':ready?'redeem':'event')+'">'+t+'</span>':'';
+ const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold','',!stock,'Choose '+d.title);
+ const pin=btn('pin:'+d.id,ic('pin'),'pin '+(s.pins.includes(d.id)?'on':''),false,(s.pins.includes(d.id)?'Unpin ':'Pin ')+d.title);
+ const tagPrice='<div class="row price">'+coin+money(d.price)+'</div>';
+ const title=btn('item:'+d.id,'<h3>'+dealName(d)+'</h3>','plain itemtitle');
+ const merchant='<div class="dealtext">'+merchantSign(d.shop)+(isSig(d)?sigLabel():'')+small(cats[d.cat]+' · '+stock+' left')+'</div>';
+ if(layout==='list')return '<article class="listing '+(!stock?'disabled':'')+'">'+
+ btn('item:'+d.id,thumb(d.id),'plain listthumb',false,'Inspect '+d.title)+
+ '<div class="grow">'+title+'<div class="byline">'+merchant+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+'</div>'+
+ '<div class="action">'+tagPrice+buy+'</div>'+pin+'</article>';
+ return '<article class="product '+(!stock?'disabled':'')+'">'+
+ '<button data-do="item:'+d.id+'" aria-label="Inspect '+d.title+'" class="plain photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+art[d.img]+'">'+spr(d.img)+ribbon+'</button>'+
+ pin+'<div class="body"><div class="byline">'+merchant+'</div>'+title+
+ '<div class="spread action">'+tagPrice+buy+'</div></div></article>';
+}
+function weeklyOffers(){
+ const x=preview(s).next;
+ dialog('My card offers','<p>Each card has one offer this week. Pay with that card on its first matching purchase.</p>'+
+ s.wallet.map(c=>{
+  const {cat,pts:amount}=s.exclusive[c],available=x.deals.some(d=>d.cat===cat&&d.stock);
+  const status=s.u.offers.includes(c)?'Earned this week':x.u.offers.includes(c)?'In your cart':available?'':'Sold out';
+  return '<div class="offer-row">'+row(paidCard(c),status?tag(status):btn('offer:'+cat,'Show deals','link'))+
+   '<p>Earn '+pts(amount)+' on your first purchase in <b>'+cats[cat]+'</b> with '+c+'.</p></div>';
+ }).join(''),btn('close','Back to market','big yellow fit'));
+}
+function market(x){
+ let cal=s.cal[s.week-1],show=s.deals.filter(d=>filter==='All'||(filter==='Saved'?s.pins.includes(d.id):cats[d.cat]===filter));
+ return '<div class="layout"><div class="grow"><div class="promo">'+ic('tag')+'<div class="grow"><b>'+cats[cal.cat]+' week · +'+cal.rate+' pts per credit</b>'+small(cr(PROMO_CAP-x.next.u.cap)+' of bonus spend left'+(s.cart.length?' after cart':''))+'</div>'+btn('tab:cal','Calendar','link')+'</div>'+
+ section('Weekly deals','<div class="row dealtools">'+viewControl()+btn('end','End week '+s.week,'mobileonly mint')+'</div>')+
+ '<div class="filters">'+['All',...cats,'Saved'].map(t=>btn('filter:'+t,(t==='Saved'?ic('pin'):'')+t,'chip '+(filter===t?'active':''))).join('')+'</div>'+
+ '<div class="legend">'+btn('offers',ic('tag')+'My offers','plain offer-link')+(has(s,'Signature')?btn('card:Signature',heart+'Signature partners earn 4 pts/cr','plain siglegend'):'') +'</div>'+
+ (show.length?'<div class="'+(layout==='list'?'listgoods box':'goods')+'">'+show.map(d=>product(d,x)).join('')+'</div>':'<div class="box empty"><h3>No saved deals this week</h3><p class="sub">Bookmark a deal to track it when it returns.</p></div>')+'</div>'+side(x)+'</div>';
+}
+function plastic(c,teaser=true){
+ let f=cards[c].family;
+ return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(familyIcon[families.indexOf(f)])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cards[c].tag):'')+'</div>'
+}
+function exclusive(c,x=s){
+ let a=x.exclusive[c];return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on your first purchase in '+cats[a.cat]+' this week'
+}
+function cardProgress(c,x=s){
+ const u=x.u;
+ return ({Reserve:cr(income(x))+' per week',Trio:u.diverse?'Monthly bonus used':Object.keys(u.marks).length+' / 3 categories this month',Signature:u.partner?'Extra stamp used':'Extra stamp ready',Companion:u.companion?'Multiplier used':'Multiplier ready',Seasonal:cr(Math.max(0,SEASON_CAP-u.season))+' left at 5 pts/cr',Navigator:'All weeks visible',Summit:u.summit?'Big purchase used':'6 pts/cr ready',Crown:u.crown?'Sequence used':Math.min(2,u.used.length)+' / 2 setup cards used'})[c]||(u.converted?'Exchanged this week':cr(Math.round(value(x)))+' per exchange');
+}
+function showWallet(){
+ return section('My wallet · '+s.wallet.length+'/5',btn('exchange','Exchange points','yellow',locked()))+
+ '<div class="walletgrid">'+s.wallet.map(c=>btn('card:'+c,cardSheet(c,s)+'<div class="card-status">'+cardProgress(c)+small(exclusive(c))+'</div>','walletitem box')).join('')+'</div>'+
+ section('Merchant loyalty',tag('Once per month'))+
+ '<p class="loyal-intro">Each item earns one stamp at its merchant. Mirage tracks credits spent instead. Fill the target and your <b>next</b> purchase there earns double points. Each merchant pays out once, even across different weeks.</p>'+
+ '<div class="support">'+Object.keys(merchants).map(m=>'<div class="sheet row">'+thumb(catalog.find(d=>d[2]===m)[0])+'<div>'+merchantSign(m)+(has(s,'Signature')&&partner(m)?sigLabel(true):'')+small(loyaltyText(s,m))+stampTrack(s,m)+'</div></div>').join('')+'</div>'+
+ section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',s.voucher)+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status','+'+n+' pt/cr')).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost','+'+n+' pt/cr')).join('')+btn('catalog','All ten cards')+'</div>'
+}
+function calendar(){
+ let alive=s.week<4&&s.phase!=='done',free=s.cal.slice(s.week).some(p=>!p.locked),w=s.weights,bag=5+3*w.reduce((a,b)=>a+b,0),fee=t=>pts(calendarFee(s,t));
+ return section('Promotion calendar',btn('tab:shop',s.phase==='upgrade'?'Upgrades':s.phase==='done'?'Results':'Back to market','link'))+
+ '<div class="calgrid">'+s.cal.map((p,i)=>{let old=i+1<s.week,current=i===s.week-1,see=visible(s,i);
+ return '<div class="calweek box '+(old?'old':current?'current':'')+'">'+row('<b>Week '+(i+1)+'</b>',p.locked?ic('lock'):'','fit')+'<h3>'+(see?cats[p.cat]:'Mystery')+'</h3>'+small(see?'+'+p.rate+' pts per credit':'Reveals in week 2')+(old?tag('Closed'):current?tag('This week'):p.locked?tag('Reserved','minty'):see&&alive?btn('buycal:lock:'+i,'Reserve · '+fee('lock'),'link',s.points<calendarFee(s,'lock')):'')+'</div>'}).join('')+'</div>'+
+ '<p class="sub" style="margin-top:14px">The first '+cr(PROMO_CAP)+' of featured spending each week earn extra points. Prices and stock refresh separately.</p>'+
+ (alive?section('Plan ahead',has(s,'Navigator')?tag('Navigator · 25% off fees'):'')+
+ '<div class="support"><div class="box gutter col"><h3>Reschedule</h3><p>Reroll all unreserved future weeks. Reserve an announced week above to keep it.</p>'+small(2-s.u.rerolls+' rerolls left this week. Results can repeat.')+btn('buycal:roll:0',ic('repeat')+'Reroll · '+fee('roll'),'yellow',!free||s.u.rerolls>=2||s.points<calendarFee(s,'roll'))+'</div>'+
+ '<div class="box gutter col"><h3>Market influence</h3><p>Increase one category’s odds for all future rolls. Redraws hidden weeks immediately. Announced weeks only change on a reroll.</p><select id="bias" aria-label="Choose promotion category">'+cats.map((c,i)=>'<option value="'+i+'">'+c+' · '+Math.round(100*(1+3*w[i])/bag)+'% now</option>').join('')+'</select>'+btn('buycal:bias',s.u.influenced?'Influenced this week':'Increase odds · '+fee('bias'),'mint',!free||s.u.influenced||s.points<calendarFee(s,'bias'))+'</div></div>':'');
+}
+function calendarDetail(r){
+ // First-release runs logged the amount and action, without separate fee fields.
+ const type=r.calendar||(/^Reserved week /.test(r.kind)?'lock':r.kind==='Rescheduled promotions'?'roll':r.kind.endsWith(' influence')?'bias':null);
+ if(!type)return '';
+ const base=r.fullFee??calendarBase[type],saved=r.saved??(base+r.pts);
+ return saved===base/4?small('Navigator · 25% off · saved '+pts(saved))+small('Regular fee '+pts(base)):'';
+}
+function ledger(){
+ return section('Run ledger',btn('new','New run'))+'<div class="box gutter col">'+
+ Array.from({length:s.week},(_,i)=>s.week-i).map(week=>{
+ let history=s.log.filter(r=>r.week===week),net=history.reduce((sum,r)=>sum+r.pts,0);
+ return '<div class="col">'+row('<h3>Week '+week+'</h3>','<b>'+pts(net)+'</b>','subtle')+history.slice().reverse().map(r=>{
+  let title=r.card?dealName(r)+small(paidCard(r.card)):r.kind+calendarDetail(r),delta=(r.cr?'<span class="sub">'+(r.cr>0?'+':'')+cr(r.cr)+'</span>':'')+(r.pts?'<b class="'+(r.pts<0?'danger':'good')+'">'+(r.pts>0?'+':'')+pts(r.pts)+'</b>':'');
+  return r.card?'<details class="details"><summary>'+row(title,delta)+'</summary>'+breakdown(r)+'</details>':row(title,delta,'stub');
+ }).join('')+'</div>'}).join('')+'</div>'
+}
+function cartDialog(keep=false){
+ const x=preview(s);
+ dialog('Your cart · '+s.cart.length,
+ row('<b>'+cr(s.credits)+'</b>',btn('exchange','Exchange points','link'))+
+ (s.cart.length?cartList(x.rows)+
+ '<div class="ticket">'+row('Spend',cr(x.cost))+row('Credits left',cr(x.next.credits))+'</div>':'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
+ s.cart.length?btn('close','Keep shopping')+btn('pay','Pay '+cr(x.cost),'big yellow'):btn('tab:shop','Shop deals','yellow big')+btn('end','End week '+s.week),keep);
+}
+function receipt(x){
+ const target=pts(Math.max(0,tripOf(s).goal-s.points));
+ dialog('Purchase complete','<div class="receipt col">'+receiptStory(x)+'<div class="ticket col">'+x.rows.map((r,i)=>'<details class="details" style="--i:'+Math.min(i,5)+'" '+(x.rows.length<4?'open':'')+'><summary>'+row(dealName(r)+small(paidCard(r.card)),ptChip('+'+pts(r.pts)))+'</summary>'+breakdown(r)+'</details>').join('')+
+ '<div class="divider"></div>'+row('Total earned','<span class="total" id="added">+'+pts(x.total)+'</span>')+'</div>'+
+ row('Credits left','<b>'+cr(s.credits)+'</b>')+row('Points balance','<b>'+pts(s.points)+'</b>')+progress(s.points,tripOf(s).goal)+small(s.points>=tripOf(s).goal?'Trip covered! Keep at least '+pts(tripOf(s).goal)+' through week 4.':target+' to the trip.')+
+ (s.points>=10000&&!s.u.converted?btn('exchange','Exchange 10k pts for '+cr(Math.round(value(s))),'link'):'')+'</div>',
+ btn('close','Shop more','big')+btn('end','End week '+s.week,'big mint'));
+}
+function endModal(){
+ if(s.cart.length){cartDialog();return}
+ const history=s.log.filter(r=>r.week===s.week),items=history.filter(r=>r.card);
+ const last=s.week===4;
+ confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
+ '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Unspent credits roll over. This week’s stock and deals expire. Pick a paid upgrade or save before your next payday.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
+}
+function upgradeView(){
+ const next=s.cal[s.week];
+ return section('Week '+s.week+' complete',btn('tab:cal','Check calendar','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Pick one upgrade or save</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div><div class="layout"><div class="cardset">'+
+ upgrades(s).map((u,i)=>'<div class="shopcard box col">'+(u.c?cardSheet(u.c,s):'<h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>')+
+ '<p class="grow">'+u.desc+'</p>'+btn('upgrade:'+i,(s[u.unit]<u.fee?'Need ':'Choose · ')+(u.unit==='credits'?cr:pts)(u.fee),'yellow big',s[u.unit]<u.fee)+'</div>').join('')+
+ '<div class="shopcard box col"><h3>Save for next week</h3><p class="grow">Keep your points and credits. Start with '+cr(s.credits+income(s))+'.</p>'+btn('skip','Skip upgrade','mint big')+'</div></div>'+
+ '<aside class="right box">'+walletMini()+'<div class="gutter divider">'+btn('skip','Skip upgrade','mint big fit')+'</div></aside></div>'
+}
+function upgradeDialog(i,target=s.wallet[0]){
+ const u=upgrades(s)[i],choose=u.t==='rank'||u.t==='mod'||(u.c&&s.wallet.length===5);
+ const next=copy(s);
+ advance(next,i,choose?target:undefined);
+ const effect=u.t==='rank'?'Earn 1 extra point per credit on '+s.wallet.filter(c=>cards[c].family===cards[target].family).join(' and ')+'.':
+   u.t==='mod'?target+' earns 1 extra point per credit. Spend 3,000 cr on it to earn back the fee before multipliers.':
+   u.t==='card'&&choose?'You’ll replace '+target+'.':'';
+ dialog(u.title,(u.c?cardSheet(u.c,s):'')+'<p>'+u.desc+'</p>'+
+ (choose?'<label class="col"><b>'+(u.c?'Replace a card':u.t==='rank'?'Choose a family':'Choose a card')+'</b><select id="target" data-upgrade="'+i+'">'+s.wallet.filter((c,j)=>u.t!=='rank'||s.wallet.findIndex(k=>cards[k].family===cards[c].family)===j).map(c=>'<option value="'+c+'" '+(c===target?'selected':'')+'>'+(u.t==='rank'?cards[c].family+' · ':'')+c+'</option>').join('')+'</select></label>':'')+
+ (effect?small(effect):'')+'<div class="ticket col">'+row('Cost',(u.unit==='credits'?cr:pts)(u.fee))+row('Trip balance after',pts(next.points))+row('Next payday',cr(income(next)))+row('Week '+next.week+' budget',cr(next.credits))+'</div>',
+ btn('close','Cancel')+btn('next:'+i,'Buy & start week '+next.week,'yellow big'),panel.open&&!!$('target'));
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='target'){
+  upgradeDialog(Number(e.target.dataset.upgrade),e.target.value);
+  $('target').focus({preventScroll:true});
+ }
+});
+function recap(){
+ const won=s.points>=tripOf(s).goal,tx=s.log.filter(r=>r.card),best=tx.slice().sort((a,b)=>b.pts-a.pts)[0],nets=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
+ return '<div class="endcard box"><div class="scene"></div><div class="gutter col">'+
+ '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
+ '<p>'+(won?'You have '+pts(s.points-tripOf(s).goal)+' left after redemption.':pts(tripOf(s).goal-s.points)+' short of the trip.')+'</p><h3>Net points per week</h3><div class="plots">'+nets.map((n,i)=>'<div class="plot">Week '+(i+1)+'<div><div style="width:'+Math.max(0,n)/Math.max(1,...nets)*100+'%"></div></div><b>'+money(n)+'</b></div>').join('')+'</div>'+
+ (best?'<details class="details ticket"><summary>Best purchase · '+best.kind+' · +'+pts(best.pts)+'</summary>'+breakdown(best)+'</details>':'')+
+ btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry','Replay seed','grow big')+btn('new','New run','grow big yellow')+'</div></div></div>'
+}
+function render(top=false){
+ if(s.phase==='upgrade'&&tab==='shop')tab='gift';
+ if(s.phase==='done'&&tab==='shop')tab='done';
+ const projecting=s.cart.length>0&&tab==='shop';
+ let header='<header class="header"><div class="bar page row">'+btn('tab:shop',logo+'<span class="display">PerkMart</span>','brand plain')+nav()+
+ '<div class="bank"><div class="metric">'+coin+'<div><b>'+money(projecting?preview(s).next.credits:s.credits)+'</b>'+small(projecting?'After cart':'Credits')+'</div></div><div class="metric">'+star+'<div><b>'+money(s.points)+'</b>'+small(s.phase==='done'?'Final pts':'Points')+'</div></div></div>'+btn('menu',ic('menu'),'ghost',false,'Game menu')+'</div></header>';
+ let page=tab==='shop'?market(preview(s)):tab==='cal'?calendar():tab==='wallet'?showWallet():tab==='receipt'?ledger():tab==='gift'?upgradeView():recap();
+ app.innerHTML=header+'<main class="page">'+(tab==='shop'?hero():'')+
+ (s.phase!=='shop'&&tab!=='done'&&tab!=='gift'?'<div style="margin-bottom:18px">'+btn('tab:shop',s.phase==='done'?'Run results':'Return to upgrades','yellow')+'</div>':'')+page+
+ '<div class="foot"><span>Pre-alpha 0.6 · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
+ markCurrencies(app);if(top)window.scrollTo(0,0)
+}
+function help(){
+ dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
+ '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Tap Signature in your wallet to see its partners.</p>'+
+ '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the featured category qualify each week, across all cards.</p>'+
+ '<p>A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
+ '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Mirage counts spending instead. Fill a merchant’s target, then the <b>next</b> purchase there doubles its points, bonuses included. Check progress in Wallet.</p>'+
+ '<h3>Set the order</h3><p>Drag cart handles to rearrange purchases. Checkout runs from top to bottom. Loyalty, Crown and gold vouchers multiply the points after bonuses. Pay to reveal your total. Tap any receipt item to see the math.</p>'+
+ '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. End the week for a paid upgrade or save. Stock expires each week. Calendar offers affect rewards, not which deals appear.</p></div>',btn('close','Got it','big yellow'))
+}
+function newDialog(reset=false){
+ if(reset){draft={seed:freshSeed(),cards:[...s.starters],trip:s.trip||'cruise'}}
+ dialog('New run',draftRoutes()+row('<b>Run seed</b>',btn('random',ic('repeat')+'Randomize','link'))+'<label><input aria-label="Run seed" id="seed" autocomplete="off" maxlength="18" value="'+draft.seed+'"></label>'+row('<b>Starters · '+draft.cards.length+'/3</b>',btn('shuffle',ic('repeat')+'Deal three','link'))+small('Choose three cards. Tap a selected card to free a slot.')+
+ names.map(c=>btn('select:'+c,chipcard(c)+'<div class="grow">'+cardName(c,true)+cardTerms(c)+'</div>'+(draft.cards.includes(c)?ic('check'):ic('plus')),'payopt '+(draft.cards.includes(c)?'active':''),draft.cards.length===3&&!draft.cards.includes(c))).join('')+
+ '<small>Starting replaces this run. Enter a previous seed to replay its market. A fresh seed gives you a new draw.</small>',btn('close','Cancel')+btn('start','Start month','yellow big',draft.cards.length!==3),!reset);
+}
+function goto(t){close();tab=t;filter='All';save();render(true)}
+function showMenu(){
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.6</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+resetButton)
+}
+function input(action){
+ if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
+ if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
+ if(action==='tips'){toggleTips();return}
+ let [k,a,b]=action.split(':'),i=Number(a);
+ switch(k){
+ case 'learn':learn(a,b);return;
+ case 'close':close();return;
+ case 'menu':showMenu();return;
+ case 'ask-reset':askReset();return;
+ case 'reset-all':resetEverything();return;
+ case 'help':help();return;
+ case 'sound':muted=!muted;try{localStorage.setItem(storage+'-mute',muted?'1':'0')}catch{}blip();showMenu();return;
+ case 'catalog':dialog('All ten cards',names.map(c=>'<div class="rule">'+chipcard(c)+'<div><b>'+cardName(c,true)+'</b>'+cardTerms(c)+'</div></div>').join(''),btn('close','Done','big'));return;
+ case 'recent':pastRuns();return;
+ case 'passport':passport();return;
+ case 'destination':draft={seed:freshSeed(),cards:[...s.starters],trip:a};newDialog();panel.scrollTop=0;return;
+ case 'route':draft.seed=currentSeed();draft.trip=a;newDialog();return;
+ case 'practice':draft={seed:recent[i].seed,trip:recent[i].trip||'cruise',cards:recent[i].starters.slice()};newDialog();panel.scrollTop=0;return;
+ case 'random':draft.seed=freshSeed();$('seed').value=draft.seed;return;
+ case 'new':newDialog(true);return;
+ case 'shuffle':draft.seed=currentSeed();draft.cards=shuffle(Math.random,names).slice(0,3);newDialog();return;
+ case 'select':{
+  draft.seed=$('seed').value.toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(draft.cards.includes(a))draft.cards=draft.cards.filter(c=>c!==a);else if(draft.cards.length<3)draft.cards.push(a);
+  newDialog();return;
+ }
+ case 'retry':confirmAction('Replay '+s.seed+'?','<p>Start week 1 with the same cards and seed. Your current run will be replaced.</p>','replay','Replay');return;
+ case 'replay':s=newRun(s.seed,s.starters,s.trip);goto('shop');return;
+ case 'start':{
+  let seed=$('seed').value.toUpperCase().replace(/[^A-Z0-9-]/g,'')||freshSeed();
+  if(draft.cards.length===3){s=newRun(seed,draft.cards,draft.trip);goto('shop')}return;
+ }
+ case 'tab':goto(a);return;
+ case 'offers':weeklyOffers();return;
+ case 'offer':close();filter=cats[i];render();app.querySelector('.filters')?.scrollIntoView({block:'center'});return;
+ case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}render();return;
+ case 'filter':filter=a;render();return;
+ case 'card':viewCard(a);return;
+ case 'pin':s.pins=s.pins.includes(i)?s.pins.filter(n=>n!==i):[...s.pins,i];say(s.pins.includes(i)?'Saved to watchlist':'Removed from watchlist');break;
+ case 'item':dealModal(i);return;
+ case 'edit':dealModal(s.cart[i].id,i);return;
+ case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
+ case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);return;
+ case 'add':{
+  let {id,card,v,i:pos}=queued;
+  if(!card)return;
+  if(inGuide){learn('add',id+'.'+pos+'.'+card);return}
+  let lines=s.cart.slice();
+  if(pos===-1)lines.push({id,card,v});else lines[pos]={id,card,v};
+  preview(s,lines);s.cart=lines;blip(2);close();render();save();
+  if(pos!==-1)cartDialog();else say('Added to cart · '+s.cart.length+(s.cart.length===1?' item':' items'));return;
+ }
+ case 'cart':cartDialog();return;
+ case 'remove':s.cart.splice(i,1);save();render();cartDialog(true);return;
+ case 'pay':{
+  if(!s.cart.length||locked())return;
+  const x=checkout(s);s=x.next;save();render();playCheckout(x,()=>receipt(x));return
+ }
+ case 'exchange':{
+  let v=Math.round(value(s));
+  dialog('Points exchange',row('Available',pts(s.points))+'<div class="ticket"><h2>10,000 pts for '+cr(v)+'</h2>'+small('Instant spending credits · Once a week')+'</div>'+
+  small('Base 1,500 credits'+(has(s,'Exchange')?' · Exchange +1,000':'')+(has(s,'Dividend')?' · Dividend +40%':''))+
+  (s.u.converted?'<b>Already exchanged this week</b>':s.points<10000?small('Earn another '+pts(10000-s.points)+' to exchange.'):'<p>This takes 10,000 points out of your trip balance.</p>'),btn('close','Cancel')+btn('convert','Exchange','yellow big',s.u.converted||s.points<10000||locked()));return
+ }
+ case 'convert':convertPoints(s);close();say('Received '+cr(Math.round(value(s))));blip(3);break;
+ case 'buycal':{
+  let j=a==='bias'?Number($('bias').value):Number(b),fee=calendarFee(s,a);
+  let den=5+3*s.weights.reduce((a,b)=>a+b,0);
+  confirmAction(a==='lock'?'Reserve week '+(j+1)+'?':a==='bias'?'Favor '+cats[j]+'?':'Reschedule promotions?',
+  (has(s,'Navigator')?'<div class="subtle col">'+row('Regular fee',pts(calendarBase[a]))+row('Navigator · 25% off','−'+pts(calendarBase[a]-fee))+row('<b>You pay</b>',pts(fee))+'</div>':'')+'<p>'+(a==='lock'?'Keep this offer through future rerolls.':a==='bias'?'Odds rise to '+Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. Hidden offers redraw now. Visible offers stay until rerolled.':'Replace all unlocked future offers. A new draw may repeat a category.')+'</p>','commitcal:'+a+':'+j,'Pay '+pts(fee));return
+ }
+ case 'commitcal':calendarBuy(s,a,Number(b));close();say('Calendar updated');blip(3);break;
+ case 'end':endModal();return;
+ case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');return;
+ case 'upgrade':upgradeDialog(i);return;
+ case 'skip':confirmAction('Keep your balance?','<p>Skip upgrades and move to the next payday.</p>','next:-1','Start week '+(s.week+1));return;
+ case 'next':advance(s,i,$('target')?.value);blip(3,.14);goto('shop');say('Week '+s.week+' · Payday +'+cr(income(s)));return;
+ }
+ save();render();
+}
+document.addEventListener('click',e=>{
+ let button=e.target.closest('[data-do]');
+ if(button&&!button.disabled){input(button.dataset.do);return}
+ if(e.target===panel){let r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}
+});
