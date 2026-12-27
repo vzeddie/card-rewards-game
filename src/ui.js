@@ -411,7 +411,7 @@ function newDialog(reset=false){
 }
 function goto(t){close();tab=t;filter='All';save();render(true)}
 function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.8</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+resetButton)
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.8</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
 }
 function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
@@ -429,6 +429,7 @@ function input(action){
  case 'learn':learn(a,b);return;
  case 'close':close();return;
  case 'menu':showMenu();return;
+ case 'about':$('build-about').showModal();return;
  case 'ask-reset':askReset();return;
  case 'reset-all':resetEverything();return;
  case 'help':help();return;

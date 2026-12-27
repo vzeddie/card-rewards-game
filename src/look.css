@@ -419,3 +419,5 @@ button:disabled .unit{font-weight:700}
 .practice-tip.clear{background:#ddfbee;border-color:#59b69d}
 .practice-tip .link{display:block;min-height:34px}
 .stage-upgrade button:disabled{color:#524d69;background:#e9e7f1;opacity:1;border-color:#b1abc5}
+
+#build-about a{color:#4931a4;text-decoration:underline;overflow-wrap:anywhere}

@@ -16,6 +16,20 @@ node test/run.cjs --verify
 
 The source and assets are authoritative. The generated HTML contains the same code, illustrations, fonts and font licenses. For a smaller review diff, focus on `src/`, `test/`, `scripts/` and `build.cjs`.
 
+## Releases and GitHub Pages
+
+[Play online](https://vzeddie.github.io/card-rewards-game/) or [download the latest standalone HTML](https://github.com/vzeddie/card-rewards-game/releases/latest/download/card-rewards-game.html) after the first release. Each release also includes a versioned HTML file. The Pages version and offline copies use separate browser saves. Check **Weeks → About** or **Game menu → About** for build details.
+
+The [Release workflow](https://github.com/vzeddie/card-rewards-game/actions/workflows/release.yml) runs on pushes to `main`. It builds with Node 24, runs the game checks above and `bash test/next-version.test.sh`, then tags the commit. The first default release is `v0.1.0`. Pre-alpha 0.8 is the earlier prototype designation. For merged PRs, the highest label wins.
+
+- `release:major` for expansions or mechanic overhauls
+- `release:minor` for tuning or visual changes, also the default for unlabeled PRs and direct pushes
+- `release:patch` for small fixes or UI changes
+
+Use **Run workflow** on `main` to choose a bump manually. A retry reuses the commit's tag and refreshes both downloads. Only the current tip of `main` deploys to Pages. Keep **Settings → Pages → Source** set to **GitHub Actions**.
+
+To inspect a local revision, copy `dist/index.html` to a separate file and run `node .github/scripts/stamp.cjs path/to/copy.html`. It shows dev and the current Git revision. The workflow stamps the release version and full commit link into the staged copy.
+
 ### What changed in 0.8
 
 - Pick a deal and choose one card to see the applicable rate, covered credits, active offers, progress and separate multipliers. The trip meter uses settled points. Pay to discover each payout and inspect the arithmetic in the receipt or ledger.

@@ -26,7 +26,7 @@ function guideOptions(){
  dialog('Practice month','<p>Weeks 1–3 keep the trip within reach. Week 4 is yours to win or lose. Your regular game stays separate.</p>'+
  lessons.map((title,i)=>btn('learn:jump:'+(i+1),'<span class="ordinal">'+(i+1)+'</span><span class="grow">'+title+'</span>'+(active===i+1&&guide.stage!=='done'?tag('Current'):i+1<active||guide.stage==='done'?ic('check'):''),'lessonpick')).join('')+
  small('Jump ahead to try a sample week or replay a week with your own starting balance.')+
- (inGuide?btn('tips',tipsLabel())+btn('learn:sound',ic('sound')+'Sound '+(muted?'off':'on'),'fit')+resetButton:''),
+ (inGuide?btn('tips',tipsLabel())+btn('learn:sound',ic('sound')+'Sound '+(muted?'off':'on'),'fit')+btn('about','About')+resetButton:''),
  btn('close','Back')+(inGuide?btn('learn:exit',fullLabel(),'big yellow'):started&&guide.stage!=='done'?btn('learn:resume','Resume tutorial','big yellow'):btn('learn:reset',started?'Replay tutorial':'Start tutorial','big yellow')));
 }
 function askWeek(n){

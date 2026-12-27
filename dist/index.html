@@ -424,6 +424,8 @@ button:disabled .unit{font-weight:700}
 .practice-tip .link{display:block;min-height:34px}
 .stage-upgrade button:disabled{color:#524d69;background:#e9e7f1;opacity:1;border-color:#b1abc5}
 
+#build-about a{color:#4931a4;text-decoration:underline;overflow-wrap:anywhere}
+
 /* Card details and payment choices */
 .inspect-plastic{display:block;text-align:left}
 .inspect-plastic .plastic{position:relative}
@@ -1509,6 +1511,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE. --></head>
 <dialog id="panel" aria-labelledby="dialogtitle"></dialog>
 <dialog id="spotlight" aria-labelledby="tipTitle" aria-describedby="tipBody"></dialog>
 <dialog id="settlement" aria-label="Checkout"></dialog>
+<dialog id="build-about" aria-labelledby="about-title">
+  <div class="dhead"><h2 id="about-title">About Rewards Roguelike</h2></div>
+  <div class="gutter col">
+    <p>Repository<br><a href="https://github.com/vzeddie/card-rewards-game" target="_blank" rel="noopener">vzeddie/card-rewards-game</a></p>
+    <p>Version <span id="build-version">dev</span></p>
+    <p>AI assisted with the release workflow and this About screen.</p>
+  </div>
+  <form method="dialog" class="dfoot row"><button autofocus class="big yellow">Back</button></form>
+</dialog>
 <div id="notice" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -2381,7 +2392,7 @@ function newDialog(reset=false){
 }
 function goto(t){close();tab=t;filter='All';save();render(true)}
 function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.8</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+resetButton)
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.8</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
 }
 function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
@@ -2399,6 +2410,7 @@ function input(action){
  case 'learn':learn(a,b);return;
  case 'close':close();return;
  case 'menu':showMenu();return;
+ case 'about':$('build-about').showModal();return;
  case 'ask-reset':askReset();return;
  case 'reset-all':resetEverything();return;
  case 'help':help();return;
@@ -3310,7 +3322,7 @@ function guideOptions(){
  dialog('Practice month','<p>Weeks 1–3 keep the trip within reach. Week 4 is yours to win or lose. Your regular game stays separate.</p>'+
  lessons.map((title,i)=>btn('learn:jump:'+(i+1),'<span class="ordinal">'+(i+1)+'</span><span class="grow">'+title+'</span>'+(active===i+1&&guide.stage!=='done'?tag('Current'):i+1<active||guide.stage==='done'?ic('check'):''),'lessonpick')).join('')+
  small('Jump ahead to try a sample week or replay a week with your own starting balance.')+
- (inGuide?btn('tips',tipsLabel())+btn('learn:sound',ic('sound')+'Sound '+(muted?'off':'on'),'fit')+resetButton:''),
+ (inGuide?btn('tips',tipsLabel())+btn('learn:sound',ic('sound')+'Sound '+(muted?'off':'on'),'fit')+btn('about','About')+resetButton:''),
  btn('close','Back')+(inGuide?btn('learn:exit',fullLabel(),'big yellow'):started&&guide.stage!=='done'?btn('learn:resume','Resume tutorial','big yellow'):btn('learn:reset',started?'Replay tutorial':'Start tutorial','big yellow')));
 }
 function askWeek(n){
