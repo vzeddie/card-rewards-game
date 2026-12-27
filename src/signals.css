@@ -215,3 +215,6 @@
 .cart-clues{font-size:14px;font-weight:700;overflow-wrap:anywhere}
 .cart-clues>span{max-width:100%}
 .mini .cart-clues{font-size:12px}
+.nav-status{background:#eee9ff;color:#412882;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:700}
+.calweek{min-width:0;overflow-wrap:anywhere}
+.calweek .mint{font-size:14px;padding:8px 4px;white-space:normal}

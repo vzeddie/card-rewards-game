@@ -206,6 +206,27 @@ const samples=vm.runInContext(String.raw`(()=>{
   input('replay');assert.equal(s.trip,route);
  }
  // Replay the four-week cruise through the same actions used by the UI.
+ // Read an old v1 cart and preserve both generations of discounted ledger entries.
+ s=newRun('PLAN',['Navigator','Signature','Trio']);
+ delete s.navigatorUsed;s.points=20000;s.cart=[planned(4,'Signature')];
+ s.log.push({kind:'Reserved week 2',week:1,pts:-750,cr:0,fullFee:1000,saved:250,calendar:'lock'},
+  {kind:'Rescheduled promotions',week:1,pts:-1500,cr:0});
+ save();s=loadSave();assert.equal(s.navigatorUsed,false);
+ assert.match(ledger(),/saved 250 pts/);assert.match(ledger(),/saved 500 pts/);
+ const untouched=copy(s);
+ input('tab:cal');assert.match(app.innerHTML,/1 use left/);
+ input('buycal:lock:2');assert.match(popup(),/Pay 1,000 pts/);assert.doesNotMatch(popup(),/25%/);
+ input('close');input('plan:2');
+ const cat=(s.cal[2].cat+1)%5;
+ assert(!popup().includes('data-do="plan:2:'+s.cal[2].cat+'"'));
+ input('plan:2:'+cat);assert(popup().includes(cats[cat]));assert(popup().includes('+'+s.cal[2].rate+' PT/CR'));
+ input('close');assert.deepEqual(s,untouched);
+ input('plan:2');input('plan:2:'+cat);input('setpromo:2:'+cat);input('setpromo:2:'+cat);
+ assert.match(app.innerHTML,/Used this month/);assert.match(ledger(),/Reserved for free/);
+ assert(!app.innerHTML.includes('data-do="plan:'));
+ assert.equal(s.log.length,untouched.log.length+1);assert.equal(s.log.filter(r=>r.card).length,0);
+ assert.deepEqual(loadSave(),s);assert.equal(s.points,20000);
+ assert.match(showWallet(),/Used this month/);
  // This locks in scoring and checks that totals stay hidden until Pay.
  s=newRun('916530');tab='shop';filter='All';render();
  const basket=(lines,total)=>{

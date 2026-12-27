@@ -34,9 +34,9 @@ const cards={
   'Applies to the first 2,000 CR in that category on Seasonal each week.',
   '2 PT per CR on all other spending',
   'The weekly promotion stacks with this rate.'),
- Navigator:def('Solstice','25% off calendar fees','2 PT per CR',
+ Navigator:def('Solstice','Choose a future promo','2 PT per CR',
   'See all four weeks of promotions.',
-  'Save 25% on calendar fees for reservations, rerolls and influence.'),
+  'Once per month, change and reserve a future unreserved category for free. The rate stays the same.'),
  Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT per CR on your first purchase of 2,500 CR or more each week',
   'Up to 4,000 CR of that purchase earns this rate.',
   '2 PT per CR on all other spending'),
@@ -75,7 +75,7 @@ function forecast(s,i){
  return {cat:pick(r,pool),rate:pick(r,[2,3,3,4]),locked:false};
 }
 function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise'){
- let s={v:1,seed,trip,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',pins:[],peek:false};
+ let s={v:1,seed,trip,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',pins:[],peek:false,navigatorUsed:false};
  s.cal=cats.slice(0,4).map((_,i)=>forecast(s,i));
  return startWeek(s);
 }
@@ -175,7 +175,19 @@ function convertPoints(s){
  s.log.push({kind:'Points exchange',cr:amt,pts:-10000,week:s.week});
 }
 const calendarBase={lock:1000,bias:1500,roll:2000};
-const calendarFee=(s,type)=>calendarBase[type]*(has(s,'Navigator')?.75:1);
+const calendarFee=(s,type)=>calendarBase[type];
+function navigatorEligible(s,i){
+ return !s.practice&&has(s,'Navigator')&&!s.navigatorUsed&&['shop','upgrade'].includes(s.phase)&&
+  Number.isInteger(i)&&i>=s.week&&i<WEEKS&&!!s.cal[i]&&!s.cal[i].locked;
+}
+function navigatorChoose(s,i,cat){
+ if(!navigatorEligible(s,i)||!Number.isInteger(cat)||cat<0||cat>=cats.length||s.cal[i].cat===cat)
+  throw Error('Unavailable promotion');
+ const target=s.cal[i],fromCat=target.cat;
+ target.cat=cat;target.locked=true;s.navigatorUsed=true;
+ s.log.push({week:s.week,kind:'Navigator · Set week '+(i+1)+' promotion',calendar:'navigator',
+  targetWeek:i+1,fromCat,toCat:cat,rate:target.rate,pts:0,cr:0});
+}
 function calendarBuy(s,type,i){
  if(s.phase==='done'||s.week>=4)throw Error('No more weeks');
  let t=s.cal[i],future=s.cal.slice(s.week);
@@ -184,7 +196,7 @@ function calendarBuy(s,type,i){
  if(type==='bias'&&(!cats[i]||s.u.influenced||!future.some(p=>!p.locked)))throw Error('Cannot influence');
  pay(s,calendarFee(s,type),'points',type==='lock'?'Reserved week '+(i+1):type==='roll'?'Rescheduled promotions':cats[i]+' influence');
  const entry=s.log[s.log.length-1];
- entry.calendar=type;entry.fullFee=calendarBase[type];entry.saved=entry.fullFee+entry.pts;
+ entry.calendar=type;
  if(type==='lock')t.locked=true;
  if(type==='bias'){s.weights[i]++;s.u.influenced=true}
  if(type==='roll'||type==='bias'){
