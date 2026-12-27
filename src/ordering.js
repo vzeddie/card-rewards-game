@@ -26,17 +26,17 @@ function cartList(rows){
  const state=inGuide?practiceModel(guide).s:s;
  let prior=state;
  const prefix=inGuide?'learn:':'';
- return '<div class="sequence-help">Pay in the order you add items. You can undo the last item.</div>'+
+ return '<div class="sequence-help">Pay in the order you add items. Edit payment or remove any item.</div>'+
  '<div class="sortlist">'+rows.map((r,i)=>{
   const after=copy(prior);transact(after,state.cart[i]);
   const clues=cartClues(r,rows,i,prior,after);prior=after;
-  const last=i===rows.length-1;
+
   return '<div class="sortrow"><div class="grow col orderline">'+
    '<div class="row">'+thumb(r.id)+'<div class="grow">'+merchantSign(r.shop)+'<b class="line-name">'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+'</div></div>'+
    stampOnLine(r,rows,i)+clues+
    '<div class="row lineactions">'+
-   (last?btn(prefix+'undo-last','Undo last item','link danger'):'')+
-   (inGuide&&!guide.past.length?'':btn(prefix+'edit:'+i,'Edit payment','link',false,'Edit payment for '+r.kind))+
+   btn(prefix+'remove:'+i,'Remove','link danger',false,'Remove #'+(i+1)+' '+r.kind)+
+   (inGuide&&!guide.past.length?'':btn(prefix+'edit:'+i,'Edit payment','link',false,'Edit payment for #'+(i+1)+' '+r.kind))+
    '</div></div></div>';
  }).join('')+'</div>';
 }
@@ -51,4 +51,40 @@ function miniCart(cart){
   return '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
    tokens((focus.length?focus:terms).slice(0,2))+'</div>','plain grow')+'</div>';
  }).join('')+'</div>';
+}
+
+// Commands carry an occurrence index. Reject missing, fractional and stale positions.
+function withoutLine(state,arg){
+ const i=Number(arg);
+ if(state.phase!=='shop'||!Number.isInteger(i)||String(i)!==arg||!state.cart[i])return null;
+ const cart=state.cart.slice();
+ cart.splice(i,1);
+ try{preview(state,cart)}catch{return null}
+ return cart;
+}
+function focusAfterRemoval(root,arg,length){
+ const selector=length?'[data-do="'+(inGuide?'learn:':'')+'remove:'+Math.min(Number(arg),length-1)+'"]':
+  inGuide?'.sampledeal':'[data-do="tab:shop"]';
+ root.querySelector(selector)?.focus();
+}
+
+// Compare the same occurrences after replay, never their earnings.
+function changedAssignments(state,edit){
+ const lines=state.cart.slice();
+ lines[edit.i]=edit;
+ const old=preview(state).rows,next=preview(state,lines).rows;
+ const changes=[];
+ for(let j=edit.i+1;j<next.length;j++){
+  const a=old[j],b=next[j],label='#'+(j+1)+' '+b.kind;
+  const claim=r=>[
+   loyaltyMultiplier(r)&&loyaltyMultiplier(r)+' '+merchName(r.shop)+' loyalty',
+   offerLine(r)&&r.card+' weekly offer',
+   r.details.some(([k])=>k.includes('three categories'))&&'Trio monthly bonus',
+   r.details.some(([k])=>k==='Crown sequence')&&'Crown sequence'
+  ].filter(Boolean);
+  const before=claim(a),after=claim(b);
+  for(const name of before)if(!after.includes(name))changes.push(label+' no longer has '+name+'.');
+  for(const name of after)if(!before.includes(name))changes.push(label+' now claims '+name+'.');
+ }
+ return changes.length?'<div class="subtle" role="status"><b>Changes to your sequence</b>'+changes.map(t=>'<p>'+t+'</p>').join('')+'</div>':'';
 }

@@ -64,12 +64,12 @@ function practiceFix(s){
   const cart=[...lines,l];
   if(fits(cart))return {cart,tip:'Add '+name(l)+' on '+l.card+'.'};
  }
- // A suggestion may change payment, append or undo the last item only.
+ // Players can remove any line. For hints, try the last line first.
  const last=lines.at(-1),prefix=lines.slice(0,-1);
- if(fits(prefix))return {cart:prefix,tip:'Undo '+name(last)+' to carry more credits into next week.'};
+ if(fits(prefix))return {cart:prefix,tip:'Remove the last '+name(last)+' to carry more credits into next week.'};
  for(const l of all){
   const cart=[...prefix,l];
-  if(last&&l.id!==last.id&&fits(cart))return {manual:true,tip:'Undo the last item, then add '+name(l)+' on '+l.card+'.'};
+  if(last&&l.id!==last.id&&fits(cart))return {manual:true,tip:'Remove the last item, then add '+name(l)+' on '+l.card+'.'};
  }
  // If one change cannot do it, prefer an example with the fewest purchases.
  let level=[[]];
@@ -78,7 +78,7 @@ function practiceFix(s){
   for(const prefix of level)for(const item of all){
    const cart=[...prefix,item],d=findDeal(s,item.id);
    if(cart.filter(l=>l.id===item.id).length>d.stock||cart.reduce((sum,l)=>sum+findDeal(s,l.id).price,0)>s.credits)continue;
-   if(practiceFits(s,cart))return {manual:true,tip:'Undo items from the end, then build this cart in order. '+cart.map(l=>name(l)+' on '+l.card).join(', then ')+'.'};
+   if(practiceFits(s,cart))return {manual:true,tip:'Remove the items, then build this cart in order. '+cart.map(l=>name(l)+' on '+l.card).join(', then ')+'.'};
    next.push(cart);
   }
   level=next;

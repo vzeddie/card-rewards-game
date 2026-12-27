@@ -211,7 +211,7 @@ function learn(action,arg){
  }
  if(stage==='shop'||stage==='cart'){
   if(action==='deal'){dealModal(id);return}
-  if(action==='edit'){dealModal(t.cart[id].id,id);return}
+  if(action==='edit'&&t.cart[id]&&String(id)===arg){dealModal(t.cart[id].id,id);return}
   if(action==='add'){
    const cart=copy(t.cart);
    if(edit<0)cart.push(practiceLine(id,c));
@@ -232,8 +232,16 @@ function learn(action,arg){
   if(action==='undo'&&priorPracticeCart){
    const cart=priorPracticeCart;priorPracticeCart=null;enterGuide({...t,cart},false);return
   }
+  if(action==='undo-last'||action==='remove'){
+   if(!inGuide)return;
+   const index=action==='undo-last'?String(t.cart.length-1):arg;
+   const cart=withoutLine(practiceModel(t).s,index);
+   if(!cart)return;
+   priorPracticeCart=null;
+   enterGuide({...t,cart,stage:cart.length?'cart':'shop'},!cart.length);
+   focusAfterRemoval(app,index,cart.length);return;
+  }
   priorPracticeCart=null;
-  if(action==='undo-last'){t.cart.pop();go(t.cart.length?'cart':'shop',!t.cart.length);return}
   if(action==='pay'&&t.cart.length){
    if(w<4&&!practiceFits(practiceModel(t).s,t.cart))return;
    guide={...t,stage:'receipt'};storeGuide();

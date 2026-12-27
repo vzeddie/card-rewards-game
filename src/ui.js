@@ -403,6 +403,13 @@ function input(action){
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
  let [k,a,b]=action.split(':'),i=Number(a);
+ if(['add','choose','voucher'].includes(k)){
+  if(!queued||!panel.open)return;
+  const state=inGuide?practiceModel(guide).s:s;
+  if(inGuide?!['shop','cart'].includes(guide.stage):locked())return;
+  if(k==='choose'&&!has(state,a))return;
+  if(k==='voucher'&&!queued.v&&state.voucher<=state.cart.filter((l,j)=>l.v&&j!==queued.i).length)return;
+ }else queued=null;
  switch(k){
  case 'learn':learn(a,b);return;
  case 'close':close();return;
@@ -442,7 +449,7 @@ function input(action){
  case 'card':viewCard(a);return;
  case 'pin':s.pins=s.pins.includes(i)?s.pins.filter(n=>n!==i):[...s.pins,i];say(s.pins.includes(i)?'Saved to watchlist':'Removed from watchlist');break;
  case 'item':dealModal(i);return;
- case 'edit':dealModal(s.cart[i].id,i);return;
+ case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
  case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
  case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);return;
  case 'add':{
@@ -458,8 +465,14 @@ function input(action){
  }
  case 'cart':cartDialog();return;
  case 'undo-last':
-  if(locked()||!s.cart.length)return;
-  s.cart.pop();save();render();cartDialog(true);return;
+ case 'remove':{
+  if(inGuide||b!==undefined)return;
+  const arg=k==='undo-last'?String(s.cart.length-1):a;
+  const cart=withoutLine(s,arg);
+  if(!cart)return;
+  s.cart=cart;save();render();cartDialog(true);
+  focusAfterRemoval(panel,arg,cart.length);return;
+ }
  case 'pay':{
   if(!s.cart.length||locked())return;
   const x=checkout(s);s=x.next;save();render();playCheckout(x,()=>receipt(x));return

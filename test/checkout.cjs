@@ -60,9 +60,14 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(receipt.total,28000);
  assert.doesNotMatch(app.innerHTML,/28,000 pts|24,000 pts|Cart so far|Show math|56,500 pts/);
  assert.match(app.innerHTML,/Unlocks ×2 for #2/);assert.match(app.innerHTML,/Set up by #1/);
- assert.doesNotMatch(app.innerHTML,/grip|Drag |reorder|Swap |Move to|learn:remove:/);
- assert.equal((app.innerHTML.match(/Undo last item/g)||[]).length,1);
- input('learn:remove:0');assert.equal(guide.cart.length,2);
+ assert.doesNotMatch(app.innerHTML,/grip|Drag |reorder|Swap |Move to/);
+ assert.equal((app.innerHTML.match(/learn:remove:/g)||[]).length,2);
+ input('learn:remove:0');assert.deepEqual(guide.cart.map(l=>l.id),[5]);
+ assert.equal(merchantStatus(practiceModel(guide).cart,'Evergreen').line,-1);
+ input('learn:remove:0');assert.equal(guide.stage,'shop');
+ assert(validPractice(readStored(localStorage.getItem(guideKey)).month));
+ for(const id of [4,5]){input('learn:deal:'+id);input('choose:Signature');input('add')}
+ input('learn:review');
  input('learn:undo-last');assert.deepEqual(guide.cart.map(l=>l.id),[4]);
  input('learn:shop');input('learn:deal:5');input('choose:Signature');input('add');input('learn:review');
  assert.deepEqual(cartSequence(receipt.rows).map(a=>a.running),[4000,28000]);
@@ -108,15 +113,24 @@ const samples=vm.runInContext(String.raw`(()=>{
  for(const html of [popup(),app.innerHTML,showWallet(),miniCart(preview(s)),calendar()]){
   assert.doesNotMatch(html,/31,000 pts|Cart so far|Show math|Cart reward|Trip balance after payment/);
  }
- assert.doesNotMatch(popup(),/grip|Drag |positionPicker|remove:|reorder/);
- assert.equal((popup().match(/Undo last item/g)||[]).length,1);
- input('remove:0');assert.deepEqual(s.cart.map(l=>l.id),[4,5]);
+ assert.doesNotMatch(popup(),/grip|Drag |positionPicker|reorder/);
+ assert.equal((popup().match(/data-do="remove:/g)||[]).length,2);
+ input('remove:0');assert.deepEqual(s.cart.map(l=>l.id),[5]);
+ input('item:4');input('choose:Signature');input('add');
+ assert.deepEqual(s.cart.map(l=>l.id),[5,4]);
+ input('remove:0');input('item:5');input('choose:Signature');input('add');
  input('undo-last');assert.deepEqual(s.cart.map(l=>l.id),[4]);
  assert.equal(merchantStatus(preview(s),'Evergreen').state,'ready');
  input('item:5');input('choose:Signature');input('add');input('cart');
  assert.equal(merchantStatus(preview(s),'Evergreen').state,'attached');
  assert.match(miniCart(preview(s)),/×2 Evergreen/);
+ const beforeEdit=copy(s);
+ input('edit:0');input('choose:Trio');
+ assert.match(popup(),/#2 Lagoon villa no longer has ×2 Evergreen loyalty/);
+ assert.doesNotMatch(popup(),/31,000 pts|Show math/);
+ input('close');assert.deepEqual(s,beforeEdit);
  input('edit:0');input('choose:Trio');input('add');
+ assert.deepEqual({...s,cart:beforeEdit.cart},beforeEdit);
  assert.deepEqual(s.cart.map(l=>l.id),[4,5]);
  assert.equal(merchantStatus(preview(s),'Evergreen').line,-1);
  input('edit:0');input('choose:Signature');input('add');
@@ -126,6 +140,40 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.points,total);assert.equal(s.log.filter(r=>r.card).length,2);
  assert(popup().includes(pts(total)));
  assert.match(ledger(),/class="steps"/);
+ // Remove occurrences, not products. Replaying changes reservations only.
+ const planned=(id,card='Trio',v=false)=>({id,card,v});
+ const unchanged=()=>JSON.stringify({...s,cart:[]});
+ s=newRun('ROAM',['Trio','Crown','Signature']);s.credits=30000;s.voucher=1;
+ s.exclusive.Trio.cat=2;s.cal[0].cat=2;
+ findDeal(s,4).stock=3;findDeal(s,5).price=3100;
+ s.cart=[planned(4,'Trio',true),planned(4),planned(0,'Signature'),planned(5,'Crown')];
+ const original=copy(s),baseline=unchanged();
+ input('cart');
+ for(const bad of ['','-1','1.2','4','NaN','0:1'])input('remove:'+bad);
+ assert.deepEqual(s,original);
+ input('edit:0');input('choose:Signature');
+ assert.match(popup(),/#2 Alpine cabin now claims Trio weekly offer/);
+ input('close');assert.deepEqual(s,original);
+ input('edit:0');input('choose:Trio');assert.doesNotMatch(popup(),/Changes to your sequence/);
+ input('voucher');input('voucher');input('add');assert(s.cart[0].v);
+ input('edit:1');input('choose:Trio');assert.doesNotMatch(popup(),/Apply 1.5× voucher/);
+ input('voucher');input('add');assert(!s.cart[1].v);
+ assert(preview(s).next.u.crown);
+ input('remove:2');assert(!preview(s).next.u.crown);
+ assert.deepEqual(s.cart.map(l=>l.id),[4,4,5]);
+ assert.equal(preview(s).next.voucher,0);
+ const coverage=rows=>rows[0].details.find(([k])=>k.startsWith('Hotels week'))[0];
+ const first=coverage(preview(s).rows);
+ input('remove:0');assert.equal(preview(s).next.voucher,1);
+ assert.equal(coverage(preview(s).rows),first);
+ assert.equal(offerPosition(preview(s).rows,'Trio'),0);
+ assert.equal(s.cart[0].v,false);assert.equal(unchanged(),baseline);
+ input('remove:1');input('remove:0');input('remove:0');
+ assert.match(popup(),/Cart is empty/);assert.equal(unchanged(),baseline);
+ s.loyal.Evergreen={count:2,spent:false};s.cart=[planned(4),planned(5)];
+ input('remove:0');assert.equal(loyaltyUse(preview(s).rows,'Evergreen'),0);
+ assert.equal(s.loyal.Evergreen.spent,false);
+ s.phase='upgrade';input('remove:0');assert.equal(s.cart.length,1);
  // A payment preview is derived from actual scorer labels, even at partial caps.
  const effects=(card,trip,setup)=>{
   s=newRun('ROAM',[card],trip);
