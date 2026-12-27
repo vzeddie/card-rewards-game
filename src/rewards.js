@@ -116,46 +116,76 @@ function dealModal(id,i=-1,again=false){
  }
  const can=d.price<=available.credits,c=queued.card;
  const after=copy(prior);
- if(!can)after.credits+=d.price;
- const r=c?transact(after,queued):null;
- const picker='<div class="choose-label">'+(c?'Pay with':'Tap a card to see its reward')+'</div><div class="tenders">'+state.wallet.map(name=>
+ const r=c&&can?transact(after,queued):null;
+ const picker='<div class="choose-label">'+(c?'Pay with':'Choose a card to see its effects')+'</div><div class="tenders">'+state.wallet.map(name=>
   btn('choose:'+name,chipcard(name)+cardName(name)+(offerMatches(prior,d,name)?offerSeal(name,'Offer'):'')+(name===c?ic('check'):i>=0&&state.cart[i].card===name?small('Current'):''),
    'tender '+(name===c?'selected':''),false,'Pay with '+name)).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+' rules & offers')+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
- let clue='';
- if(c==='Trio'&&!prior.u.diverse){
-  const count=Object.keys(after.u.marks).length;
-  clue=after.u.diverse?'This purchase earns the monthly Trio bonus.':
-   'Trio · '+count+' / 3 categories this month. '+(prior.u.marks[d.cat]?cats[d.cat]+' already counts. ':'')+
-   (3-count===1?'One more category':'Two more categories')+' to earn 6,000 bonus points.';
- }
- if(c==='Signature'&&partner(d.shop)&&!prior.u.partner&&after.u.partner)clue=loyalty(prior,d.shop).count+1<merchants[d.shop].goal?'Signature adds a free stamp to your first eligible partner purchase this week.':'Only one stamp fits. The extra Signature stamp won’t carry over.';
- if(c==='Trio'&&prior.u.diverse)clue='Your Trio bonus is already used for this month.';
- if(c==='Crown'&&!prior.u.crown&&!after.u.crown)clue=prior.u.used.length<2?'Pay at least 500 cr each with two different cards first. '+prior.u.used.length+' of 2 ready.':'Spend at least 3,000 cr on Crown to trigger ×1.5.';
- if(c&&prior.trip==='tour'&&prior.u.last&&!qualifiesTour(prior,c,d.cat))clue+=(clue?' ':'')+'For the tour bonus, change both card and category from '+prior.u.last.card+' on '+cats[prior.u.last.cat]+'.';
- if(c&&r.note&&!merchants[r.shop].spend&&!r.stamps.spent)clue='<div class="stampstat">'+merchantSign(d.shop)+stampTrack(after,d.shop)+'</div>'+clue;
- const simple=inGuide&&prior.week===1;
- let outcome=r&&r.note?rewardNote(r,true):'';
- if(simple){clue='';outcome=''}
- if(c==='Signature'&&d.shop==='Evergreen'&&r.stamps.extra&&loyalty(prior,d.shop).count===0){
-  clue='<div class="stampstat">'+merchantSign(d.shop)+stampTrack(after,d.shop)+'</div>';
-  outcome='Book with Signature to fill both stamps. Your next Evergreen stay earns double points with any card.';
- }
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-available.credits)+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
-  (r?'<div class="ticket quote col" role="status">'+(r.details.length===1?
-    row('<b>'+rewardLabel(r,...r.details[0])+'</b>',ptChip(pts(r.pts))):
-    breakdown(r,false)+row('<b>Total reward</b>',ptChip(pts(r.pts)),'ticketfoot'))+
-   (clue?'<div class="quoteclue">'+clue+'</div>':'')+(outcome?small(outcome):'')+'</div>'+rules:''),
+  (r?effectPreview(r,prior,after)+rules:''),
   btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',i<0?'Add to cart':'Update cart','yellow big',!can||!r),again);
  if(again){
   panel.querySelector(queued.card?'.tender.selected':'[data-do="voucher"]')?.focus({preventScroll:true});
-  const quote=panel.querySelector('.quote');
+  const quote=panel.querySelector('.effects');
   if(quote){
    const overlap=quote.getBoundingClientRect().bottom-panel.querySelector('.dfoot').getBoundingClientRect().top;
    const room=panel.querySelector('.tenders').getBoundingClientRect().top-panel.querySelector('.dhead').getBoundingClientRect().bottom;
    if(overlap>0)panel.scrollTop+=Math.max(0,Math.min(room-7,overlap+8));
   }
  }
+}
+// Translate scorer terms only. Numeric contributions belong exclusively to receipts.
+function effectTerms(r){
+ const terms=[];
+ for(const [key,value] of r.details){
+  const base=key.match(/ · ([\d.]+)× on ([\d,]+)$/);
+  if(base){
+   const split=r.details[1]?.[0].startsWith('Remaining credits');
+   terms.push(base[1]+' PT/CR'+(split?' on '+base[2]+' CR · 2 PT/CR on the rest':''));
+  }else if(typeof value==='string'){
+   terms.push(value+' '+(key.includes(' loyalty')?merchName(r.shop)+' loyalty'+(key.includes('Companion')?' + Companion':''):key));
+  }else if(key.includes('exclusive'))terms.push(offerSeal(r.card,'Weekly offer'));
+  else if(key.includes('three categories'))terms.push('Trio bonus unlocked');
+  else if(key.startsWith('Resort week'))terms.push('Resort guest bonus');
+  else if(key.includes('week ·'))terms.push(key.replace(' on ',' PT/CR on ')+' CR');
+  else if(key.endsWith('/cr'))terms.push(key.replace(' mod ·',' boost ·').replace('/cr',' PT/CR'));
+ }
+ return terms;
+}
+function tokens(terms){
+ return '<div class="cart-clues">'+terms.map(t=>'<span class="'+(t.startsWith('×')?'factor':'')+'">'+t+'</span>').join('')+'</div>';
+}
+function progressClues(r,prior,after){
+ const c=r.card,a=prior.u,b=after.u,cat=merchants[r.shop].cat,notes=[];
+ const used=(label,posted)=>notes.push(label+(posted?' already used':' reserved earlier in cart'));
+ const settled=inGuide?practiceModel(guide).s:s;
+ if(prior.exclusive[c].cat===cat&&a.offers.includes(c))used('Weekly offer',settled.u.offers.includes(c));
+ if(c==='Trio'){
+  const count=u=>Object.keys(u.marks).length;
+  if(a.diverse)used('Trio bonus',settled.u.diverse);
+  else notes.push('Trio · '+count(a)+'/3 → '+count(b)+'/3 categories'+(a.marks[cat]?' · already counted':''));
+ }
+ if(c==='Seasonal')notes.push(cardProgress(c,after)+' after this purchase'+(cat!==prior.cal[prior.week-1].cat?' · outside featured category':''));
+ if(c==='Summit'&&!b.summit)notes.push('Big buy needs 2,500 CR');
+ if(has(prior,'Crown')&&!b.crown&&(c==='Crown'||b.used.length!==a.used.length))
+  notes.push('Crown · '+Math.min(2,b.used.length)+'/2 setup cards after this purchase. '+(b.used.length>=2?'Next Crown purchase of 3,000 CR or more qualifies.':'Use two different cards for at least 500 CR each.'));
+ for(const [card,key,label] of [['Summit','summit','Big buy'],['Crown','crown','Crown sequence'],['Companion','companion','Companion ×2.5']]){
+  if(c===card&&a[key])used(label,settled.u[key]);
+ }
+ if(c==='Signature'&&partner(r.shop)&&a.partner&&!r.stamps.spent)used('Extra stamp',settled.u.partner);
+ if(prior.trip==='tour'&&a.last&&!qualifiesTour(prior,c,cat))notes.push('World tour needs a different card and category from '+a.last.card+' on '+cats[a.last.cat]+'.');
+ return notes;
+}
+function effectPreview(r,prior,after){
+ const simple=inGuide&&prior.week===1;
+ const notes=simple?[]:progressClues(r,prior,after);
+ if(!simple&&!r.stamps.spent){
+  const a=merchants[r.shop],delta=r.stamps.count-loyalty(prior,r.shop).count;
+  notes.unshift(punches(r.shop,r.stamps.count)+' '+(a.spend?money(r.stamps.count)+' / '+merchantGoal(r.shop):'+'+delta+' stamp'+(delta===1?'':'s'))+
+   (r.stamps.extra?(delta===2?' · Signature extra':' · extra stamp used, only one fits'):'')+
+   (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×2':''));
+ }
+ return '<div class="ticket effects col" role="status"><b>On this purchase</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
 }

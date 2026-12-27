@@ -10,10 +10,10 @@ const document={getElementById:id=>elements[id],addEventListener(){},createTreeW
 const window={location:{reload(){}},scrollTo(){},addEventListener(){}};
 const context=vm.createContext({localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
 new vm.Script(code).runInContext(context);
-const samples=vm.runInContext(`(()=>{
+const samples=vm.runInContext(String.raw`(()=>{
  const popup=()=>panel.innerHTML;
  const noChoice=()=>{
-  assert.doesNotMatch(popup(),/ticket quote|tender selected/);
+  assert.doesNotMatch(popup(),/ticket effects|ticket quote|tender selected/);
   assert.match(popup(),/data-do="add" disabled/);
  };
  assert.equal(new Set(names.map(color)).size,10);
@@ -46,10 +46,10 @@ const samples=vm.runInContext(`(()=>{
  input('card:Signature');assert(popup().includes(cardTerms('Signature')));
  for(const label of ['Orchard','Evergreen','0 / 3 stamps','0 / 2 stamps'])assert(popup().includes(label));
  input('learn:deal:0');noChoice();
- input('choose:Signature');assert.equal(popup().match(/8,000 pts/g).length,1);
+ input('choose:Signature');assert.match(popup(),/4 PT\/CR/);assert.doesNotMatch(popup(),/8,000 pts/);
  input('learn:restart:2');input('learn:deal:3');noChoice();
- input('choose:Trio');assert.match(popup(),/6,000 pts/);
- input('choose:Signature');assert.match(popup(),/4,000 pts/);assert.doesNotMatch(popup(),/6,000 pts/);
+ input('choose:Trio');assert.match(popup(),/3 PT\/CR/);assert.match(popup(),/0\/3 → 1\/3/);
+ input('choose:Signature');assert.match(popup(),/2 PT\/CR/);assert.doesNotMatch(popup(),/4,000 pts|6,000 pts/);
  input('add');input('learn:review');input('learn:edit:0');noChoice();
  input('choose:Trio');input('add');assert.equal(guide.cart[0].card,'Trio');
  input('learn:restart:3');
@@ -58,8 +58,8 @@ const samples=vm.runInContext(`(()=>{
  assert.doesNotMatch(app.innerHTML,/Swap stays|from reordering|more than the reverse|learn:swap/);
  const receipt=practiceModel(guide).cart;
  assert.equal(receipt.total,28000);
- assert.match(app.innerHTML,/28,000 pts/);assert.match(app.innerHTML,/24,000 pts/);
- assert.match(app.innerHTML,/Cart so far/);
+ assert.doesNotMatch(app.innerHTML,/28,000 pts|24,000 pts|Cart so far|Show math|56,500 pts/);
+ assert.match(app.innerHTML,/Unlocks ×2 for #2/);assert.match(app.innerHTML,/Set up by #1/);
  assert.doesNotMatch(app.innerHTML,/grip|Drag |reorder|Swap |Move to|learn:remove:/);
  assert.equal((app.innerHTML.match(/Undo last item/g)||[]).length,1);
  input('learn:remove:0');assert.equal(guide.cart.length,2);
@@ -77,11 +77,11 @@ const samples=vm.runInContext(`(()=>{
  assert.equal(checkoutSteps(receipt.rows[1]).at(-1).factor,2);
  input('learn:pay');assert.equal(guide.stage,'receipt');
  assert.equal(practiceModel(guide).balance.points,56500);
- assert.match(app.innerHTML,/28,000 pts/);
+ assert.match(app.innerHTML,/28,000 pts/);assert.match(app.innerHTML,/24,000 pts/);assert.match(app.innerHTML,/4,000 pts/);
  input('learn:restart:4');
  input('learn:deal:3');input('choose:Trio');input('add');
  assert.doesNotMatch(app.innerHTML,/12,000|short|Pay for this cart/);
- input('learn:review');assert.match(app.innerHTML,/12,000 pts/);
+ input('learn:review');assert.doesNotMatch(app.innerHTML,/12,000 pts/);assert.equal(practiceModel(guide).cart.total,12000);
  input('learn:exit');
  s=newRun('ROAM');render();
  assert(!panel.open);assert.match(app.innerHTML,/weekly offer on/);
@@ -105,7 +105,9 @@ const samples=vm.runInContext(`(()=>{
  input('offers');assert.match(popup(),/My card offers/);input('close');
  input('edit:0');noChoice();input('cart');
  assert.doesNotMatch(popup(),/Reordered|from reordering/);
- assert.match(popup(),/Cart so far/);
+ for(const html of [popup(),app.innerHTML,showWallet(),miniCart(preview(s)),calendar()]){
+  assert.doesNotMatch(html,/31,000 pts|Cart so far|Show math|Cart reward|Trip balance after payment/);
+ }
  assert.doesNotMatch(popup(),/grip|Drag |positionPicker|remove:|reorder/);
  assert.equal((popup().match(/Undo last item/g)||[]).length,1);
  input('remove:0');assert.deepEqual(s.cart.map(l=>l.id),[4,5]);
@@ -113,16 +115,40 @@ const samples=vm.runInContext(`(()=>{
  assert.equal(merchantStatus(preview(s),'Evergreen').state,'ready');
  input('item:5');input('choose:Signature');input('add');input('cart');
  assert.equal(merchantStatus(preview(s),'Evergreen').state,'attached');
- assert.match(miniCart(preview(s)),/31,000 pts/);
+ assert.match(miniCart(preview(s)),/×2 Evergreen/);
  input('edit:0');input('choose:Trio');input('add');
  assert.deepEqual(s.cart.map(l=>l.id),[4,5]);
  assert.equal(merchantStatus(preview(s),'Evergreen').line,-1);
  input('edit:0');input('choose:Signature');input('add');
  const total=preview(s).total;
- assert(popup().includes(pts(total)));
+ assert(!popup().includes(pts(total)));
  assert.equal(total,31000);input('pay');input('pay');
  assert.equal(s.points,total);assert.equal(s.log.filter(r=>r.card).length,2);
  assert(popup().includes(pts(total)));
+ assert.match(ledger(),/class="steps"/);
+ // A payment preview is derived from actual scorer labels, even at partial caps.
+ const effects=(card,trip,setup)=>{
+  s=newRun('ROAM',[card],trip);
+  const d=findDeal(s,5);
+  s.cal[0]={cat:d.cat,rate:3};s.exclusive[card].cat=d.cat;
+  s.voucher=1;s.credits=10000;
+  setup(d);
+  const after=copy(s),r=transact(after,{card,id:5,v:true});
+  const html=effectPreview(r,s,after);
+  assert(!html.includes(pts(r.pts)));
+  assert.match(html,/Weekly offer/);assert.match(html,/×1.5 Gold voucher/);
+  return html;
+ };
+ const split=effects('Seasonal','tour',()=>{
+  s.u.season=1400;s.u.cap=1200;s.rank.Solstice=1;s.bonus.Seasonal=2;
+  s.u.last={cat:0,card:'Trio'};
+ });
+ for(const part of ['5 PT/CR on 600 CR','2 PT/CR on the rest','Hotels week · +3 PT/CR on 800 CR','Solstice status · +1','Seasonal boost · +2','World tour · +2'])assert(split.includes(part),part);
+ assert.match(effects('Companion','resort',()=>{s.loyal.Evergreen={count:2,spent:false}}),/Resort guest bonus.*×2.5 Evergreen loyalty . Companion/);
+ assert.match(effects('Summit','cruise',d=>{d.price=4200}),/6 PT\/CR on 4,000 CR/);
+ assert.match(effects('Crown','cruise',()=>{s.u.used=['Trio','Reserve']}),/×1.5 Crown sequence/);
+ assert.match(effects('Trio','cruise',()=>{s.u.marks={0:true,1:true}}),/Trio bonus unlocked/);
+ assert.match(effects('Signature','cruise',()=>{}),/Signature extra/);
  input('passport');assert.match(popup(),/Resort week/);
  for(const route of routes){
   s=newRun('FINISH',undefined,route);
@@ -132,7 +158,7 @@ const samples=vm.runInContext(`(()=>{
   input('replay');assert.equal(s.trip,route);
  }
  // Replay the four-week cruise through the same actions used by the UI.
- // This locks in scoring and checks each displayed running total before pay.
+ // This locks in scoring and checks that totals stay hidden until Pay.
  s=newRun('916530');tab='shop';filter='All';render();
  const basket=(lines,total)=>{
   for(const [id,c,v] of lines){
@@ -146,10 +172,10 @@ const samples=vm.runInContext(`(()=>{
   let sum=0;
   for(const r of q.rows){
    sum+=r.pts;
-   assert(popup().includes('Cart so far <b>'+pts(sum)+'</b>'));
+   assert(!popup().includes('+'+pts(r.pts)));
   }
   assert.equal(sum,total);
-  assert(popup().includes(pts(s.points+sum)));
+  assert(!popup().includes(pts(s.points+sum)));assert.doesNotMatch(popup(),/Funded|class="steps"/);
   const old=s.points;
   input('pay');
   assert.equal(s.points,old+sum);

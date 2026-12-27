@@ -19,19 +19,19 @@ function checkpoints(m){
    ['.inspect-plastic','Can you spot a partner?','Signature earns 4 points per credit at stores with a heart and 2 elsewhere. Find the heart on one of the two 2,000 cr deals.']
   ];
   if(w===2)return duo?
-   [['[data-do="learn:deal:3"]','One purchase, one card','Try each card on the same meal. Only the card you choose earns points. Each new category counts toward Trio’s bonus.']]:
+   [['[data-do="learn:deal:3"]','One purchase, one card','Tap a card to see its effects on the meal. Each new category counts toward Trio’s bonus.']]:
    [['.purse','Stamps carry over','Tap Signature to see your Orchard stamps. A full row makes your next purchase there worth double, once this month.']];
   if(w===3)return [['#lesson-stamps','Collect two stamps','Fill both stamps to double your next Evergreen stay. The order you add items is the order you pay. Which stay would you add first?']];
-  return [['#lesson-promo','Your last shopping week','Every card earns 2 extra points per credit on dining. Which meals should get the first 2,000 cr of that bonus?']];
+  return [['#lesson-promo','Your last shopping week','Every card earns 2 extra points per credit on dining. Which meals get the first 2,000 cr of that bonus? Which one uses your stamps?']];
  }
  if(guide.stage==='cart'&&w===3&&s.cart.length>1)return [
-  ['.sortlist .running-score','Read your cart','The first number shows what this item earns. Cart so far adds it to the purchases above. Pay to move those points into your trip balance.']
+  [loyaltyUse(m.cart.rows,'Evergreen')>=0?'[data-pass=Evergreen]':'.sortlist .line-progress, .sortlist .orderline','Follow the stamps','Which purchase fills the stamps? Which purchase spends the reward? Look for a link between two stays.']
  ];
  if(guide.stage==='upgrade'&&w===1)return [
   ['[data-do="learn:buy:0"]','Pay with trip points','Trio costs 4,000 points from your island fund. Buy it to unlock a second card next week, or keep your points.']
  ];
  if(guide.stage==='upgrade'&&w===3&&duo)return [
-  ['[data-do="learn:buy:1"]','What does a boost buy?','Pay 3,000 points now to boost Trio. Next week, 1,000 cr on Trio earns 1,000 extra points. Spend 3,000 cr and you earn back the fee before multipliers.']
+  ['[data-do="learn:buy:1"]','What does a boost buy?','Pay 3,000 points now to boost Trio. Next week Trio adds 1 PT per CR before multipliers.']
  ];
  return [];
 }

@@ -51,11 +51,11 @@ function shopCoach(m){
  const tip=(title,text)=>coach(s.week,s.week===4?'Your turn':'Shop',title,text);
  if(s.week===1)return tip('Find a Signature partner',s.cart.length?
   'Add another deal or review your cart. Unspent credits carry over.':
-  'Compare the two 2,000 cr deals. Pick a deal, then tap Signature to check the points.');
- if(s.week===2)return duo?tip('Pick a card for each deal','Tap a card to see its reward. Try another card on the same deal before you choose.'):
+  'Look for the heart. Signature earns 4 PT per CR there and 2 elsewhere. Pay to reveal the points.');
+ if(s.week===2)return duo?tip('Pick a card for each deal','Check each card’s effects. A new category on Trio fills a mark. Merchant stamps carry over between weeks.'):
   tip('Track your stamps','Tap Signature to check your Orchard stamps. You can buy Trio after week 3.');
  if(s.week===3)return tip('Two stays, one stamp card', 'Your first stay can set up the second. Add the stays in the order you want to pay for them.');
- return tip('Make the most of dining week','Choose your last cart. Your dining offer works with any card.');
+ return tip('Make the most of dining week','Which meal gets the remaining promo? Watch your stamps as you fill the cart.');
 }
 function practiceWallet(m){
  const {s,cart}=m;
@@ -92,7 +92,7 @@ function cartCoach(m){
  const {s}=m;
  let note='Pay once each week in practice. Leftover credits carry over.';
  if(s.week===2)note=has(s,'Trio')?'Use Edit payment to change the card. Check how it affects the purchases below it.':'Stamps stay with the merchant between weeks.';
- if(s.week===3)note='Follow the stamps from one stay to the next. Tap Show math to see how a reward stacks.';
+ if(s.week===3)note='Follow the stamps from one stay to the next. Which stay fills the stamps? Which one spends the reward?';
  if(s.week===4)note='Last checkout. Finish with at least '+pts(weekendGoal)+' to book your island weekend.';
  return coach(s.week,'Checkout','Review your cart',note);
 }
@@ -119,7 +119,7 @@ function cartLesson(m){
 function receiptLesson(m){
  const {s,cart,balance}=m;
  const title=s.week===4?'Last checkout':'Week '+s.week+' paid';
- const message=['Tap any purchase to check its points. Next, decide whether to spend some on a second card.',
+ const message=['Tap a purchase to see how price and rate became points. Next, decide whether to spend some on a second card.',
  'Credits carry over, and your stamps stay with each merchant. A new set of deals arrives next week.',
  'Next week is dining week. You’ll get 2 extra points per credit on your first 2,000 cr of meals.',
  balance.points>=weekendGoal?'You’ve reached the booking price. Your weekend is ready!':'You finished '+pts(weekendGoal-balance.points)+' short. You can retry this week or look back at the month.'][s.week-1];
@@ -134,7 +134,7 @@ function offerLabel(o){return o.target?o.target+' boost':o.title}
 function offerEffect(o){
  if(o.t==='card')return cardTerms(o.c);
  if(o.t==='raise')return 'Get 1,500 more credits each payday for the last two weeks.';
- return 'Boost '+o.target+' for '+pts(o.fee)+'. Next week, every 1,000 cr on this card earns 1,000 extra points. Spend 3,000 cr on it to earn back the fee before multipliers.';
+ return 'Boost '+o.target+' for '+pts(o.fee)+'. Next week, add 1 PT per CR before multipliers.';
 }
 function upgradeLesson(m){
  const s=m.balance,offers=practiceOffers(s),w=s.week;

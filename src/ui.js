@@ -201,7 +201,7 @@ function side(x){
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','Choose upgrade','yellow big fit')+'</div></aside>';
  return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+btn('exchange','Exchange','link')+'</div>'+
  (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
- '<div class="gutter col divider">'+(n?row('Cart reward','+'+pts(x.total))+row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini()+'</aside>';
+ '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini()+'</aside>';
 }
 let layout=window.matchMedia?.('(max-width: 740px)').matches?'list':'grid';
 try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
@@ -385,7 +385,7 @@ function help(){
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the featured category qualify each week, across all cards.</p>'+
  '<p>A colored ticket names the card with an offer on that deal. A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
  '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Mirage counts spending instead. Fill a merchant’s target, then the <b>next</b> purchase there doubles its points, bonuses included. Check progress in Wallet.</p>'+
- '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Each row shows what it earns and the running total. Tap Show math to check a bonus. Edit a payment in place or undo the last item. Loyalty, Crown and gold vouchers multiply your points after bonuses.</p>'+
+ '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or undo the last item. Loyalty, Crown and gold vouchers multiply your points after bonuses.</p>'+
  '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. End the week for a paid upgrade or save. Stock expires each week. Calendar offers affect rewards, not which deals appear.</p></div>',btn('close','Got it','big yellow'))
 }
 function newDialog(reset=false){

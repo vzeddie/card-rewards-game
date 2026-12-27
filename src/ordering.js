@@ -4,49 +4,36 @@ function cartSequence(rows){
  let running=0;
  return rows.map(r=>{running+=r.pts;return {r,running}});
 }
-function cartClues(r,rows,i){
- const clues=[],why=[],name=merchName(r.shop),a=merchants[r.shop];
- const previous=rows.slice(0,i);
- const setup=previous.findLast(p=>p.shop===r.shop&&p.note.includes('next purchase'));
- const used=previous.find(p=>p.shop===r.shop&&p.note.includes('redeemed'));
- if(r.note.includes('next purchase')){
-  why.push('The next '+name+' purchase earns double points with any card.');
- }else if(r.stamps&&!r.stamps.spent){
-  why.push(stampRule(r.shop));
- }else if(used)why.push(used.kind+' uses this month’s '+name+' reward first.');
- if(r.stamps?.extra)why.push('This uses Signature’s extra stamp for the week.');
- for(const [k,n] of r.details){
-  if(typeof n==='string'){
-   const loyalty=k.includes(' loyalty');
-   if(!loyalty)clues.push(n+' '+(k.includes('Crown')?'Crown':'voucher'));
-   if(loyalty)why.push((setup?setup.kind+' filled your '+name+(a.spend?' spending goal.':' stamp card.'):'Your '+name+' reward was ready.')+' This purchase uses it.'+(k.includes('Companion')?' Companion raises the multiplier to ×2.5.':''));
-   else why.push(k.includes('Crown')?'You’ve already used two cards for at least 500 cr each this week.':'This uses one gold voucher.');
-  }else if(k.includes('three categories')){
-   clues.push('Trio bonus');why.push(cats[a.cat]+' completes your three Trio categories for the month.');
-  }else if(k.includes('week ·')){
-   clues.push(cats[a.cat]+' promo');why.push('The weekly offer covers '+k.split(' on ')[1]+' cr of this purchase.');
-  }else if(k.includes('exclusive')){clues.push(offerSeal(r.card,'Weekly offer'));why.push('Your first '+cats[a.cat].toLowerCase()+' purchase on '+r.card+' this week earns its card offer.')}
-  else if(k.startsWith('World tour')){clues.push('World tour');why.push('Both the card and category changed.')}
-  else if(k.startsWith('Resort week')){clues.push('Guest bonus');why.push('Resort week adds its bonus before loyalty multiplies the purchase.')}
-  else if(k.includes('mod ·'))clues.push('Card boost');
-  else if(k.includes('status ·'))clues.push('Family boost');
-  else if(k.includes('× on ')){
-   const rate=k.match(/([\d.]+)×/)[1];
-   if(rate!=='2')why.push(r.card+' earns '+rate+' points per credit on '+k.split(' on ')[1]+' cr.');
-  }
+function cartClues(r,rows,i,prior,after){
+ const terms=effectTerms(r).filter(t=>!t.includes(' loyalty'));
+ const notes=progressClues(r,prior,after);
+ const why=[rewardLabel(r,...r.details[0])];
+ if(!r.stamps.spent)why.push(stampRule(r.shop));
+ else if(loyaltyMultiplier(r))why.push('Uses this month’s '+merchName(r.shop)+' reward after additive bonuses.');
+ else{
+  const j=loyaltyUse(rows,r.shop);
+  why.push(j<0?'Loyalty already used this month.':'Purchase #'+(j+1)+' uses this merchant’s reward first.');
  }
- return '<details class="chain"><summary><span class="cart-clues">'+clues.map(t=>'<span class="'+(t.startsWith('×')?'factor':'')+'">'+t+'</span>').join('')+'</span> Show math</summary>'+
-  (inGuide&&!guide.past.length?'':why.map(t=>'<p>'+t+'</p>').join(''))+breakdown(r,false)+'</details>';
+ if(offerLine(r))why.push('First matching purchase on '+r.card+' this week.');
+ if(r.stamps.extra)why.push('This uses Signature’s extra stamp this week.');
+ if(r.details.some(([k])=>k==='Crown sequence'))why.push('Two cards already paid at least 500 CR each this week.');
+ if(r.details.some(([k])=>k.startsWith('World tour')))why.push('Both card and category changed.');
+ if(r.details.some(([k])=>k.startsWith('Resort week')))why.push('The guest bonus applies before loyalty.');
+ return tokens(terms)+notes.map(t=>small(t)).join('')+
+  '<details class="chain"><summary>Why these effects?</summary>'+why.map(t=>'<p>'+t+'</p>').join('')+'</details>';
 }
 function cartList(rows){
+ const state=inGuide?practiceModel(guide).s:s;
+ let prior=state;
  const prefix=inGuide?'learn:':'';
  return '<div class="sequence-help">Pay in the order you add items. You can undo the last item.</div>'+
- '<div class="sortlist">'+cartSequence(rows).map(({r,running},i)=>{
+ '<div class="sortlist">'+rows.map((r,i)=>{
+  const after=copy(prior);transact(after,state.cart[i]);
+  const clues=cartClues(r,rows,i,prior,after);prior=after;
   const last=i===rows.length-1;
   return '<div class="sortrow"><div class="grow col orderline">'+
    '<div class="row">'+thumb(r.id)+'<div class="grow">'+merchantSign(r.shop)+'<b class="line-name">'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+'</div></div>'+
-   row('<b>+'+pts(r.pts)+'</b>','Cart so far <b>'+pts(running)+'</b>','running-score')+
-   (inGuide&&!guide.past.length?'':stampOnLine(r,rows,i))+cartClues(r,rows,i)+
+   stampOnLine(r,rows,i)+clues+
    '<div class="row lineactions">'+
    (last?btn(prefix+'undo-last','Undo last item','link danger'):'')+
    (inGuide&&!guide.past.length?'':btn(prefix+'edit:'+i,'Edit payment','link',false,'Edit payment for '+r.kind))+
@@ -54,13 +41,14 @@ function cartList(rows){
  }).join('')+'</div>';
 }
 function cartTotals(cart){
- return '<div class="ticket col cart-totals">'+row('Spend',cr(cart.cost))+row('Credits left',cr(cart.next.credits))+
- row('<b>Cart reward</b>','<b>+'+pts(cart.total)+'</b>','ticketfoot')+
- row('Trip balance after payment',pts(cart.next.points))+'</div>';
+ return '<div class="ticket col cart-totals">'+row('Spend',cr(cart.cost))+row('Credits left',cr(cart.next.credits))+'</div>';
 }
 function miniCart(cart){
- return '<div class="gutter basketlist sortlist mini">'+cartSequence(cart.rows).map(({r,running},i)=>
-  '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
-   stampOnLine(r,cart.rows,i,true)+row('+'+pts(r.pts),'So far '+pts(running),'mini-earn')+'</div>','plain grow',false,'Edit payment for '+r.kind)+'</div>'
- ).join('')+'</div>';
+ return '<div class="gutter basketlist sortlist mini">'+cart.rows.map((r,i)=>{
+  const terms=effectTerms(r),setup=r.note.includes('next purchase');
+  const focus=terms.filter(t=>t.startsWith('×')||t.includes('offer')||t.includes('Trio bonus'));
+  if(setup)focus.unshift(merchName(r.shop)+' ready');
+  return '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
+   tokens((focus.length?focus:terms).slice(0,2))+'</div>','plain grow')+'</div>';
+ }).join('')+'</div>';
 }

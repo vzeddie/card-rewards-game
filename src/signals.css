@@ -210,3 +210,8 @@
 #chainRoll .power-token{background:#ffdb61;transform:rotate(-5deg)}
 .ribbon-stack:has(.paystrip:last-child:nth-child(2)){height:var(--strip)}
 .ribbon-stack:has(.paystrip:last-child:nth-child(2)):after{display:none}
+.effects{gap:6px;font-size:15px}
+.effects small{color:#51446b}
+.cart-clues{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.cart-clues>span{max-width:100%}
+.mini .cart-clues{font-size:12px}
