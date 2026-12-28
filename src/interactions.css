@@ -273,9 +273,7 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 }
 
 
-.offer-row{border-top:1px dashed #beb8d9;padding:10px 0 3px}
-.offer-row p{margin:5px 0;line-height:1.35}
-.legend .offer-link{font-size:14px;color:#382678;gap:5px;border:1.5px solid #6b57aa;background:white;border-radius:8px;min-height:34px;padding:4px 8px}
+.offer-link{font-size:14px;color:#382678;gap:5px;border:1.5px solid #6b57aa;background:white;border-radius:8px;min-height:34px;padding:4px 8px}
 .offer-link .ic{width:17px;height:17px}
 #target option{font-weight:700}
 
@@ -330,3 +328,56 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .upgrade-choice[aria-pressed="true"] .pick-mark{background:var(--mint)}
 .pick-mark .ic{width:16px;height:16px;stroke-width:3}
 .dfoot .upgrade-confirm{flex:2}
+
+/* Four shopping weeks on one bound calendar page. */
+.plan-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,34%);align-items:start;gap:22px;margin-top:20px}
+.planner{position:relative;isolation:isolate}
+.planner:before{content:"";position:absolute;inset:-11px 6% auto;height:22px;z-index:1;background:radial-gradient(ellipse 5px 11px at center,#eeeefa 43%,var(--ink) 49% 82%,transparent 90%) center/12.5% 100%}
+.planner-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--violet);color:white;border-radius:12px 12px 0 0;padding:21px 16px 12px;font-size:14px}
+.planner-head b{font-size:20px}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:13px;color:var(--muted);font-weight:700}
+.day-labels{background:var(--tint);padding-block:7px}
+.planner-week{position:relative;border-top:1px solid var(--line);padding:30px 9px 9px}
+.planner-week:last-child{border-radius:0 0 13px 13px}
+.planner-week .day-grid{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.planner-week .day-grid span{padding-top:6px}
+.day-grid span+span{border-left:1px solid var(--line)}
+.planner-band{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 12px;border-radius:8px;background:var(--wash);border-left:5px solid var(--strip)}
+.planner-band .grow{flex:1 0 175px}
+.tone-0{--wash:#d6f8e9;--strip:#138464}
+.tone-1{--wash:#fff1c6;--strip:#c77a08}
+.tone-2{--wash:#ede6ff;--strip:#7550d3}
+.tone-3{--wash:#dff0ff;--strip:#2d79b3}
+.tone-4{--wash:#ffe4ed;--strip:#bf386b}
+.tone-hidden{--wash:#efeff6;--strip:#817d93}
+.week-label{font-size:12px;text-transform:uppercase;font-weight:700;letter-spacing:.055em}
+.planner-week.closed{filter:grayscale(1);color:var(--muted)}
+.planner-week.current .planner-band{outline:2px solid var(--ink)}
+.planner-week.current .week-label{color:var(--green)}
+.plan-actions{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+.plan-actions button{font-size:13px;min-height:36px}
+.plan-actions .link{color:#463296}
+.plan-layout p{font-size:15px}
+.plan-layout .odds{display:flex;justify-content:space-between;font-size:14px}
+.tender-rate{font-size:12px;font-weight:700;color:#743e04;width:100%;text-align:left}
+.week-summary,.week-card{font-size:14px;border-radius:10px;padding:12px;line-height:1.4}
+.week-summary{background:var(--tint)}
+.week-summary p,.week-card p{font-size:14px;margin-top:6px}
+.week-card{border:1px solid var(--line);border-left:5px solid var(--accent)}
+.week-card .spread,.week-summary .spread,.week-loyal{flex-wrap:wrap;gap:4px 10px}
+.week-state,.week-loyal.ready{color:var(--green)}
+.week-state.spent,.week-loyal.spent{color:var(--muted)}
+.week-state.attached,.week-loyal.attached{color:var(--violet)}
+.week-offer{border-top:1px dashed var(--line);margin-top:8px;padding-top:6px;font-size:13px}
+.week-offer .link,.week-summary .link{min-height:30px}
+.week-loyal{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.week-summary meter,.week-card meter{display:block;width:100%;height:14px;accent-color:var(--green);margin:4px 0}
+@media(max-width:850px){
+ .plan-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .planner-head{font-size:13px;padding-inline:12px}
+ .planner-head b{font-size:17px}
+ .planner-band{font-size:15px;padding:8px}
+ .planner-week{padding:27px 6px 6px}
+ .day-grid{font-size:12px}
+ .plan-actions{gap:4px 9px}
+}

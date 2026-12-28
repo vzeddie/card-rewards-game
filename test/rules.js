@@ -35,7 +35,7 @@ check('Seasonal and two independent caps',()=>{
 });
 check('Navigator, visible and hidden calendar, price and locks',()=>{
  let s=fixture(['Navigator']);s.points=50000;eq(visible(s,2),true);eq(calendarFee(s,'roll'),2000);calendarBuy(s,'lock',1);
- let original=copy(s.cal);calendarBuy(s,'bias',1);eq(s.cal,original);eq(s.weights,[0,1,0,0,0]);assert.throws(()=>calendarBuy(s,'bias',4));
+ end(s);let original=copy(s.cal);calendarBuy(s,'bias',1);eq(s.cal,original);eq(s.weights,[0,1,0,0,0]);assert.throws(()=>calendarBuy(s,'bias',4));
  calendarBuy(s,'roll');calendarBuy(s,'roll');eq(s.cal[1],original[1]);eq(s.cal[0],original[0]);eq(s.points,50000-1000-1500-4000);assert.throws(()=>calendarBuy(s,'roll'));
  s=newRun('ROAM');eq(visible(s,2),false);assert.throws(()=>calendarBuy(s,'lock',2));assert.throws(()=>calendarBuy(s,'roll'));end(s);advance(s);eq(visible(s,2),true);
 });
@@ -78,10 +78,35 @@ check('skip saving and loss',()=>{
  let s=newRun('A');for(let w=1;w<=4;w++){end(s);if(w!==4)advance(s)}
  eq(s.credits,20000);eq(s.points,0);eq(s.phase,'done');assert.throws(()=>advance(s));assert.throws(()=>calendarBuy(s,'roll'));assert.throws(()=>end(s));
 });
+check('one reservation per month, changes only between weeks',()=>{
+ for(const free of [false,true]){
+  const s=newRun('CAL',['Navigator']);s.points=30000;
+  const reject=fn=>{const before=copy(s);assert.throws(fn);eq(s,before)};
+  const reserve=()=>navigatorChoose(s,3,(s.cal[3].cat+1)%5);
+  reject(()=>calendarBuy(s,'roll'));reject(()=>calendarBuy(s,'bias',0));
+  if(free)navigatorChoose(s,1,(s.cal[1].cat+1)%5);
+  else calendarBuy(s,'lock',1);
+  const protectedWeek=copy(s.cal[1]);
+  for(let i=1;i<=3;i++){
+   reject(reserve);reject(()=>calendarBuy(s,'lock',3));
+   reject(()=>calendarBuy(s,'roll'));reject(()=>calendarBuy(s,'bias',2));
+   end(s);
+   reject(()=>calendarBuy(s,'other',2));reject(()=>calendarBuy(s,'bias',1.5));
+   reject(reserve);reject(()=>calendarBuy(s,'lock',3));
+   calendarBuy(s,'bias',0);calendarBuy(s,'roll');
+   eq(s.cal[1],protectedWeek);advance(s);
+  }
+ }
+ const last=newRun('ONLY');last.points=20000;
+ for(let i=1;i<3;i++){end(last);advance(last)}
+ end(last);calendarBuy(last,'lock',3);
+ assert.throws(()=>calendarBuy(last,'roll'));assert.throws(()=>calendarBuy(last,'bias',1));
+ eq(last.points,19000);
+});
 check('calendar ledger records ordinary fees without changing credits',()=>{
  for(const own of [true,false]){
   let s=newRun('ROAM',own?['Navigator','Signature','Trio']:['Exchange','Signature','Trio']);
-  s.points=5000;
+  s.points=5000;end(s);
   for(const [kind,index,regular] of [['roll',0,2000],['lock',1,1000],['bias',0,1500]]){
    const before=s.points;
    calendarBuy(s,kind,index);
@@ -307,7 +332,7 @@ check('Navigator changes only one future category, reservation and usage',()=>{
   fromCat:old.cal[2].cat,toCat:cat,rate:old.cal[2].rate,cr:0,pts:0});
  expected.log.push(entry);eq(s,expected);
  eq(preview(s).rows,preview(old).rows);
- calendarBuy(s,'bias',2);calendarBuy(s,'roll');
+ s.cart=[];end(s);calendarBuy(s,'bias',2);calendarBuy(s,'roll');
  eq(s.cal[2],expected.cal[2]);eq(s.cal[1],forecast(s,1));
  eq(s.u.rerolls,1);eq(s.u.influenced,true);
 });

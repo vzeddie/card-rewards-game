@@ -24,6 +24,12 @@ const samples=vm.runInContext(String.raw`(()=>{
  // Check that the same rate and individual effect rows appear at each decision.
  for(const c of names){
   const html=cardTerms(c);
+  if(c==='Seasonal'){
+   assert(html.includes('5 PT per CR on '+cats[s.cal[0].cat]));
+   assert(html.includes('+'+s.cal[0].rate+' PT/CR'));
+   assert(cardSheet(c).includes(html));
+   continue;
+  }
   assert(html.startsWith('<span class="card-terms"><span class="card-rate">'+cards[c].rate+'</span>'));
   assert.match(cards[c].rate,/^[2-6] PT per CR/);
   assert(cards[c].effects.length>0);
@@ -80,6 +86,10 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:150000}},false).crossing,1);
  assert.match(app.innerHTML,/×2 Evergreen/);assert.match(app.innerHTML,/paid-card/);
  const fill=paymentBeats(receipt.rows[0],2);
+ for(const row of receipt.rows)for(const size of [1,10]){
+  const beats=paymentBeats(row,size),last=beats.steps.at(-1);
+  assert((beats.progress?.at??beats.bankAt)>=last.at+last.ms+1200);
+ }
  assert(fill.progress.filled&&fill.bankAt>fill.progress.at);
  assert.equal(paymentBeats(receipt.rows[1],2).progress,null);
  assert.equal(checkoutSteps(receipt.rows[1]).at(-1).factor,2);
@@ -104,7 +114,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('route:tour');
  input('select:Reserve');$('seed').value='new-seed';refreshDraft();
  assert.deepEqual(draft.cards,[]);assert.equal(draft.seed,'NEW-SEED');
- for(const c of starterOffers('NEW-SEED'))assert($('starter-options').innerHTML.includes(cardTerms(c)));
+ for(const c of starterOffers('NEW-SEED'))assert($('starter-options').innerHTML.includes(cardTerms(c,undefined,newRun('NEW-SEED'))));
  $('seed').value='DRAFT8';refreshDraft();
  const picks=starterOffers('DRAFT8');
  assert.equal(popup().match(/data-do="select:/g).length,3);
@@ -151,7 +161,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  }
  assert.match(feeReminder(preview(s)),/600 cr/);
  input('catalog');for(const c of names)assert(popup().includes(cardTerms(c)));input('close');
- input('new');input('mode:custom');for(const c of names)assert(popup().includes(cardTerms(c)));input('close');
+ input('new');input('mode:custom');for(const c of names)assert(popup().includes(cardTerms(c,undefined,newRun(draft.seed))));input('close');
  for(const c of s.wallet)assert(showWallet().includes(cardSheet(c,s)));
  for(const offer of upgrades(s).filter(o=>o.c))assert(upgradeView().includes(cardSheet(offer.c,s)));
  input('item:4');noChoice();input('choose:Signature');input('add');
@@ -261,6 +271,35 @@ const samples=vm.runInContext(String.raw`(()=>{
   input('replay');assert.equal(s.trip,route);
  }
  // Read an old v1 cart and preserve both generations of discounted ledger entries.
+ // Weekly promotion and Seasonal track separate allowances in the same unpaid cart.
+ s=newRun('PLANNER',['Seasonal','Signature','Crown'],'tour');s.points=15000;
+ s.cal[0]={cat:2,rate:3,locked:false};s.cal[1]={cat:3,rate:2,locked:false};
+ s.exclusive.Signature.cat=2;s.cart=[planned(4,'Signature')];
+ const unspent=cr(PROMO_CAP-findDeal(s,4).price);
+ input('tab:shop');assert.match(app.innerHTML,/Week guide/);
+ assert.doesNotMatch(app.innerHTML,/pin:|filter:Saved|Bookmark/);
+ input('offers');
+ for(const part of ['Week 1 guide',unspent+' of 2,000 cr left','5 PT/CR on Hotels','On #1 in cart','Double points ready','Switch from Signature AND Hotels','2,000 cr left at 5 PT/CR','1 / 2 setup cards'])assert(popup().includes(part),part);
+ assert.doesNotMatch(popup(),/undefined|NaN/);
+ input('close');input('cart');input('offers:cart');assert.match(popup(),/Back to cart/);
+ input('cart');assert.match(popup(),/Your cart/);
+ input('close');input('item:0');assert.match(popup(),/Hotels · 5 PT\/CR/);input('close');
+ input('tab:cal');
+ assert.equal((calendar().match(/class="planner-week/g)||[]).length,4);
+ assert.match(calendar(),/Mon.*Sun/);assert.match(calendar(),/Reveals in week 2/);
+ assert.doesNotMatch(calendar(),/buycal:roll|buycal:bias|buycal:lock:2/);
+ const hidden=calendar();s.cal[2].cat=(s.cal[2].cat+1)%5;s.cal[2].rate=4;
+ assert.equal(calendar(),hidden);
+ const frozen=copy(s);input('commitcal:roll:0');input('commitcal:bias:1');assert.deepEqual(s,frozen);
+ s.cart=[];input('finish');input('tab:cal');
+ assert.match(calendar(),/buycal:roll/);assert.match(calendar(),/buycal:bias:1/);
+ assert.match(cardSheet('Seasonal',s),/Week 2 · 5 PT per CR on Airfare/);
+ input('buycal:lock:1');input('commitcal:lock:1');assert.doesNotMatch(calendar(),/buycal:lock/);
+ input('buycal:bias:1');input('commitcal:bias:1');input('buycal:roll:0');input('commitcal:roll:0');
+ assert.equal(s.points,10500);assert.equal(s.weights[1],1);
+ input('tab:gift');input('next');assert.match(cardTag('Seasonal'),/Airfare/);
+ assert.doesNotMatch(calendar(),/buycal:lock|buycal:bias|buycal:roll/);
+ s.pins=[1,4];save();s=loadSave();assert(!('pins' in s));
  s=newRun('PLAN',['Navigator','Signature','Trio']);
  delete s.navigatorUsed;s.points=20000;s.cart=[planned(4,'Signature')];
  s.log.push({kind:'Reserved week 2',week:1,pts:-750,cr:0,fullFee:1000,saved:250,calendar:'lock'},
@@ -386,6 +425,8 @@ const samples=vm.runInContext(String.raw`(()=>{
      assert(hit.shake>combo[i-1].shake);
     }
    });
+   const last=beats.steps.at(-1);
+   assert(beats.bankAt>=last.at+last.ms+1200);
    assert(beats.end>beats.bankAt);
    assert(beats.steps.every((step,i)=>i===0||step.at>beats.steps[i-1].at));
    assert.equal(beats.steps.at(-1).total,r.pts);

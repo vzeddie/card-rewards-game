@@ -92,3 +92,53 @@ function stampOnLine(r,rows,i,compact=false){
  return '<div class="line-progress">'+punches(m,count)+'<span>'+(filled?(a.spend?'Spend goal met':'Stamp card filled')+' · ':'')+label+'</span>'+
   (extra?'<span>'+(count-previous>1?'Signature adds 1 stamp':'Signature extra used · only one fits')+'</span>':'')+'</div>';
 }
+
+// Project the unpaid cart in its checkout order without revealing its payout.
+function weeklyOffers(fromCart=false){
+ const cart=preview(s),x=cart.next,u=x.u,promo=x.cal[x.week-1];
+ const left=PROMO_CAP-u.cap;
+ const meter=(value,max)=>'<meter min="0" max="'+max+'" value="'+value+'" aria-label="Bonus credits remaining"></meter>';
+ const last=u.last;
+ const trip=x.trip==='tour'&&last?'Switch from '+last.card+' AND '+cats[last.cat]+' on your next purchase for +2 PT/CR.':x.trip==='cruise'?'Reach '+pts(tripOf(x).goal)+' by the end of week 4.':tripOf(x).rule;
+ const summary='<div class="week-summary">'+
+  row('<b>'+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
+  meter(left,PROMO_CAP)+small(cr(left)+' of '+cr(PROMO_CAP)+' left across all cards')+
+  '<p><b>'+tripOf(x).name+'</b> · '+trip+'</p>'+
+  (x.voucher?small('Gold voucher ×1.5 · '+x.voucher+' available'):'')+'</div>';
+ const held=x.wallet.map(c=>{
+  const {cat,pts:amount}=x.exclusive[c],available=x.deals.some(d=>d.cat===cat&&d.stock);
+  const taken=u.offers.includes(c);
+  const status=s.u.offers.includes(c)?'Earned':taken?'On #'+(offerPosition(cart.rows,c)+1)+' in cart':available?'':'Sold out';
+  const rule={
+   Reserve:'+1,000 CR every payday',
+   Trio:'3 PT/CR on groceries & dining · 6,000 PT for 3 categories',
+   Signature:'4 PT/CR at Evergreen & Orchard · +1 stamp on the first eligible visit',
+   Companion:'First loyalty reward on this card pays ×2.5',
+   Seasonal:'5 PT/CR on '+cats[promo.cat]+' · Separate from the weekly bonus',
+   Navigator:'See all promotions and change one with your reservation',
+   Summit:'6 PT/CR on the first 2,500+ CR purchase, up to 4,000 CR',
+   Crown:'Spend 500+ CR on two cards, then 3,000+ CR on Crown for ×1.5',
+   Exchange:'Trade 10,000 PT once a week',
+   Dividend:'+40% CR on a points exchange'
+  }[c];
+  const progress=c==='Crown'&&!u.crown&&u.used.length>=2?'×1.5 ready':cardProgress(c,x);
+  const setup=c==='Trio'&&!u.diverse?Object.keys(u.marks).map(i=>cats[i]):c==='Crown'&&!u.crown?u.used:[];
+  const key={Trio:'diverse',Signature:'partner',Companion:'companion',Summit:'summit',Crown:'crown'}[c];
+  const state=key&&u[key]?(s.u[key]?'spent':'attached'):'';
+  return '<div class="week-card" style="--accent:'+color(c)+'">'+
+   row(paidCard(c),'<b class="week-state '+state+'">'+(state==='attached'?'In cart':progress)+'</b>')+
+   (c==='Seasonal'?meter(SEASON_CAP-u.season,SEASON_CAP):'')+
+   '<p>'+rule+'</p>'+(setup.length?small('Counted · '+setup.join(', ')):'')+
+   boostLines(c,x).map(t=>small(t)).join('')+
+   '<div class="week-offer">'+row('First '+cats[cat]+' purchase · <b>+'+pts(amount)+'</b>',status?'<b>'+status+'</b>':btn('offer:'+cat,'Show deals','link'))+'</div></div>';
+ }).join('');
+ const shops=Object.keys(merchants).map(m=>{
+  const {caption,state,count,spent}=merchantStatus(cart,m);
+  return row('<span class="row">'+merchantSign(m)+(spent?'':punches(m,count))+'</span>',caption,'week-loyal '+state);
+ }).join('');
+ dialog('Week '+x.week+' guide',
+  (s.cart.length?'<b>Includes '+s.cart.length+' unpaid item'+(s.cart.length===1?'':'s')+' in checkout order.</b>':'')+
+  summary+'<h3>My card offers & effects</h3>'+small('Each first-purchase offer requires its own card. Base rate is 2 PT/CR unless shown.')+
+  held+'<h3>Merchant loyalty</h3>'+small('Fill the target to double your next purchase. Once per merchant each month.')+
+  '<div>'+shops+'</div>',fromCart?btn('cart','Back to cart','big yellow fit'):btn('close','Back to market','big yellow fit'));
+}

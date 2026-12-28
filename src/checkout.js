@@ -41,6 +41,8 @@ function paymentBeats(r,length){
  }
  // Let the final amount settle after a rapid chain.
  if(combo>1)duration+=235;
+ // Keep the completed score readable even when long carts speed up.
+ duration+=1200;
  // A fill gets its own short pause. Ordinary progress shares the deposit.
  const progress=r.stamps&&!r.stamps.spent&&r.note?
   {at:duration,filled:r.note.includes('next purchase')}:null;

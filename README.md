@@ -12,6 +12,16 @@ Card boost adds 1 PT per CR once per card per run. A replaced card keeps its boo
 
 Once per month, Reveal card shows one extra card for the current shop. It costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Start the next week explicitly when finished.
 
+### Weekly planning
+
+Open **Week guide** in the market or cart to check the shared weekly promotion, each card’s conditions and first-purchase offer, and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion between weeks, and tracks its own 2,000 CR separately from the shared limit.
+
+The promotion calendar covers four seven-day weeks. Reserve one visible future week per month, either for 1,000 PT or with Navigator’s free category change. The reservation holds its rate and category, even through a reroll. A closed reservation still counts. Existing saves keep any previously reserved weeks.
+
+After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and increases the selected category’s odds for future draws. Hidden weeks redraw immediately. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
+
+Checkout holds each purchase’s final score for an extra 1.2 seconds, even for long carts. Skip and reduced motion still take you straight to the receipt. The shop no longer tracks bookmarks.
+
 ### Comparing strategies
 
 Run `node test/strategy.cjs tour solo 900000 200 16` for one line of JSON per run. The arguments are trip, policy, first seed, count, beam width and optional seed prefix. Use `cruise`, `resort` or `tour`. Use `0 200 16 DEPTH` for the old diagnostic seeds.
@@ -58,7 +68,7 @@ To inspect a local revision, copy `dist/index.html` to a separate file and run `
 - Navigator reveals the calendar and lets its holder change one future unreserved category per month. Confirming reserves the week for free and keeps the rate. Stock remains a surprise. Paid reservations, influence and rerolls cost 1,000, 1,500 and 2,000 PT respectively for every wallet.
 - Checkout shows stamp progress and pauses briefly when a reward becomes ready. Trio completion gets a dedicated marker. Skip, Escape or reduced motion lead to the scored receipt. The upgrade reminder lists optional credit costs. The selection appears when the week ends.
 
-The purchase scorer, rates, goals, fixed practice inventory and safety thresholds are unchanged. Existing v1 runs keep their cart and settled history. A missing Navigator flag means the choice is available when the card is held. Replacing it cannot restore a spent choice. The ledger still explains past discounts, without refunds or new charges. The Everyday migration and separate practice replay still apply.
+The purchase scorer, rates, goals, fixed practice inventory and safety thresholds are unchanged. Existing v1 runs keep their cart and settled history. A missing Navigator flag still allows a free change if the card is held and no week is reserved. Replacing it cannot restore a spent choice. The ledger still explains past discounts, without refunds or new charges. The Everyday migration and separate practice replay still apply.
 
 ### Fast playtest
 

@@ -275,9 +275,6 @@
 .cart-clues{font-size:14px;font-weight:700;overflow-wrap:anywhere}
 .cart-clues>span{max-width:100%}
 .mini .cart-clues{font-size:12px}
-.nav-status{background:#eee9ff;color:#412882;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:700}
-.calweek{min-width:0;overflow-wrap:anywhere}
-.calweek .mint{font-size:14px;padding:8px 4px;white-space:normal}
 .punch-beat{display:flex;align-items:center;gap:9px;border-radius:12px;padding:8px 12px;background:#eafff4;color:var(--ink);border:var(--border);box-shadow:var(--shadow);animation:stamp-it .2s both}
 .punch-beat .spend-track{width:85px}
 .sr-edit{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}

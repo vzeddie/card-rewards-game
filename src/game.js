@@ -30,13 +30,13 @@ const cards={
   '+1 stamp on your first stamp-earning partner purchase each week.'),
  Companion:def('Affinity','×2.5 loyalty','2 PT per CR',
   'Your first loyalty reward on Companion each week pays ×2.5 instead of ×2.'),
- Seasonal:def('Solstice','5 pts/cr on featured deals','5 PT per CR in the featured category',
+ Seasonal:def('Solstice','5 pts/cr on the weekly promotion','5 PT per CR on the weekly promotion',
   'Applies to the first 2,000 CR in that category on Seasonal each week.',
   '2 PT per CR on all other spending',
   'The weekly promotion stacks with this rate.'),
  Navigator:def('Solstice','Choose a future promo','2 PT per CR',
   'See all four weeks of promotions.',
-  'Once per month, change and reserve a future unreserved category for free. The rate stays the same.'),
+  'Use your one monthly reservation to change a future category for free. The rate stays the same.'),
  Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT per CR on your first purchase of 2,500 CR or more each week',
   'Up to 4,000 CR of that purchase earns this rate.',
   '2 PT per CR on all other spending'),
@@ -92,7 +92,7 @@ function validStarters(seed,wallet,mode){
 }
 function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise',mode='custom'){
  if(mode==='draft'&&!validStarters(seed,wallet,mode))throw Error('Invalid draft');
- let s={v:1,seed,trip,mode,revealWeek:0,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',pins:[],peek:false,navigatorUsed:false};
+ let s={v:1,seed,trip,mode,revealWeek:0,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',peek:false,navigatorUsed:false};
  s.cal=cats.slice(0,4).map((_,i)=>forecast(s,i));
  return startWeek(s);
 }
@@ -193,9 +193,17 @@ function convertPoints(s){
 }
 const calendarBase={lock:1000,bias:1500,roll:2000};
 const calendarFee=(s,type)=>calendarBase[type];
+// A reservation stays on the calendar after its week closes.
+const reservedWeek=s=>s.cal.findIndex(p=>p.locked);
+function calendarAllowed(s,type,i){
+ if(s.practice||s.week>=WEEKS||!['shop','upgrade'].includes(s.phase))return false;
+ if(type==='lock')return Number.isInteger(i)&&i>=s.week&&i<WEEKS&&visible(s,i)&&reservedWeek(s)<0;
+ if(s.phase!=='upgrade'||!s.cal.slice(s.week).some(p=>!p.locked))return false;
+ if(type==='roll')return s.u.rerolls<2;
+ return type==='bias'&&Number.isInteger(i)&&!!cats[i]&&!s.u.influenced;
+}
 function navigatorEligible(s,i){
- return !s.practice&&has(s,'Navigator')&&!s.navigatorUsed&&['shop','upgrade'].includes(s.phase)&&
-  Number.isInteger(i)&&i>=s.week&&i<WEEKS&&!!s.cal[i]&&!s.cal[i].locked;
+ return has(s,'Navigator')&&!s.navigatorUsed&&calendarAllowed(s,'lock',i);
 }
 function navigatorChoose(s,i,cat){
  if(!navigatorEligible(s,i)||!Number.isInteger(cat)||cat<0||cat>=cats.length||s.cal[i].cat===cat)
@@ -206,11 +214,8 @@ function navigatorChoose(s,i,cat){
   targetWeek:i+1,fromCat,toCat:cat,rate:target.rate,pts:0,cr:0});
 }
 function calendarBuy(s,type,i){
- if(s.phase==='done'||s.week>=4)throw Error('No more weeks');
- let t=s.cal[i],future=s.cal.slice(s.week);
- if(type==='lock'&&(!t||i<s.week||!visible(s,i)||t.locked))throw Error('Cannot reserve');
- if(type==='roll'&&(s.u.rerolls>=2||!future.some(p=>!p.locked)))throw Error('No rerolls left');
- if(type==='bias'&&(!cats[i]||s.u.influenced||!future.some(p=>!p.locked)))throw Error('Cannot influence');
+ if(!calendarAllowed(s,type,i))throw Error('Calendar action unavailable');
+ const t=s.cal[i];
  pay(s,calendarFee(s,type),'points',type==='lock'?'Reserved week '+(i+1):type==='roll'?'Rescheduled promotions':cats[i]+' influence');
  const entry=s.log[s.log.length-1];
  entry.calendar=type;

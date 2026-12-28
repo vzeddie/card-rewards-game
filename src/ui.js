@@ -15,7 +15,7 @@ const paths={
  wallet:'M20 9V6H5Q2 6 3 3L17 2V6 M3 5v14q0 2 2 2h15v-6M21 10h-6a3 3 0 0 0 0 6h6zM16 13h.1',
  cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4M17 3v4M3 10h18M8 14h1m4 0h2m-7 3h1',
  menu:'M3 6h18M3 12h18M3 18h18',cart:'M2 3h3l3 13h12l2-10H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0m10 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
- cross:'M6 6l12 12M6 18L18 6',plus:'M12 4v16M4 12h16',pin:'M6 3h12v18l-6-4-6 4z',
+ cross:'M6 6l12 12M6 18L18 6',plus:'M12 4v16M4 12h16',
  tag:'M3 3h9l10 10-9 9L3 12z M8 8h.1',up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',
  receipt:'M4 2l4 2 4-2 4 2 4-2v20l-4-2-4 2-4-2-4 2zM8 9h8M8 13h8M8 17h3',
  check:'M4 12l5 5L20 6',repeat:'M3 11a9 9 0 0 1 16-5l2 2M21 3v5h-5M21 13a9 9 0 0 1-16 5l-2-2M3 21v-5h5',
@@ -44,9 +44,26 @@ function boostLines(c,x){
  if(x.rank[f]&&familyComplete(x,f))lines.push('+'+x.rank[f]+' PT per CR from '+f+' status');
  return lines;
 }
+// Between weeks the upcoming promotion is the one a new card can earn.
+function seasonalWeek(x){
+ const week=x.week+(x.phase==='upgrade'?1:0),promo=x.cal[week-1];
+ return {week,category:cats[promo.cat],rate:promo.rate,left:SEASON_CAP-(x.phase==='upgrade'?0:x.u.season)};
+}
+function cardTag(c,x=s){
+ if(c!=='Seasonal')return cards[c].tag;
+ const {category,left}=seasonalWeek(x);
+ return category+(left?' · 5 PT/CR':' · 5 PT/CR used');
+}
+function seasonalTerms(x){
+ const {week,category,rate}=seasonalWeek(x);
+ return {rate:'Week '+week+' · 5 PT per CR on '+category,effects:[
+  'Applies to the first '+cr(SEASON_CAP)+' on Seasonal in the weekly promotion category. Other spending earns 2 PT per CR.',
+  category+' week adds +'+rate+' PT/CR separately on the first '+cr(PROMO_CAP)+' across all cards.'
+ ]};
+}
 // One block per rule lets long effects wrap independently on a phone.
-function cardTerms(c,x){
- const {rate,effects}=cards[c];
+function cardTerms(c,x,context=x||s){
+ const {rate,effects}=c==='Seasonal'&&context?seasonalTerms(context):cards[c];
  return '<span class="card-terms"><span class="card-rate">'+rate+'</span>'+
   effects.map(t=>'<span class="card-perk">'+t+'</span>').join('')+
   boostLines(c,x).map(t=>'<span class="card-perk good">'+t+'</span>').join('')+'</span>';
@@ -126,7 +143,7 @@ function pastRuns(){
 }
 
 const freshSeed=()=>Math.floor(100000+Math.random()*900000).toString();
-function loadSave(){try{let d=readStored(localStorage.getItem(storage));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>names.includes(c))){d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return {...newRun(freshSeed()),needsWallet:true}}
+function loadSave(){try{let d=readStored(localStorage.getItem(storage));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>names.includes(c))){delete d.pins;d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return {...newRun(freshSeed()),needsWallet:true}}
 let s=loadSave(),tab='shop',filter='All',draft,queued,muted=false,stored=true,audioCtx,toastTimer;
 try{muted=localStorage.getItem(storage+'-mute')==='1'}catch{}
 function save(){try{localStorage.setItem(storage,JSON.stringify(s));stored=true}catch{stored=false}}
@@ -192,8 +209,8 @@ function hero(){
  return '<div class="hero '+(s.trip==='resort'?'escape':'')+'"><div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+tripHint(preview(s).next)
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
-function walletMini(){
- return '<div class="walletmini">'+row('<b>My wallet · '+s.wallet.length+'/5</b>',btn('tab:wallet','View cards','link'))+s.wallet.map(c=>btn('card:'+c,chipcard(c)+'<div>'+cardName(c)+small(cards[c].tag)+boostLines(c,s).map(small).join('')+'</div>','cardline plain')).join('')+'</div>'
+function walletMini(x=s){
+ return '<div class="walletmini">'+row('<b>My wallet · '+s.wallet.length+'/5</b>',btn('tab:wallet','View cards','link'))+s.wallet.map(c=>btn('card:'+c,chipcard(c)+'<div>'+cardName(c)+small(cardTag(c,x))+boostLines(c,s).map(small).join('')+'</div>','cardline plain')).join('')+'</div>'
 }
 const locked=()=>s.phase!=='shop';
 function side(x){
@@ -201,7 +218,7 @@ function side(x){
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','View upgrades','yellow big fit')+'</div></aside>';
  return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+btn('exchange','Exchange','link')+'</div>'+
  (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
- '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini()+'</aside>';
+ '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x.next)+'</aside>';
 }
 let layout=window.matchMedia?.('(max-width: 740px)').matches?'list':'grid';
 try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
@@ -218,51 +235,45 @@ function product(d,x){
  let t=!stock?(d.stock?'In cart':'Sold out'):feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
  const ribbon=t?'<span class="photoTag '+(!stock?'gone':'event')+'">'+t+'</span>':'';
  const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold',stock&&!afford?'view-only':'',!stock,'Choose '+d.title);
- const pin=btn('pin:'+d.id,ic('pin'),'pin '+(s.pins.includes(d.id)?'on':''),false,(s.pins.includes(d.id)?'Unpin ':'Pin ')+d.title);
  const tagPrice='<div class="row price">'+coin+money(d.price)+'</div>';
  const title=btn('item:'+d.id,'<h3>'+dealName(d)+'</h3>','plain itemtitle');
  const merchant='<div class="dealtext">'+merchantSign(d.shop)+(isSig(d)?sigLabel():'')+small(cats[d.cat]+' · '+stock+' left')+'</div>';
  if(layout==='list')return '<article class="listing '+(!stock?'disabled':'')+'">'+
  btn('item:'+d.id,thumb(d.id),'plain listthumb',false,'Inspect '+d.title)+
  '<div class="grow">'+title+'<div class="byline">'+merchant+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+matches+'</div>'+
- '<div class="action">'+tagPrice+buy+'</div>'+pin+'</article>';
+ '<div class="action">'+tagPrice+buy+'</div>'+'</article>';
  return '<article class="product '+(!stock?'disabled':'')+'">'+
  '<button data-do="item:'+d.id+'" aria-label="Inspect '+d.title+'" class="plain photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+art[d.img]+'">'+spr(d.img)+ribbon+'</button>'+
- pin+'<div class="body"><div class="byline">'+merchant+'</div>'+title+matches+
+ '<div class="body"><div class="byline">'+merchant+'</div>'+title+matches+
  '<div class="spread action">'+tagPrice+buy+'</div></div></article>';
 }
-function weeklyOffers(){
- const cart=preview(s),x=cart.next;
- dialog('My card offers','<p>Each card has one offer this week. Pay with that card on its first matching purchase.</p>'+
- s.wallet.map(c=>{
-  const {cat,pts:amount}=s.exclusive[c],available=x.deals.some(d=>d.cat===cat&&d.stock);
-  const status=s.u.offers.includes(c)?'Earned this week':x.u.offers.includes(c)?'On #'+(offerPosition(cart.rows,c)+1)+' in cart':available?'':'Sold out';
-  return '<div class="offer-row">'+row(offerSeal(c),status?tag(status):btn('offer:'+cat,'Show deals','link'))+
-   '<p>Earn '+pts(amount)+' on your first purchase in <b>'+cats[cat]+'</b> with '+c+'.</p></div>';
- }).join(''),btn('close','Back to market','big yellow fit'));
-}
 function market(x){
- const filters=['All',...cats,'Saved'];
- let cal=s.cal[s.week-1],show=s.deals.filter(d=>filter==='All'||(filter==='Saved'?s.pins.includes(d.id):cats[d.cat]===filter));
+ const filters=['All',...cats];
+ let cal=s.cal[s.week-1],show=s.deals.filter(d=>filter==='All'||cats[d.cat]===filter);
  return '<div class="layout"><div class="grow"><div class="promo">'+ic('tag')+'<div class="grow"><b>'+cats[cal.cat]+' week · +'+cal.rate+' pts per credit</b>'+small(cr(PROMO_CAP-x.next.u.cap)+' of bonus spend left'+(s.cart.length?' after cart':''))+'</div>'+btn('tab:cal','Calendar','link')+'</div>'+
  section('Weekly deals','<div class="row dealtools">'+viewControl()+btn('end','End week '+s.week,'mobileonly mint')+'</div>')+
- '<div class="filters">'+filters.map(t=>btn('filter:'+t,(t==='Saved'?ic('pin'):'')+t,'chip '+(filter===t?'active':''))).join('')+'</div>'+
+ '<div class="filters">'+filters.map(t=>btn('filter:'+t,t,'chip '+(filter===t?'active':''))).join('')+'</div>'+
  '<div class="legend"><select class="mobile-filter" id="dealFilter" aria-label="Filter deals">'+
  filters.map(t=>'<option '+(t===filter?'selected ':'')+'value="'+t+'">'+(t==='All'?'All deals':t)+'</option>').join('')+
- '</select>'+btn('offers',ic('tag')+'Card offers','plain offer-link')+(has(s,'Signature')?btn('card:Signature',heart+'<span class="sig-long">Signature partners earn 4 pts/cr</span><span class="sig-short">Partners</span>','plain siglegend'):'')+'</div>'+
+ '</select>'+btn('offers',ic('tag')+'Week guide','plain offer-link')+(has(s,'Signature')?btn('card:Signature',heart+'<span class="sig-long">Signature partners earn 4 pts/cr</span><span class="sig-short">Partners</span>','plain siglegend'):'')+'</div>'+
  loyaltyBoard(x)+firstRunTip('market')+
- (show.length?'<div class="'+(layout==='list'?'listgoods box':'goods')+'">'+show.map(d=>product(d,x)).join('')+'</div>':'<div class="box empty"><h3>No saved deals this week</h3><p class="sub">Bookmark a deal to track it when it returns.</p></div>')+'</div>'+side(x)+'</div>';
+ (show.length?'<div class="'+(layout==='list'?'listgoods box':'goods')+'">'+show.map(d=>product(d,x)).join('')+'</div>':'<div class="box empty"><h3>No deals in this category</h3></div>')+'</div>'+side(x)+'</div>';
 }
 function plastic(c,teaser=true){
  let f=cards[c].family;
- return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(cardMarks[c])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cards[c].tag):'')+'</div>'
+ return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(cardMarks[c])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c)):'')+'</div>'
 }
 function exclusive(c,x=s){
+ if(x.phase==='upgrade')return 'New card offer when week '+(x.week+1)+' starts';
  let a=x.exclusive[c];return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on your first purchase in '+cats[a.cat]+' this week'
 }
 function cardProgress(c,x=s){
+ if(c==='Seasonal'){
+  const {category,left}=seasonalWeek(x);
+  return category+' · '+(left?cr(left)+' left at 5 PT/CR':'5 PT/CR used up');
+ }
  const u=x.u;
- return ({Reserve:cr(income(x))+' per week',Trio:u.diverse?'Monthly bonus used':Object.keys(u.marks).length+' / 3 categories this month',Signature:u.partner?'Extra stamp used':'Extra stamp ready',Companion:u.companion?'Multiplier used':'Multiplier ready',Seasonal:cr(Math.max(0,SEASON_CAP-u.season))+' left at 5 pts/cr',Navigator:navigatorStatus(x),Summit:u.summit?'Big purchase used':'6 pts/cr ready',Crown:u.crown?'Sequence used':Math.min(2,u.used.length)+' / 2 setup cards used'})[c]||(u.converted?'Exchanged this week':cr(Math.round(value(x)))+' per exchange');
+ return ({Reserve:cr(income(x))+' per week',Trio:u.diverse?'Monthly bonus used':Object.keys(u.marks).length+' / 3 categories this month',Signature:u.partner?'Extra stamp used':'Extra stamp ready',Companion:u.companion?'Multiplier used':'Multiplier ready',Navigator:navigatorStatus(x),Summit:u.summit?'Big purchase used':'6 pts/cr ready',Crown:u.crown?'Sequence used':Math.min(2,u.used.length)+' / 2 setup cards used'})[c]||(u.converted?'Exchanged this week':cr(Math.round(value(x)))+' per exchange');
 }
 function showWallet(){
  const cart=preview(s),after=cart.next;
@@ -276,6 +287,7 @@ function showWallet(){
 }
 function navigatorStatus(x){
  if(x.navigatorUsed)return 'Used this month';
+ if(reservedWeek(x)>=0)return 'Reservation used on week '+(reservedWeek(x)+1);
  if(!has(x,'Navigator'))return 'Requires Navigator in your wallet';
  return x.cal.some((_,i)=>navigatorEligible(x,i))?'Choose a future promotion · 1 use left':'No future unreserved weeks';
 }
@@ -287,16 +299,43 @@ function navigatorPicker(i){
   btn('close','Cancel'));
 }
 function calendar(){
- let alive=s.week<4&&s.phase!=='done',free=s.cal.slice(s.week).some(p=>!p.locked),w=s.weights,bag=5+3*w.reduce((a,b)=>a+b,0),fee=t=>pts(calendarFee(s,t));
- return section('Promotion calendar',btn('tab:shop',s.phase==='upgrade'?'Upgrades':s.phase==='done'?'Results':'Back to market','link'))+
- (has(s,'Navigator')||s.navigatorUsed?'<p class="nav-status">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</p>':'')+
- '<div class="calgrid">'+s.cal.map((p,i)=>{let old=i+1<s.week,current=i===s.week-1,see=visible(s,i);
- return '<div class="calweek box '+(old?'old':current?'current':'')+'">'+row('<b>Week '+(i+1)+'</b>',p.locked?ic('lock'):'','fit')+'<h3>'+(see?cats[p.cat]:'Mystery')+'</h3>'+small(see?'+'+p.rate+' pts per credit':'Reveals in week 2')+(old?tag('Closed'):current?tag('This week'):p.locked?tag('Reserved','minty'):see&&alive?btn('buycal:lock:'+i,'Reserve · '+fee('lock'),'link',s.points<calendarFee(s,'lock')):'')+
- (navigatorEligible(s,i)?btn('plan:'+i,'Choose promotion','mint fit',false,'Choose promotion for week '+(i+1)):'')+'</div>'}).join('')+'</div>'+
- '<p class="sub" style="margin-top:14px">The first '+cr(PROMO_CAP)+' of featured spending each week earn extra points. Prices and stock refresh separately.</p>'+
- (alive?section('Plan ahead')+
- '<div class="support"><div class="box gutter col"><h3>Reschedule</h3><p>Reroll all unreserved future weeks. Reserve an announced week above to keep it.</p>'+small(2-s.u.rerolls+' rerolls left this week. Results can repeat.')+btn('buycal:roll:0',ic('repeat')+'Reroll · '+fee('roll'),'yellow',!free||s.u.rerolls>=2||s.points<calendarFee(s,'roll'))+'</div>'+
- '<div class="box gutter col"><h3>Market influence</h3><p>Increase one category’s odds for all future rolls. Redraws hidden weeks immediately. Announced weeks only change on a reroll.</p><select id="bias" aria-label="Choose promotion category">'+cats.map((c,i)=>'<option value="'+i+'">'+c+' · '+Math.round(100*(1+3*w[i])/bag)+'% now</option>').join('')+'</select>'+btn('buycal:bias',s.u.influenced?'Influenced this week':'Increase odds · '+fee('bias'),'mint',!free||s.u.influenced||s.points<calendarFee(s,'bias'))+'</div></div>':'');
+ const buying=s.phase==='upgrade',reserved=reservedWeek(s),fee=t=>pts(calendarFee(s,t));
+ const heading=buying?'Plan week '+(s.week+1):s.phase==='done'?'Month complete':'Week '+s.week+' of '+WEEKS;
+ const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const page='<div class="planner box"><div class="planner-head"><b>'+tripOf(s).name+'</b>'+heading+'</div>'+
+  '<div class="day-grid day-labels">'+days.map(day=>'<b>'+day+'</b>').join('')+'</div>'+
+  s.cal.map((p,i)=>{
+   const week=i+1,closed=week<s.week||week===s.week&&s.phase!=='shop',current=week===s.week&&!closed;
+   const visibleWeek=visible(s,i),reserve=calendarAllowed(s,'lock',i);
+   const status=closed?'Closed':current?'This week':week===s.week+1?'Up next':'';
+   const action=reserve?btn('buycal:lock:'+i,'Reserve · '+fee('lock'),'link',s.points<calendarFee(s,'lock'),'Reserve week '+week+' for '+fee('lock'))+
+    (navigatorEligible(s,i)?btn('plan:'+i,'Choose promotion · Free','mint',false,'Choose promotion for week '+week):''):'';
+   return '<div class="planner-week '+(closed?'closed':current?'current':'')+'">'+
+    '<div class="day-grid" aria-hidden="true">'+days.map((_,j)=>'<span>'+(7*i+j+1)+'</span>').join('')+'</div>'+
+    '<div class="planner-band tone-'+(visibleWeek?p.cat:'hidden')+'"><div class="grow">'+
+    '<div class="week-label">Week '+week+(status?' · '+status:'')+(p.locked?' · Reserved':'')+'</div>'+
+    '<b>'+(visibleWeek?cats[p.cat]+' · +'+p.rate+' PT/CR':'Reveals in week 2')+'</b></div>'+
+    (action?'<div class="plan-actions">'+action+'</div>':'')+'</div></div>';
+  }).join('')+'</div>';
+ const note=reserved>=0?'Week '+(reserved+1)+' reserved · No reservations left':s.week===WEEKS?'Final week':'One reservation per month';
+ const info='<div class="box gutter col"><h3>'+note+'</h3>'+
+  '<p>All cards share the weekly bonus on the first '+cr(PROMO_CAP)+' spent in that category.'+
+  (s.week<WEEKS?' Reserve a week to protect its category and rate from rerolls.':'')+'</p>'+
+  (has(s,'Navigator')||s.navigatorUsed?'<b class="row">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</b>':'')+
+  (!buying&&s.week<WEEKS?small('Reroll and Market Influence open after you end week '+s.week+'.'):'')+'</div>';
+ return section('Promotion calendar',s.phase==='shop'?btn('tab:shop','Back to market','link'):'')+
+  '<div class="plan-layout">'+page+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
+}
+function calendarControls(){
+ if(!s.cal.slice(s.week).some(p=>!p.locked))return small('All remaining promotions are reserved.');
+ const bag=cats.length+3*s.weights.reduce((a,b)=>a+b,0);
+ const disabled=(type,i)=>!calendarAllowed(s,type,i)||s.points<calendarFee(s,type);
+ return '<div class="box gutter col"><h3>Reroll promotions</h3>'+
+  '<p>Redraw every unreserved future week. Results can repeat.</p>'+
+  btn('buycal:roll:0',ic('repeat')+'Reroll · '+pts(calendarFee(s,'roll'))+' ('+(2-s.u.rerolls)+' left)','yellow',disabled('roll'))+'</div>'+
+  '<div class="box gutter col"><h3>Market Influence</h3>'+
+  small(s.u.influenced?'Used this break · Current odds':'Spend '+pts(calendarFee(s,'bias'))+' to raise one category’s odds for future draws. Hidden weeks redraw now. Visible weeks change only on a reroll.')+
+  cats.map((name,i)=>btn('buycal:bias:'+i,name+'<span>'+Math.round(100*(1+3*s.weights[i])/bag)+'%'+(s.u.influenced?'':' → '+Math.round(100*(4+3*s.weights[i])/(bag+3))+'%')+'</span>','odds',disabled('bias',i))).join('')+'</div>';
 }
 function calendarDetail(r){
  if(r.calendar==='navigator')return small(cats[r.fromCat]+' → '+cats[r.toCat]+' · +'+r.rate+' PT/CR · Reserved for free');
@@ -319,6 +358,7 @@ function cartDialog(keep=false){
  const x=preview(s);
  dialog('Your cart · '+s.cart.length,
  row('<b>'+cr(s.credits)+'</b>',btn('exchange','Exchange points','link'))+
+ btn('offers:cart',ic('tag')+'Week guide','plain offer-link')+
  (s.cart.length?feeReminder(x)+cartList(x.rows)+
  cartTotals(x):'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
  s.cart.length?btn('close','Keep shopping')+btn('pay','Pay '+cr(x.cost),'big yellow'):btn('tab:shop','Shop deals','yellow big')+btn('end','End week '+s.week),keep);
@@ -357,7 +397,7 @@ function upgradeButton(u,i){
 }
 function upgradeView(){
  const next=s.cal[s.week];
- return section('Week '+s.week+' complete',btn('tab:cal','Check calendar','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Choose your upgrades</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div>'+revealPanel()+firstRunTip('upgrade')+'<div class="shop-summary box gutter">'+
+ return section('Week '+s.week+' complete',btn('tab:cal','Plan promotions','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Choose your upgrades</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div>'+revealPanel()+firstRunTip('upgrade')+'<div class="shop-summary box gutter">'+
  '<div>'+row('<b>Week '+(s.week+1)+' budget</b>',cr(s.credits+income(s)))+small('Each offer is available once. Unspent credits carry over.')+'</div>'+
  btn('skip','Start week '+(s.week+1),'mint big')+'</div><div class="layout"><div class="cardset">'+
  upgrades(s).map((u,i)=>'<div class="shopcard box col">'+(u.c&&i===2?tag('Revealed this week','minty'):'')+(u.c?cardSheet(u.c,s):'<h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>')+
@@ -374,7 +414,7 @@ function upgradePicker(i,u,choices,target){
   choices.map(c=>{
    const f=cards[c].family,picked=c===target;
    const title=family?lettering(f,f):cardName(c);
-   const detail=family?familyMembers[f].join(' + '):cards[c].tag;
+   const detail=family?familyMembers[f].join(' + '):cardTag(c);
    return '<button type="button" data-do="pick-upgrade:'+i+':'+c+'" aria-pressed="'+picked+'" class="upgrade-choice">'+
     chipcard(c)+'<span class="grow">'+title+small(detail)+'</span><span class="pick-mark">'+(picked?ic('check'):'')+'</span></button>';
   }).join('')+'</div>';
@@ -451,11 +491,11 @@ function help(){
  '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. At five cards, replace one to add another. Custom Mode lets you pick any three. After weeks 1–3 you can reveal one extra card offer once per month. It costs 4,000 PT to take it.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies while you hold both cards in that family. If you replace one, the bonus pauses until you collect the pair again.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Tap Signature in your wallet to see its partners.</p>'+
- '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the featured category qualify each week, across all cards.</p>'+
+ '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
  '<p>A colored ticket names the card with an offer on that deal. A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
  '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Mirage counts spending instead. Fill a merchant’s target, then the <b>next</b> purchase there doubles its points, bonuses included. Check progress in Wallet.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty, Crown and gold vouchers multiply your points after bonuses.</p>'+
- '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. Between weeks you can buy each offer once or keep your balance. Stock expires each week. Navigator reveals all four promotions. Once a month, change one future unreserved category for free. This reserves the week. Rates stay fixed and deals remain a surprise.</p></div>',btn('close','Got it','big yellow'))
+ '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. Between weeks you can buy each offer once or keep your balance. Stock expires each week. Navigator reveals all four promotions. Reserve one week per month. Navigator can use that reservation to change a future category for free. Reroll and Market Influence open between weeks. Rates stay fixed and deals remain a surprise.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip=s.trip||'cruise',prior){
  const mode=prior&&prior.starters.length===3?'custom':'draft';
@@ -465,19 +505,20 @@ function setupWallet(trip=s.trip||'cruise',prior){
 function starterButtons(){
  const custom=draft.mode==='custom';
  if(!custom&&!draft.seed)return small('Enter a seed or tap Randomize to deal three cards.');
+ const opening=draft.seed?{week:1,cal:[forecast({seed:draft.seed,weights:cats.map(()=>0),roll:0},0)],u:{season:0}}:null;
  return (custom?names:starterOffers(draft.seed)).map(c=>{
   const picked=draft.cards.includes(c);
-  return btn('select:'+c,chipcard(c)+'<div class="grow">'+cardName(c,true)+cardTerms(c)+'</div>'+
+  return btn('select:'+c,chipcard(c)+'<div class="grow">'+cardName(c,true)+cardTerms(c,undefined,opening)+'</div>'+
    ic(picked?'check':'plus'),'payopt '+(picked?'active':''),custom&&!picked&&draft.cards.length===3);
  }).join('');
 }
 function refreshDraft(){
  draft.seed=currentSeed();
- if(draft.mode==='custom')return;
- draft.cards=[];
+ const custom=draft.mode==='custom';
+ if(!custom)draft.cards=[];
  const choices=$('starter-options');
  choices.innerHTML=starterButtons();markCurrencies(choices);
- panel.querySelector('[data-do="start"]').disabled=true;
+ panel.querySelector('[data-do="start"]').disabled=!draft.seed||!custom||draft.cards.length!==3;
 }
 document.addEventListener('input',e=>{if(e.target.id==='seed')refreshDraft()});
 function newDialog(reset=false,keep=false){
@@ -545,7 +586,7 @@ function input(action){
   if(validStarters(seed,draft.cards,draft.mode)){s=newRun(seed,draft.cards,draft.trip,draft.mode);goto('shop')}return;
  }
  case 'tab':goto(a);return;
- case 'offers':weeklyOffers();return;
+ case 'offers':if(!inGuide&&s.phase==='shop')weeklyOffers(a==='cart');return;
  case 'loyal':showLoyalty(a);return;
  case 'dismiss':dismissFirstTip(a);return;
  case 'tabletips':tableTips.off=!tableTips.off;tableTips.seen=[];storeGuide();render();showMenu();return;
@@ -553,7 +594,6 @@ function input(action){
  case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}render();return;
  case 'filter':filter=a;render();return;
  case 'card':viewCard(a);return;
- case 'pin':s.pins=s.pins.includes(i)?s.pins.filter(n=>n!==i):[...s.pins,i];say(s.pins.includes(i)?'Saved to watchlist':'Removed from watchlist');break;
  case 'item':dealModal(i);return;
  case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
  case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
@@ -598,18 +638,21 @@ function input(action){
   if(String(cat)!==b||!Number.isInteger(cat)||!cats[cat]||cat===p.cat)return;
   if(k==='plan'){
    confirmAction('Set week '+(i+1)+' to '+cats[cat]+'?',
-    '<p>Replace '+cats[p.cat]+'. Keep +'+p.rate+' PT/CR and reserve this week. Deals are still a surprise.</p><b>Navigator · Free · Uses your one choice this month</b>',
+    '<p>Replace '+cats[p.cat]+'. Keep +'+p.rate+' PT/CR and reserve this week. Deals are still a surprise.</p><b>Navigator · Free · Uses your one reservation this month</b>',
     'setpromo:'+i+':'+cat,'Set promotion');return;
   }
   navigatorChoose(s,i,cat);close();say('Week '+(i+1)+' reserved · '+cats[cat]);break;
  }
  case 'buycal':{
-  let j=a==='bias'?Number($('bias').value):Number(b),fee=calendarFee(s,a);
+  const j=Number(b),fee=calendarFee(s,a);
+  if(inGuide||b===undefined||!calendarAllowed(s,a,j)||s.points<fee)return;
   let den=5+3*s.weights.reduce((a,b)=>a+b,0);
   confirmAction(a==='lock'?'Reserve week '+(j+1)+'?':a==='bias'?'Favor '+cats[j]+'?':'Reschedule promotions?',
-  '<p>'+(a==='lock'?'Keep this offer through future rerolls.':a==='bias'?'Odds rise to '+Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. Hidden offers redraw now. Visible offers stay until rerolled.':'Replace all unlocked future offers. A new draw may repeat a category.')+'</p>','commitcal:'+a+':'+j,'Pay '+pts(fee));return
+  '<p>'+(a==='lock'?'Keep this promotion through all rerolls. This uses your only reservation this month.':a==='bias'?'Odds rise to '+Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. Hidden offers redraw now. Visible offers stay until rerolled.':'Replace all unlocked future offers. A new draw may repeat a category.')+'</p>','commitcal:'+a+':'+j,'Pay '+pts(fee));return
  }
- case 'commitcal':calendarBuy(s,a,Number(b));close();say('Calendar updated');blip(3);break;
+ case 'commitcal':
+  if(inGuide||b===undefined||!calendarAllowed(s,a,Number(b))||s.points<calendarFee(s,a))return;
+  calendarBuy(s,a,Number(b));close();say('Calendar updated');blip(3);break;
  case 'end':endModal();return;
  case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');return;
  case 'reveal':
