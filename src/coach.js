@@ -132,7 +132,7 @@ function firstRunTip(place){
   body=offerSeal(c)+' Pay with '+c+' on a marked deal for '+pts(s.exclusive[c].pts)+' extra, once this week.';
  }
  if(place==='receipt'&&s.week<4){
-  body='You can shop again before ending the week. '+(s.points>=10000&&!s.u.converted?
+  body='You can shop again before ending the week. '+(canExchange(s)?
    'Once a week you can trade 10,000 trip points for '+cr(Math.round(value(s)))+'.':'Keep any unused credits for next week.');
  }
  if(place==='upgrade'&&s.week<4){

@@ -186,8 +186,9 @@ function checkout(s){
  if(!s.cart.length)throw Error('Empty cart');
  let x=preview(s);x.next.log.push(...x.rows);return x;
 }
+const canExchange=s=>s.phase==='shop'&&!s.u.converted&&s.points>=10000;
 function convertPoints(s){
- if(s.phase!=='shop'||s.u.converted||s.points<10000)throw Error('Exchange unavailable');
+ if(!canExchange(s))throw Error('Exchange unavailable');
  let amt=Math.round(value(s));s.points-=10000;s.credits+=amt;s.u.converted=true;
  s.log.push({kind:'Points exchange',cr:amt,pts:-10000,week:s.week});
 }

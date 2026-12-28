@@ -734,14 +734,78 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .draft-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .draft-modes button{font-size:15px;padding-inline:6px}
 .draft-modes button:disabled{opacity:1;filter:none;cursor:default;box-shadow:none}
-.reveal-panel{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px;margin:14px 0;background:#eefbf6}
-.reveal-panel .grow{flex:1 1 245px}
-.reveal-panel small{margin-top:3px}
-.reveal-panel button{flex:1 0 auto}
-.shopcard>.tag{align-self:flex-start}
-.shop-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:12px 0}
-.shop-summary>div{flex:1 1 250px}
-.shop-summary button{flex:1 0 auto;max-width:260px}
+.upgrade-intro{display:grid;gap:5px;margin:18px 0 12px}
+.upgrade-intro h2{font-size:clamp(24px,3vw,30px)}
+.upgrade-intro p{font-weight:700}
+.upgrade-intro .promo{margin-top:6px;padding-block:7px}
+.upgrade-intro .link{min-height:36px}
+.upgrade-layout{margin-top:16px;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.upgrade-offers{display:grid;gap:16px;min-width:0}
+.upgrade-offers .cardset{grid-template-columns:repeat(3,minmax(0,1fr))}
+.upgrade-offers .shopcard{min-width:0;gap:10px;padding:12px}
+.upgrade-offers .shopcard p{font-size:14px}
+.upgrade-offers .card-terms{font-size:14px;padding:10px;line-height:1.35}
+.upgrade-offers .card-rate{font-size:15px}
+.upgrade-offers .card-perk{margin-top:5px;padding-top:5px}
+.upgrade-offers .plastic{padding:10px 12px}
+.upgrade-offers .plastic>b{font-size:22px}
+.upgrade-offers .shopcard>.tag{position:static;align-self:flex-start}
+.compact-offer{display:none}
+.mystery-slot{min-width:0;min-height:260px;border:2px dashed #79788a;border-radius:15px;flex-direction:column;gap:10px;position:relative;isolation:isolate;background:repeating-linear-gradient(135deg,#eeedf3 0 8px,#e7e6ee 8px 10px);box-shadow:0 3px #c1bfce;padding:18px 12px}
+.mystery-slot:before{content:"";position:absolute;inset:6px;border:1px solid #c2c1cf;border-radius:10px;pointer-events:none}
+.mystery-slot b{font-size:18px}
+.mystery-slot small{font-size:14px;color:#4d4b66;font-weight:500}
+.mystery-mark{display:grid;place-items:center;width:58px;height:58px;border:2px solid #6c6a80;box-shadow:0 3px #6c6a80;border-radius:50%;background:white;color:#57546c;font-size:34px}
+.mystery-slot:disabled{opacity:1;color:var(--muted);background:#f0eff4;box-shadow:none}
+.mystery-slot:disabled .mystery-mark{box-shadow:none;background:transparent}
+.mystery-slot:enabled:is(:hover,:focus-visible){border-color:var(--violet);background:#ece8ff}
+.mystery-slot:enabled:is(:hover,:focus-visible) .mystery-mark{background:var(--yellow);color:var(--ink)}
+.shop-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:18px 0 0}
+.shop-summary h3{font-size:20px}
+.shop-summary small{margin-top:4px}
+.shop-summary button{margin-left:auto;min-width:180px}
+@media(max-width:1070px){
+ .upgrade-layout{display:block}
+ .upgrade-layout .right{display:none}
+}
+@media(max-width:790px){
+ .upgrade-offers .cardset{gap:8px}
+ .upgrade-offers .shopcard{padding:9px}
+ .upgrade-offers .plastic .token{display:none}
+ .upgrade-offers .plastic>b{font-size:19px;grid-column:1/-1}
+ .upgrade-offers .plastic{padding:8px}
+}
+@media(max-width:680px){
+ .upgrade-intro p{font-size:15px}
+ .upgrade-intro .promo>.ic{display:none}
+ .upgrade-intro .promo{flex-wrap:wrap;gap:2px}
+ .upgrade-intro .promo b{flex-basis:100%}
+ .upgrade-intro .link{min-height:32px}
+ .upgrade-offers .cardset:not(.perk-set) .shopcard{padding:9px 4px 5px;gap:6px}
+ .upgrade-offers .card-sheet,.upgrade-offers .cardset:not(.perk-set) p{display:none}
+ .compact-offer{flex:1;display:flex;flex-direction:column;justify-content:flex-start;width:100%;padding:0;font-size:clamp(12px,3.6vw,16px)}
+ .compact-offer .cardicon{display:inline-flex;width:42px;height:28px}
+ .compact-offer small,.mystery-slot small{font-size:13px;line-height:1.25}
+ .compact-offer>span:last-child{margin-top:auto;color:var(--violet);text-decoration:underline;font-size:13px}
+ .upgrade-offers .shopcard>.tag{font-size:11px;text-align:center;padding:2px;align-self:stretch}
+ .upgrade-offers .cardset:not(.perk-set) .big,.upgrade-offers .purchased{padding:5px 1px;font-size:13px;white-space:normal;line-height:1.3;gap:2px;min-height:46px}
+ .upgrade-offers .purchased .ic{display:none}
+ .mystery-slot{min-height:210px;padding:12px 8px}
+ .mystery-slot b{font-size:15px}
+ .mystery-slot:before{inset:3px}
+ .mystery-mark{width:38px;height:38px;font-size:23px}
+ .upgrade-offers .perk-set{grid-template-columns:minmax(0,1fr);gap:12px}
+ .perk-set .shopcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,33%);gap:6px 10px;align-items:center;padding:12px}
+ .perk-set .shopcard p{grid-column:1}
+ .perk-set .shopcard>:last-child{grid-column:2;grid-row:1/3;padding-inline:5px;font-size:14px}
+ .shop-summary h3{font-size:17px}
+ .shop-summary button{min-width:135px}
+}
+@media(max-width:360px){
+ .upgrade-offers .cardset{gap:5px}
+ .compact-offer small,.mystery-slot small{font-size:12px}
+ .upgrade-offers .cardset:not(.perk-set) .big,.upgrade-offers .purchased{font-size:12px}
+}
 .purchased{display:flex;align-items:center;justify-content:center;gap:8px;background:#def7eb;color:#155343;border-radius:12px;padding:13px;font-weight:700}
 
 /* Upgrade choices use the same card identities as the payment screen. */
@@ -1859,8 +1923,9 @@ function checkout(s){
  if(!s.cart.length)throw Error('Empty cart');
  let x=preview(s);x.next.log.push(...x.rows);return x;
 }
+const canExchange=s=>s.phase==='shop'&&!s.u.converted&&s.points>=10000;
 function convertPoints(s){
- if(s.phase!=='shop'||s.u.converted||s.points<10000)throw Error('Exchange unavailable');
+ if(!canExchange(s))throw Error('Exchange unavailable');
  let amt=Math.round(value(s));s.points-=10000;s.credits+=amt;s.u.converted=true;
  s.log.push({kind:'Points exchange',cr:amt,pts:-10000,week:s.week});
 }
@@ -2390,10 +2455,14 @@ function walletMini(x=s){
  return '<div class="walletmini">'+row('<b>My wallet · '+s.wallet.length+'/5</b>',btn('tab:wallet','View cards','link'))+s.wallet.map(c=>btn('card:'+c,chipcard(c)+'<div>'+cardName(c)+small(cardTag(c,x))+boostLines(c,s).map(small).join('')+'</div>','cardline plain')).join('')+'</div>'
 }
 const locked=()=>s.phase!=='shop';
+function exchangeButton(label,style){
+ return btn('exchange',s.u.converted?'Exchange used':label,style,locked()||s.u.converted,
+  s.u.converted?'Exchange used this week':label+' · Once per week');
+}
 function side(x){
  let n=s.cart.length;
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','View upgrades','yellow big fit')+'</div></aside>';
- return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+btn('exchange','Exchange','link')+'</div>'+
+ return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+exchangeButton('Exchange','link')+'</div>'+
  (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
  '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x.next)+'</aside>';
 }
@@ -2454,7 +2523,7 @@ function cardProgress(c,x=s){
 }
 function showWallet(){
  const cart=preview(s),after=cart.next;
- return section('My wallet · '+s.wallet.length+'/5',btn('exchange','Exchange points','yellow',locked()))+
+ return section('My wallet · '+s.wallet.length+'/5',exchangeButton('Exchange points','yellow'))+
  (s.cart.length?small('Progress includes reservations in your unpaid cart.'):'')+
  '<div class="walletgrid">'+s.wallet.map(c=>btn('card:'+c,cardSheet(c,s)+'<div class="card-status">'+cardProgress(c,after)+small(!s.u.offers.includes(c)&&after.u.offers.includes(c)?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c))+'</div>','walletitem box')).join('')+'</div>'+
  section('Merchant loyalty',tag('Once per month'))+
@@ -2534,7 +2603,7 @@ function ledger(){
 function cartDialog(keep=false){
  const x=preview(s);
  dialog('Your cart · '+s.cart.length,
- row('<b>'+cr(s.credits)+'</b>',btn('exchange','Exchange points','link'))+
+ row('<b>'+cr(s.credits)+'</b>',exchangeButton('Exchange points','link'))+
  btn('offers:cart',ic('tag')+'Week guide','plain offer-link')+
  (s.cart.length?feeReminder(x)+cartList(x.rows)+
  cartTotals(x):'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
@@ -2549,7 +2618,7 @@ function receipt(x){
  row('Credits left','<b>'+cr(s.credits)+'</b>')+row('Points balance','<b>'+pts(s.points)+'</b>')+progress(s.points,trip.goal)+
  small(left<=0?'Keep at least '+pts(trip.goal)+' through week 4 to book '+trip.name+'.':pts(left)+' to the trip.')+'</div>'+
  receiptStory(x)+firstRunTip('receipt')+
- (s.points>=10000&&!s.u.converted?btn('exchange','Exchange 10k pts for '+cr(Math.round(value(s))),'link'):'')+
+ (canExchange(s)?btn('exchange','Exchange 10k pts for '+cr(Math.round(value(s))),'link'):'')+
  '<div class="ticket col">'+x.rows.map((r,i)=>'<details class="details" style="--i:'+Math.min(i,5)+'" '+(x.rows.length<4?'open':'')+'><summary>'+row(dealName(r)+small(paidCard(r.card)),ptChip('+'+pts(r.pts)))+'</summary>'+breakdown(r)+'</details>').join('')+'</div></div>',
  btn('close','Shop more','big')+btn('end','End week '+s.week,'big mint'));
 }
@@ -2560,11 +2629,14 @@ function endModal(){
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
  '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Unspent credits roll over. This week’s stock and deals expire. Buy any upgrades you can afford or save for next week.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
 }
-function revealPanel(){
- if(!canReveal(s))return s.revealWeek?small('Monthly reveal used in week '+s.revealWeek+'.'):'';
- return '<div class="reveal-panel box"><div class="grow"><b>One free reveal this month</b>'+
-  small('Add a third card offer to this shop. It costs 4,000 PT to buy and expires when you leave.')+'</div>'+
-  btn('reveal',ic('plus')+'Reveal card','mint')+'</div>';
+function revealSlot(){
+ const ready=canReveal(s);
+ return btn('reveal',
+  '<span class="mystery-mark">'+(ready?'?':ic('lock'))+'</span>'+
+  '<b>'+(ready?'Reveal card':'Reveal used')+'</b>'+
+  small(ready?'One free reveal per month':'Used in week '+s.revealWeek)+
+  (ready?small('4,000 PT to buy'):''),
+  'mystery-slot',!ready);
 }
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
@@ -2572,16 +2644,34 @@ function upgradeButton(u,i){
  const label=locked?(u.t==='rank'?'Need a pair':'All boosted'):s[u.unit]<u.fee?'Need':'Buy';
  return btn('upgrade:'+i,label+' · '+(u.unit==='credits'?cr:pts)(u.fee),'yellow big',locked||s[u.unit]<u.fee);
 }
+function cardOffer(u,i){
+ const compact=btn('inspect-upgrade:'+i,chipcard(u.c)+'<b>'+u.c+'</b>'+small(cardTag(u.c))+
+  '<span>Details</span>','plain compact-offer',false,'View '+u.c+' details');
+ return '<article class="shopcard box col">'+(i===2?tag('Revealed this week','minty'):'')+
+  cardSheet(u.c,s)+compact+'<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+
+  upgradeButton(u,i)+'</article>';
+}
 function upgradeView(){
- const next=s.cal[s.week];
- return section('Week '+s.week+' complete',btn('tab:cal','Plan promotions','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Choose your upgrades</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div>'+revealPanel()+firstRunTip('upgrade')+'<div class="shop-summary box gutter">'+
- '<div>'+row('<b>Week '+(s.week+1)+' budget</b>',cr(s.credits+income(s)))+small('Each offer is available once. Unspent credits carry over.')+'</div>'+
- btn('skip','Start week '+(s.week+1),'mint big')+'</div><div class="layout"><div class="cardset">'+
- upgrades(s).map((u,i)=>'<div class="shopcard box col">'+(u.c&&i===2?tag('Revealed this week','minty'):'')+(u.c?cardSheet(u.c,s):'<h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>')+
- '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+
- upgradeButton(u,i)+'</div>').join('')+
- '<div class="shopcard box col"><h3>Ready to move on?</h3><p class="grow">Carry your balance forward. Start with '+cr(s.credits+income(s))+'.</p>'+btn('skip','Start week '+(s.week+1),'mint big')+'</div></div>'+
- '<aside class="right box">'+walletMini()+'</aside></div>'
+ const week=s.week+1,next=s.cal[week-1],offers=upgrades(s);
+ // The reveal inserts a card before the perks. Keep the original offer indices.
+ const count=offers.filter(u=>u.c).length;
+ const cardsRow=offers.slice(0,count).map(cardOffer).join('')+(count===2?revealSlot():'');
+ const perks=offers.slice(count).map((u,i)=>
+  '<article class="shopcard box col"><h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>'+
+  '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+upgradeButton(u,count+i)+'</article>').join('');
+ return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
+  '<p>Choose your upgrades for the next week</p>'+
+  '<div class="promo">'+ic('tag')+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
+  btn('tab:cal',ic('cal')+'Plan promotions','link')+'</div></section>'+
+  firstRunTip('upgrade')+
+  '<div class="layout upgrade-layout"><div class="upgrade-offers">'+
+  '<div class="cardset" role="group" aria-label="Card offers">'+cardsRow+'</div>'+
+  '<div class="cardset perk-set" role="group" aria-label="Other upgrades">'+perks+'</div></div>'+
+  '<aside class="right box">'+walletMini()+'</aside></div>'+
+  '<div class="shop-summary box gutter"><div aria-live="polite">'+
+  '<h3>Week '+week+' budget · '+cr(s.credits+income(s))+'</h3>'+
+  small(cr(s.credits)+' carried over + '+cr(income(s))+' payday')+'</div>'+
+  btn('skip','Start Week '+week,'mint big')+'</div>';
 }
 // A selection previews the purchase. Only the confirmation commits it.
 function upgradePicker(i,u,choices,target){
@@ -2801,12 +2891,15 @@ function input(action){
   const x=checkout(s);s=x.next;save();render();playCheckout(x,()=>receipt(x));return
  }
  case 'exchange':{
+  if(inGuide||locked()||s.u.converted)return;
   let v=Math.round(value(s));
   dialog('Points exchange',row('Available',pts(s.points))+'<div class="ticket"><h2>10,000 pts for '+cr(v)+'</h2>'+small('Instant spending credits · Once a week')+'</div>'+
   small('Base 1,500 credits'+(has(s,'Exchange')?' · Exchange +1,000':'')+(has(s,'Dividend')?' · Dividend +40%':''))+
-  (s.u.converted?'<b>Already exchanged this week</b>':s.points<10000?small('Earn another '+pts(10000-s.points)+' to exchange.'):'<p>This takes 10,000 points out of your trip balance.</p>'),btn('close','Cancel')+btn('convert','Exchange','yellow big',s.u.converted||s.points<10000||locked()));return
+  (s.points<10000?small('Earn another '+pts(10000-s.points)+' to exchange.'):'<p>This takes 10,000 points out of your trip balance.</p>'),btn('close','Cancel')+btn('convert','Exchange','yellow big',!canExchange(s)));return
  }
- case 'convert':convertPoints(s);close();say('Received '+cr(Math.round(value(s))));blip(3);break;
+ case 'convert':
+  if(inGuide||!panel.open||!canExchange(s))return;
+  convertPoints(s);close();say('Received '+cr(Math.round(value(s)))+' · Exchange used this week');blip(3);break;
  case 'plan':
  case 'setpromo':{
   if(inGuide||String(i)!==a||!navigatorEligible(s,i))return;
@@ -2840,6 +2933,14 @@ function input(action){
   revealCard(s);goto('gift');
   app.querySelector('[data-do="upgrade:2"]')?.closest?.('.shopcard')?.scrollIntoView({block:'center'});
   say('Revealed '+upgrades(s)[2].c);return;
+ case 'inspect-upgrade':{
+  if(inGuide||s.phase!=='upgrade')return;
+  const u=upgrades(s)[i];
+  if(!u?.c)return;
+  if(!u.sold&&s[u.unit]>=u.fee){upgradeDialog(i);return}
+  dialog(u.title,cardSheet(u.c,s)+small(u.sold?'Purchased this week.':u.desc),btn('close','Back to upgrades','big'));
+  return;
+ }
  case 'upgrade':upgradeDialog(i);return;
  case 'pick-upgrade':if(panel.open)upgradeDialog(i,b);return;
  case 'buy':{
@@ -3105,7 +3206,7 @@ function viewCard(c){
  const state=inGuide?practiceModel(guide).s:s;
  const x=preview(state).next;
  dialog(c,(state.cart.length?small('Progress includes your cart.'):'')+cardRules(c,x,true),
- btn('close','Done','big fit')+(!inGuide&&['Exchange','Dividend'].includes(c)&&state.phase==='shop'?btn('exchange','Exchange','mint'):''));
+ btn('close','Done','big fit')+(!inGuide&&['Exchange','Dividend'].includes(c)&&state.phase==='shop'?exchangeButton('Exchange','mint'):''));
 }
 // Read the same scoring lines used by the ledger, including older saved receipts.
 function rewardLabel(r,k,n){
@@ -3792,7 +3893,7 @@ function firstRunTip(place){
   body=offerSeal(c)+' Pay with '+c+' on a marked deal for '+pts(s.exclusive[c].pts)+' extra, once this week.';
  }
  if(place==='receipt'&&s.week<4){
-  body='You can shop again before ending the week. '+(s.points>=10000&&!s.u.converted?
+  body='You can shop again before ending the week. '+(canExchange(s)?
    'Once a week you can trade 10,000 trip points for '+cr(Math.round(value(s)))+'.':'Keep any unused credits for next week.');
  }
  if(place==='upgrade'&&s.week<4){

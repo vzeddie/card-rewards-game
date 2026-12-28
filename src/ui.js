@@ -213,10 +213,14 @@ function walletMini(x=s){
  return '<div class="walletmini">'+row('<b>My wallet · '+s.wallet.length+'/5</b>',btn('tab:wallet','View cards','link'))+s.wallet.map(c=>btn('card:'+c,chipcard(c)+'<div>'+cardName(c)+small(cardTag(c,x))+boostLines(c,s).map(small).join('')+'</div>','cardline plain')).join('')+'</div>'
 }
 const locked=()=>s.phase!=='shop';
+function exchangeButton(label,style){
+ return btn('exchange',s.u.converted?'Exchange used':label,style,locked()||s.u.converted,
+  s.u.converted?'Exchange used this week':label+' · Once per week');
+}
 function side(x){
  let n=s.cart.length;
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','View upgrades','yellow big fit')+'</div></aside>';
- return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+btn('exchange','Exchange','link')+'</div>'+
+ return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+exchangeButton('Exchange','link')+'</div>'+
  (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
  '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x.next)+'</aside>';
 }
@@ -277,7 +281,7 @@ function cardProgress(c,x=s){
 }
 function showWallet(){
  const cart=preview(s),after=cart.next;
- return section('My wallet · '+s.wallet.length+'/5',btn('exchange','Exchange points','yellow',locked()))+
+ return section('My wallet · '+s.wallet.length+'/5',exchangeButton('Exchange points','yellow'))+
  (s.cart.length?small('Progress includes reservations in your unpaid cart.'):'')+
  '<div class="walletgrid">'+s.wallet.map(c=>btn('card:'+c,cardSheet(c,s)+'<div class="card-status">'+cardProgress(c,after)+small(!s.u.offers.includes(c)&&after.u.offers.includes(c)?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c))+'</div>','walletitem box')).join('')+'</div>'+
  section('Merchant loyalty',tag('Once per month'))+
@@ -357,7 +361,7 @@ function ledger(){
 function cartDialog(keep=false){
  const x=preview(s);
  dialog('Your cart · '+s.cart.length,
- row('<b>'+cr(s.credits)+'</b>',btn('exchange','Exchange points','link'))+
+ row('<b>'+cr(s.credits)+'</b>',exchangeButton('Exchange points','link'))+
  btn('offers:cart',ic('tag')+'Week guide','plain offer-link')+
  (s.cart.length?feeReminder(x)+cartList(x.rows)+
  cartTotals(x):'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
@@ -372,7 +376,7 @@ function receipt(x){
  row('Credits left','<b>'+cr(s.credits)+'</b>')+row('Points balance','<b>'+pts(s.points)+'</b>')+progress(s.points,trip.goal)+
  small(left<=0?'Keep at least '+pts(trip.goal)+' through week 4 to book '+trip.name+'.':pts(left)+' to the trip.')+'</div>'+
  receiptStory(x)+firstRunTip('receipt')+
- (s.points>=10000&&!s.u.converted?btn('exchange','Exchange 10k pts for '+cr(Math.round(value(s))),'link'):'')+
+ (canExchange(s)?btn('exchange','Exchange 10k pts for '+cr(Math.round(value(s))),'link'):'')+
  '<div class="ticket col">'+x.rows.map((r,i)=>'<details class="details" style="--i:'+Math.min(i,5)+'" '+(x.rows.length<4?'open':'')+'><summary>'+row(dealName(r)+small(paidCard(r.card)),ptChip('+'+pts(r.pts)))+'</summary>'+breakdown(r)+'</details>').join('')+'</div></div>',
  btn('close','Shop more','big')+btn('end','End week '+s.week,'big mint'));
 }
@@ -383,11 +387,14 @@ function endModal(){
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
  '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Unspent credits roll over. This week’s stock and deals expire. Buy any upgrades you can afford or save for next week.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
 }
-function revealPanel(){
- if(!canReveal(s))return s.revealWeek?small('Monthly reveal used in week '+s.revealWeek+'.'):'';
- return '<div class="reveal-panel box"><div class="grow"><b>One free reveal this month</b>'+
-  small('Add a third card offer to this shop. It costs 4,000 PT to buy and expires when you leave.')+'</div>'+
-  btn('reveal',ic('plus')+'Reveal card','mint')+'</div>';
+function revealSlot(){
+ const ready=canReveal(s);
+ return btn('reveal',
+  '<span class="mystery-mark">'+(ready?'?':ic('lock'))+'</span>'+
+  '<b>'+(ready?'Reveal card':'Reveal used')+'</b>'+
+  small(ready?'One free reveal per month':'Used in week '+s.revealWeek)+
+  (ready?small('4,000 PT to buy'):''),
+  'mystery-slot',!ready);
 }
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
@@ -395,16 +402,34 @@ function upgradeButton(u,i){
  const label=locked?(u.t==='rank'?'Need a pair':'All boosted'):s[u.unit]<u.fee?'Need':'Buy';
  return btn('upgrade:'+i,label+' · '+(u.unit==='credits'?cr:pts)(u.fee),'yellow big',locked||s[u.unit]<u.fee);
 }
+function cardOffer(u,i){
+ const compact=btn('inspect-upgrade:'+i,chipcard(u.c)+'<b>'+u.c+'</b>'+small(cardTag(u.c))+
+  '<span>Details</span>','plain compact-offer',false,'View '+u.c+' details');
+ return '<article class="shopcard box col">'+(i===2?tag('Revealed this week','minty'):'')+
+  cardSheet(u.c,s)+compact+'<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+
+  upgradeButton(u,i)+'</article>';
+}
 function upgradeView(){
- const next=s.cal[s.week];
- return section('Week '+s.week+' complete',btn('tab:cal','Plan promotions','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Choose your upgrades</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div>'+revealPanel()+firstRunTip('upgrade')+'<div class="shop-summary box gutter">'+
- '<div>'+row('<b>Week '+(s.week+1)+' budget</b>',cr(s.credits+income(s)))+small('Each offer is available once. Unspent credits carry over.')+'</div>'+
- btn('skip','Start week '+(s.week+1),'mint big')+'</div><div class="layout"><div class="cardset">'+
- upgrades(s).map((u,i)=>'<div class="shopcard box col">'+(u.c&&i===2?tag('Revealed this week','minty'):'')+(u.c?cardSheet(u.c,s):'<h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>')+
- '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+
- upgradeButton(u,i)+'</div>').join('')+
- '<div class="shopcard box col"><h3>Ready to move on?</h3><p class="grow">Carry your balance forward. Start with '+cr(s.credits+income(s))+'.</p>'+btn('skip','Start week '+(s.week+1),'mint big')+'</div></div>'+
- '<aside class="right box">'+walletMini()+'</aside></div>'
+ const week=s.week+1,next=s.cal[week-1],offers=upgrades(s);
+ // The reveal inserts a card before the perks. Keep the original offer indices.
+ const count=offers.filter(u=>u.c).length;
+ const cardsRow=offers.slice(0,count).map(cardOffer).join('')+(count===2?revealSlot():'');
+ const perks=offers.slice(count).map((u,i)=>
+  '<article class="shopcard box col"><h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>'+
+  '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+upgradeButton(u,count+i)+'</article>').join('');
+ return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
+  '<p>Choose your upgrades for the next week</p>'+
+  '<div class="promo">'+ic('tag')+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
+  btn('tab:cal',ic('cal')+'Plan promotions','link')+'</div></section>'+
+  firstRunTip('upgrade')+
+  '<div class="layout upgrade-layout"><div class="upgrade-offers">'+
+  '<div class="cardset" role="group" aria-label="Card offers">'+cardsRow+'</div>'+
+  '<div class="cardset perk-set" role="group" aria-label="Other upgrades">'+perks+'</div></div>'+
+  '<aside class="right box">'+walletMini()+'</aside></div>'+
+  '<div class="shop-summary box gutter"><div aria-live="polite">'+
+  '<h3>Week '+week+' budget · '+cr(s.credits+income(s))+'</h3>'+
+  small(cr(s.credits)+' carried over + '+cr(income(s))+' payday')+'</div>'+
+  btn('skip','Start Week '+week,'mint big')+'</div>';
 }
 // A selection previews the purchase. Only the confirmation commits it.
 function upgradePicker(i,u,choices,target){
@@ -624,12 +649,15 @@ function input(action){
   const x=checkout(s);s=x.next;save();render();playCheckout(x,()=>receipt(x));return
  }
  case 'exchange':{
+  if(inGuide||locked()||s.u.converted)return;
   let v=Math.round(value(s));
   dialog('Points exchange',row('Available',pts(s.points))+'<div class="ticket"><h2>10,000 pts for '+cr(v)+'</h2>'+small('Instant spending credits · Once a week')+'</div>'+
   small('Base 1,500 credits'+(has(s,'Exchange')?' · Exchange +1,000':'')+(has(s,'Dividend')?' · Dividend +40%':''))+
-  (s.u.converted?'<b>Already exchanged this week</b>':s.points<10000?small('Earn another '+pts(10000-s.points)+' to exchange.'):'<p>This takes 10,000 points out of your trip balance.</p>'),btn('close','Cancel')+btn('convert','Exchange','yellow big',s.u.converted||s.points<10000||locked()));return
+  (s.points<10000?small('Earn another '+pts(10000-s.points)+' to exchange.'):'<p>This takes 10,000 points out of your trip balance.</p>'),btn('close','Cancel')+btn('convert','Exchange','yellow big',!canExchange(s)));return
  }
- case 'convert':convertPoints(s);close();say('Received '+cr(Math.round(value(s))));blip(3);break;
+ case 'convert':
+  if(inGuide||!panel.open||!canExchange(s))return;
+  convertPoints(s);close();say('Received '+cr(Math.round(value(s)))+' · Exchange used this week');blip(3);break;
  case 'plan':
  case 'setpromo':{
   if(inGuide||String(i)!==a||!navigatorEligible(s,i))return;
@@ -663,6 +691,14 @@ function input(action){
   revealCard(s);goto('gift');
   app.querySelector('[data-do="upgrade:2"]')?.closest?.('.shopcard')?.scrollIntoView({block:'center'});
   say('Revealed '+upgrades(s)[2].c);return;
+ case 'inspect-upgrade':{
+  if(inGuide||s.phase!=='upgrade')return;
+  const u=upgrades(s)[i];
+  if(!u?.c)return;
+  if(!u.sold&&s[u.unit]>=u.fee){upgradeDialog(i);return}
+  dialog(u.title,cardSheet(u.c,s)+small(u.sold?'Purchased this week.':u.desc),btn('close','Back to upgrades','big'));
+  return;
+ }
  case 'upgrade':upgradeDialog(i);return;
  case 'pick-upgrade':if(panel.open)upgradeDialog(i,b);return;
  case 'buy':{

@@ -48,7 +48,7 @@ function viewCard(c){
  const state=inGuide?practiceModel(guide).s:s;
  const x=preview(state).next;
  dialog(c,(state.cart.length?small('Progress includes your cart.'):'')+cardRules(c,x,true),
- btn('close','Done','big fit')+(!inGuide&&['Exchange','Dividend'].includes(c)&&state.phase==='shop'?btn('exchange','Exchange','mint'):''));
+ btn('close','Done','big fit')+(!inGuide&&['Exchange','Dividend'].includes(c)&&state.phase==='shop'?exchangeButton('Exchange','mint'):''));
 }
 // Read the same scoring lines used by the ledger, including older saved receipts.
 function rewardLabel(r,k,n){

@@ -10,7 +10,9 @@ After weeks 1–3, buy any number of affordable offers, once each, or move on wi
 
 Card boost adds 1 PT per CR once per card per run. A replaced card keeps its boost if you find it again. Family status requires both cards in the family. It can be upgraded again in later shops, pauses when the pair is split, and resumes when reunited. Locked offers stay in the shop and can become available if you buy a qualifying card there.
 
-Once per month, Reveal card shows one extra card for the current shop. It costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Start the next week explicitly when finished.
+Tap the gray third slot to reveal one extra card once per month. The reveal is free and the card costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Check the upcoming promotion above the cards and the next week’s budget below the upgrades. That budget includes your remaining credits and next payday. Start the next week when finished.
+
+Exchange is available once per shopping week, shared across all entry points. Trading 10,000 PT gives 1,500 CR by default. Exchange and Dividend change the amount, and the weekly limit stays the same.
 
 ### Weekly planning
 

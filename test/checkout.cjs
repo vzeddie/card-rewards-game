@@ -125,11 +125,28 @@ const samples=vm.runInContext(String.raw`(()=>{
  const firstMonth=copy(s);
  input('new');input('select:Reserve');input('close');assert.deepEqual(s,firstMonth);
  input('item:4');input('choose:Reserve');input('add');input('cart');input('pay');
- input('finish');input('reveal');input('close');assert(canReveal(s));
+ input('finish');
+ const shopHTML=app.innerHTML;
+ assert.match(shopHTML,/Week 1 Complete!.*Choose your upgrades for the next week/);
+ assert(shopHTML.includes('Week 2 · '+cats[s.cal[1].cat]+' +'+s.cal[1].rate+' PT/CR'));
+ assert.equal(shopHTML.match(/data-do="skip"/g).length,1);
+ assert(shopHTML.includes('Week 2 budget · '+cr(s.credits+income(s))));
+ assert(shopHTML.indexOf('data-do="upgrade:1"')<shopHTML.indexOf('data-do="reveal"'));
+ assert(shopHTML.indexOf('data-do="reveal"')<shopHTML.indexOf('data-do="upgrade:2"'));
+ assert(shopHTML.indexOf('data-do="upgrade:4"')<shopHTML.indexOf('Week 2 budget'));
+ assert(shopHTML.indexOf('Week 2 budget')<shopHTML.indexOf('Start Week 2'));
+ const beforeInspect=copy(s);
+ input('inspect-upgrade:1');assert(popup().includes(cardSheet(upgrades(s)[1].c,s)));input('close');
+ assert.deepEqual(s,beforeInspect);
+ input('reveal');input('close');assert(canReveal(s));
  input('reveal');input('reveal-now');assert.match(app.innerHTML,/Revealed this week/);
+ assert(!app.innerHTML.includes('data-do="reveal"'));
+ assert(app.innerHTML.indexOf('data-do="upgrade:2"')<app.innerHTML.indexOf('Other upgrades'));
  const offers=upgrades(s);s=loadSave();assert.deepEqual(upgrades(s),offers);
  input('tab:cal');input('tab:gift');assert(!canReveal(s));
  input('skip');input('next');input('finish');assert(!canReveal(s));
+ assert.match(app.innerHTML,/data-do="reveal" disabled/);
+ assert.match(app.innerHTML,/Used in week 1/);
  input('replay');assert.deepEqual(s,firstMonth);
  for(const id of [4,5]){input('item:'+id);input('choose:Reserve');input('add')}
  input('cart');input('pay');input('finish');input('reveal');input('reveal-now');
@@ -140,6 +157,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.match(app.innerHTML,/Purchased/);assert.doesNotMatch(app.innerHTML,/data-do="upgrade:2"/);
  s=loadSave();assert(upgrades(s)[2].sold);
  input('upgrade:0');input('buy:0');assert.equal(s.wallet.length,3);
+ assert(app.innerHTML.includes('Week 2 budget · '+cr(s.credits+income(s))));
  assert.equal(s.week,1);input('skip');input('next');assert.equal(s.week,2);
  assert.equal(s.phase,'shop');assert(!canReveal(s));
  input('new');input('mode:custom');assert.match(popup(),/Choose any three/);
@@ -271,6 +289,25 @@ const samples=vm.runInContext(String.raw`(()=>{
   input('replay');assert.equal(s.trip,route);
  }
  // Read an old v1 cart and preserve both generations of discounted ledger entries.
+ // One shared exchange, including after a checkout and reloading the saved month.
+ s=newRun('ONCE',['Exchange','Dividend','Reserve']);s.points=30000;
+ input('tab:wallet');input('exchange');assert.match(popup(),/10,000 pts for 3,500 cr/);
+ input('convert');assert.equal(s.points,20000);assert.equal(s.credits,9500);
+ const exchanged=copy(s);
+ input('convert');input('exchange');assert(!panel.open);assert.deepEqual(s,exchanged);
+ const spentExchange=/data-do="exchange" disabled [^>]*>Exchange used/;
+ assert.match(app.innerHTML,spentExchange);
+ for(const action of ['cart','card:Dividend','card:Exchange']){
+  input(action);assert.match(popup(),spentExchange);input('convert');input('close');
+ }
+ assert.deepEqual(s,exchanged);
+ s=loadSave();input('tab:shop');assert.match(app.innerHTML,spentExchange);
+ input('item:4');input('choose:Exchange');input('add');input('cart');input('pay');
+ assert(!popup().includes('data-do="exchange"'));assert(!canExchange(s));
+ assert.equal(s.log.filter(r=>r.kind==='Points exchange').length,1);
+ input('finish');assert(!canExchange(s));input('next');assert(canExchange(s));
+ input('cart');input('exchange');input('convert');
+ assert.equal(s.log.filter(r=>r.kind==='Points exchange').length,2);
  // Weekly promotion and Seasonal track separate allowances in the same unpaid cart.
  s=newRun('PLANNER',['Seasonal','Signature','Crown'],'tour');s.points=15000;
  s.cal[0]={cat:2,rate:3,locked:false};s.cal[1]={cat:3,rate:2,locked:false};
@@ -386,7 +423,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  const T='Trio',S='Signature',P='Summit';
  basket([[8,T],[8,T],[9,T],[4,S],[12,S],[1,T]],25800);
  upgrade('card',P);
- input('convert');
+ input('exchange');input('convert');
  basket([[5,T],[14,T],[7,S],[1,P],[1,T],[0,S]],49250);
  upgrade('raise');upgrade('voucher');
  const jackpot=basket([[7,P,true]],83400);
