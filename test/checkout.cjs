@@ -8,7 +8,7 @@ const element={querySelector:()=>null,showModal(){this.open=true},close(){this.o
 const elements={'starter-options':{},seed:{value:'DRAFT8'},app:{...element,querySelector:()=>({focus(){}})},panel:{...element,querySelector:sel=>sel==='[data-do="start"]'?{}:null},notice:{}};
 const document={getElementById:id=>elements[id],addEventListener(){},createTreeWalker:()=>({nextNode:()=>false})};
 const window={location:{reload(){}},scrollTo(){},addEventListener(){}};
-const context=vm.createContext({localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
+const context=vm.createContext({checkPaper,localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
 new vm.Script(code).runInContext(context);
 const samples=vm.runInContext(String.raw`(()=>{
  const popup=()=>panel.innerHTML;
@@ -82,6 +82,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  const view=checkoutTrip(receipt,true);assert.equal(view.goal,80000);assert.equal(view.crossing,-1);
  const threshold=checkoutTrip({...receipt,next:{...receipt.next,points:80500}},true);
  assert.equal(threshold.crossing,1);
+ checkPaper({...receipt,next:{...receipt.next,points:80500}});
  assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:108000}},true).crossing,-1);
  assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:150000}},false).crossing,1);
  assert.match(app.innerHTML,/×2 Evergreen/);assert.match(app.innerHTML,/paid-card/);
@@ -475,3 +476,58 @@ const samples=vm.runInContext(String.raw`(()=>{
  return samples;
 })()`,context);
 console.log('Effect previews, edits, removals, Navigator, receipt playback, repeated pay and '+samples+' stacked checkouts passed');
+
+// Step the actual playback loop through the handoff between two paper slips.
+// Only the browser's drawing, sound and frame scheduling are substituted.
+function checkPaper(cart){
+ const stub=()=>({
+  ...element,dataset:{},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},
+  animate(){},replaceChildren(){},append(){},getBoundingClientRect:()=>({top:0,left:0,width:50,height:50})
+ });
+ const strips=[],till=stub(),printer=stub();
+ const display={...stub(),querySelector:q=>q==='.paystrip'?strips[0]:till};
+ display.showModal=function(){
+  strips.length=0;
+  for(const match of this.innerHTML.matchAll(/class="paystrip row"/g)){
+   const slip=stub(),points={textContent:''};
+   slip.parentElement=printer;slip.querySelector=()=>points;slip.points=points;
+   slip.classList.add=cls=>{if(cls==='cut')slip.cut=true};
+   slip.remove=()=>assert.equal(strips.shift(),slip);
+   strips.push(slip);
+  }
+ };
+ const nodes={settlement:display,app:{...elements.app},panel:{...elements.panel}};
+ const screen={...document,getElementById:k=>k==='spotlight'?null:(nodes[k]??=stub()),createElement:stub,createDocumentFragment:stub};
+ let frame,finished=0,reduced=false;
+ const player=vm.createContext({document:screen,window,NodeFilter:{},localStorage:{getItem:()=>null,setItem(){}},
+  setTimeout(){},clearTimeout(){},requestAnimationFrame:fn=>{frame=fn;return 1},cancelAnimationFrame(){frame=null},
+  matchMedia:()=>({matches:reduced}),cart,finish:()=>finished++});
+ vm.runInContext(code,player);
+ for(const id of ['tripFill','trail'])screen.getElementById(id).parentElement=stub();
+ const run=expr=>vm.runInContext(expr,player);
+ const start=()=>run('playCheckout(cart,finish)');
+ start();
+ assert.equal(strips.length,2);
+ let clock=0;
+ for(let i=0;i<cart.rows.length;i++){
+  const slip=strips[0],row=cart.rows[i],crossing=i===1;
+  const beat=run('paymentBeats(cart.rows['+i+'],2,'+crossing+')');
+  const tick=ms=>frame(clock+ms);
+  tick(0);assert(!slip.cut);assert(nodes.paying.innerHTML.includes(row.kind));
+  tick(beat.bankAt-1);assert.equal(nodes.hitValue.textContent,'+'+row.pts.toLocaleString('en-US'));
+  assert(!slip.cut);assert(!slip.points.textContent);
+  tick(beat.bankAt);assert.equal(slip.points.textContent,nodes.hitValue.textContent+' pts');
+  tick(beat.bankEnd);assert.equal(nodes.printPass.hidden,!crossing);
+  assert(beat.ripAt-beat.bankEnd>=(crossing?1540:200));
+  tick(beat.ripAt-1);assert(!slip.cut);
+  tick(beat.ripAt);assert(slip.cut);assert.equal(finished,0);
+  assert(beat.end-beat.ripAt>=450);
+  tick(beat.end-1);assert.equal(strips[0],slip);
+  tick(beat.end);assert.equal(strips.length,1-i);
+  clock+=beat.end+20;
+ }
+ assert.equal(finished,1);assert.equal(frame,null);
+ start();frame(0);frame(10000);assert(strips[0].cut);
+ const stale=frame;run('endCheckout()');stale(11000);assert.equal(finished,2);
+ reduced=true;start();assert.equal(finished,3);assert.equal(frame,null);
+}

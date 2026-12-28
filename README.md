@@ -22,7 +22,7 @@ The promotion calendar covers four seven-day weeks. Reserve one visible future w
 
 After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and increases the selected category’s odds for future draws. Hidden weeks redraw immediately. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
 
-Checkout holds each purchase’s final score for an extra 1.2 seconds, even for long carts. Skip and reduced motion still take you straight to the receipt. The shop no longer tracks bookmarks.
+Checkout keeps the receipt item in view during the swipe, holds the final score for an extra 1.2 seconds, then prints the points as they enter the trip meter. The paper tears away before the next swipe. Skip and reduced motion still take you straight to the receipt. The shop no longer tracks bookmarks.
 
 ### Comparing strategies
 
