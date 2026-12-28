@@ -312,3 +312,7 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .reveal-panel small{margin-top:3px}
 .reveal-panel button{flex:1 0 auto}
 .shopcard>.tag{align-self:flex-start}
+.shop-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:12px 0}
+.shop-summary>div{flex:1 1 250px}
+.shop-summary button{flex:1 0 auto;max-width:260px}
+.purchased{display:flex;align-items:center;justify-content:center;gap:8px;background:#def7eb;color:#155343;border-radius:12px;padding:13px;font-weight:700}

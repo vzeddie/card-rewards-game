@@ -64,7 +64,7 @@ check('spend loyalty across weeks, one use',()=>{
 });
 check('credit lines, wallet cap and replacements',()=>{
  let s=newRun('A');
- for(let w=1;w<=3;w++){end(s);const next=upgrades(s)[0].c;advance(s,0,w===3?s.wallet[0]:undefined);eq(s.wallet.length,Math.min(w+3,5));eq(income(s),5000+Math.min(w,2)*400+1000*Number(has(s,'Reserve')));eq(has(s,next),true)}
+ for(let w=1;w<=3;w++){end(s);const next=upgrades(s)[0].c;advance(s,0,w===3?s.wallet[0]:undefined);eq(s.wallet.length,Math.min(w+3,5));eq(income(s),5000+1000*Number(has(s,'Reserve')));eq(has(s,next),true)}
 });
 check('upgrade costs, targets, vouchers',()=>{
  for(const type of ['rank','mod','raise','voucher','card']){
@@ -339,15 +339,53 @@ check('Navigator acquired late, exercised during upgrade, persists after replace
  s.wallet.push('Navigator');eq(navigatorEligible(s,3),false);
  eq(newRun('PLAN',s.wallet).navigatorUsed,false);
 });
-check('seeded drafts keep the market independent of how starters were chosen',()=>{
- for(let i=0;i<50;i++)for(const first of names){
-  const seed='DRAFT'+i,offers=starterOffers(seed,first);
-  eq(offers,starterOffers(seed,first));eq(offers.length,4);eq(new Set([first,...offers]).size,5);
-  const w=[first,offers[0],offers[2]],run=newRun(seed,w,'tour','draft');
-  eq({...run,mode:'custom'},newRun(seed,w,'tour'));
-  assert.throws(()=>newRun(seed,[first,first,offers[2]],'tour','draft'));
-  assert.throws(()=>newRun(seed,[first,offers[0],names.find(c=>c!==first&&!offers.includes(c))],'tour','draft'));
+check('one of three, stable draft, unchanged markets and no extra slot income',()=>{
+ const seen=new Set();
+ for(let i=0;i<200;i++){
+  const seed='DRAFT'+i,offers=starterOffers(seed);
+  eq(offers,starterOffers(seed));eq(offers.length,3);eq(new Set(offers).size,3);
+  for(const first of offers){
+   seen.add(first);
+   const w=[first],run=newRun(seed,w,'tour','draft');
+   eq({...run,mode:'custom'},newRun(seed,w,'tour'));
+   eq(run.deals,newRun(seed).deals);
+   eq(run.wallet,w);eq(income(run),first==='Reserve'?6000:5000);
+  }
+  assert.throws(()=>newRun(seed,offers,'cruise','draft'));
+  assert.throws(()=>newRun(seed,[names.find(c=>!offers.includes(c))],'tour','draft'));
  }
+ eq(seen.size,names.length);
+ for(let size=1;size<=5;size++)eq(income(newRun('PAY',names.filter(c=>c!=='Reserve').slice(0,size))),5000);
+});
+check('buy once per offer, stable after late reveal, replace at five, reset on payday',()=>{
+ for(let i=0;i<40;i++){
+  const s=newRun('CART'+i);s.points=40000;assert.throws(()=>buyUpgrade(s,0));
+  end(s);
+  const original=upgrades(s),expected=copy(s);
+  revealCard(expected);
+  const take=j=>{
+   const u=upgrades(s)[j],balance=s[u.unit],target=['rank','mod'].includes(u.t)?s.wallet[0]:undefined;
+   buyUpgrade(s,j,target);
+   eq(s[u.unit],balance-u.fee);eq(s.phase,'upgrade');eq(s.week,1);
+   assert.throws(()=>buyUpgrade(s,j,target));
+   eq(upgrades(copy(s))[j].sold,true);
+  };
+  take(0);take(2);
+  eq(upgrades(s).map(u=>u.title),original.map(u=>u.title));
+  revealCard(s);eq(upgrades(s).map(u=>u.title),upgrades(expected).map(u=>u.title));
+  eq(upgrades(s)[3].sold,true);assert.throws(()=>buyUpgrade(s,3,s.wallet[0]));
+  take(1);take(4);take(5);eq(s.wallet.length,5);
+  const before=copy(s);assert.throws(()=>buyUpgrade(s,2));eq(s,before);
+  const old=s.wallet[0];buyUpgrade(s,2,old);eq(s.wallet.length,5);eq(has(s,old),false);
+  eq(upgrades(s).every(u=>u.sold),true);eq(s.revealWeek,1);
+  const carried=s.credits;advance(s);eq(s.credits,carried+income(s));
+  eq(s.week,2);eq(upgrades(s).some(u=>u.sold),false);
+ }
+});
+check('an unaffordable purchase leaves the shop intact',()=>{
+ const s=newRun('NOFUNDS');end(s);s.credits=599;s.points=3999;
+ const start=copy(s);for(const i of [0,1,99])assert.throws(()=>buyUpgrade(s,i));
+ eq(s,start);
 });
 check('reveal once, free to see, costs points to take, expires on advance',()=>{
  for(let w=1;w<=3;w++)for(let i=0;i<25;i++){

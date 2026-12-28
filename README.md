@@ -2,11 +2,24 @@
 
 PerkMart is the fictional shop. The game title is open. This build asks whether ordering a small payment to set up a much larger one makes four weeks of deals worth replaying.
 
-## Wallet draft playtest
+## One-card draft playtest
 
-**Wallet draft** is the default for new runs on all three trips. Choose a first card from all ten, then pick two of the four offered. The same seed and first card reproduce the same four choices. **Custom Mode** lets you choose any three starters or deal three at random. To replay a previous test, match its seed, trip and starting cards.
+Choose one of three cards on any trip. The seed fixes the draft, while the market uses its own random stream. Custom Mode still lets you choose any three of the ten cards. Older three-card drafts replay in Custom Mode.
 
-Once per month in either mode, use **Reveal card** in the upgrade shop after week 1, 2 or 3. Seeing the third card is free. It stays available for that shop only. Taking it costs 4,000 PT and uses that week's upgrade. You can still take a different offer or skip. Replaying the month restores the reveal.
+After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Selling is unavailable.
+
+Once per month, Reveal card shows one extra card for the current shop. It costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Start the next week explicitly when finished.
+
+### Comparing strategies
+
+Run `node test/strategy.cjs tour solo 900000 200 16` for one line of JSON per run. The arguments are trip, policy, first seed, count, beam width and optional seed prefix. Use `cruise`, `resort` or `tour`. Use `0 200 16 DEPTH` for the old diagnostic seeds.
+
+- `solo` keeps the starter and buys perks. `soloOnce` limits it to one purchase per shop. `soloBare` skips all upgrades.
+- `pair` looks for family partners and premium cards up to three slots. `duo` only buys its starter’s partner.
+- `wide` fills the wallet and replaces low-priority cards. `economy` chases Higher payday, Exchange, Reserve and Dividend. `common` uses the economy shop with the standard opener.
+- `flex` buys perks and selected cards, favoring an early second card on Tour. `greedy` uses that same shop with immediate points per credit. `single` allows one purchase per shop.
+- `bash test/strategies.sh /path/to/output` reruns all 20 policies over three batches of 200 seeds for each trip with Node 24. The simulator sees draft options, current deals and prices, owned offers, and visible promotions. It values legal payment sequences using the game scorer. It does not consult unseen stock, future shops, or past results on the seed.
+- Run `node test/replay-strategies.cjs /path/to/output` to verify every recorded route against the game engine. Append `900005 tour flex` to print the ordered checkouts, exchanges and upgrade choices for one seed.
 
 ## Reviewing this build
 
@@ -50,7 +63,7 @@ The purchase scorer, rates, goals, fixed practice inventory and safety threshold
 1. Find a heart on a 2,000 CR deal in practice. Choose Signature, check its rate and pay. Open the receipt to connect the rate to the points. Try Trio in week two and check which categories count.
 2. Jump to week three from a fresh practice month. Add Alpine cabin and Lagoon villa on Signature. Find the setup and claim before Pay. Preview Trio on the cabin, cancel and check the link again. Remove one stay and watch the tracker. With both original lines restored in order, Pay reveals 4,000 and 24,000 PT.
 3. Start a cruise with Navigator. Compare the week-three rate before and after choosing another category. Verify the reservation in Calendar and the free entry in Ledger. Check whether the deals that arrive fit your plan.
-4. Replay cruise seed `916530` with Trio, Signature and Exchange. The exact actions in `test/checkout.cjs` cover an 83,400 PT flight, a second checkout crossing the goal, a voucher taking the balance below it, and a 190,275 PT finish.
+4. Use Custom Mode to replay cruise seed `916530` with Trio, Signature and Exchange. Buy Higher payday alongside the week-two voucher. The exact actions in `test/checkout.cjs` cover an 83,400 PT flight, a second checkout crossing the goal, a voucher taking the balance below it, and a 186,575 PT finish.
 
 ### Pre-alpha 0.8 diagnostics
 
@@ -107,9 +120,9 @@ For a first-time playtest, choose **Reset Everything** from **Weeks** in the tut
 
 ## Rules being tested
 
-A four-week run starts with three cards from five families. Earn 150,000 points by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per run. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
+A four-week draft starts with one card. Earn 150,000 points for Cruise, 185,000 for Resort week or 195,000 for World tour by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per run. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
 
-Provisional values include 400 credits per week for each extra wallet slot, +1,500 from a higher payday, a 2,000-credit weekly promotion cap and once-weekly card offers. Calendar changes never guarantee the inventory. The prototype uses all ten cards from the start so players can test different combinations. No permanent power progression.
+Provisional values include 5,000 base credits per week, +1,000 for Reserve, +1,500 per Higher payday upgrade, a 2,000-credit weekly promotion cap and once-weekly card offers. Calendar changes never guarantee the inventory. The prototype uses all ten cards from the start so players can test different combinations. No permanent power progression.
 
 ## Historical experiments and playtest records
 

@@ -170,7 +170,7 @@ function lessonDone(m){
  '<h1>'+(won?'Island weekend booked!':pts(weekendGoal-b.points)+' short of the trip')+'</h1>'+
  '<div class="ticket col">'+weeks.map(w=>row('<b>Week '+w.week+'</b>'+small(cr(w.spent)),ptChip('+'+pts(w.earned))+(w.fee?small(weekTags[w.pick]+' · −'+pts(w.fee)):''))
  ).join('')+row('<b>Trip total</b>',ptChip(money(b.points)+' / '+pts(weekendGoal)),'ticketfoot')+'</div>'+
- '<p>'+(won?'You’re ready for the 150,000 point cruise. Your next wallet starts with three cards. Each card gets its own weekly offer.':replay)+(fullInProgress()?' Your full game is saved.':'')+'</p>'+
+ '<p>'+(won?'You’re ready for the 150,000 point cruise. Pick one of three cards and build your wallet between weeks. Each card gets its own weekly offer.':replay)+(fullInProgress()?' Your full game is saved.':'')+'</p>'+
  (won?'':'<details class="details"><summary>One hint for the retry</summary><p>'+clue+'</p></details>'+btn('learn:retry','Retry week 4','fit big mint'))+btn('learn:exit',fullLabel(),'big fit yellow')+btn('learn:reset','Replay month','link fit')+'</div></div>';
 }
 function repairLesson(m,back){

@@ -27,7 +27,7 @@ for(const menu of ['menu','learn:options']){
  act('learn:exit');act('mode:custom');act('start');
  act('layout:list');
  act('sound');
- for(let i=1;i<=4;i++){act('finish');if(i<4)act('next:-1')}
+ for(let i=1;i<=4;i++){act('finish');if(i<4)act('next')}
  assert.equal(JSON.parse(data.get('perk-mart-run-01-recent')).length,1);
  if(menu==='learn:options')act('learn:resume');
  data.set('perk-mart-run-01-tutorial-v1','{"active":false}');

@@ -64,7 +64,7 @@ function rng(seed,...tags){
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 function shuffle(r,a){let out=[...a];for(let i=out.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 const has=(s,c)=>s.wallet.includes(c);
-const income=s=>PAY+s.raise+Math.max(0,s.wallet.length-3)*400+(has(s,'Reserve')?1000:0);
+const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0);
 const value=s=>(has(s,'Exchange')?2500:1500)*(has(s,'Dividend')?1.4:1);
 const visible=(s,i)=>i!==2||s.week>=2||has(s,'Navigator')||s.peek;
 const partners=['Evergreen','Orchard'];
@@ -75,15 +75,12 @@ function forecast(s,i){
  return {cat:pick(r,pool),rate:pick(r,[2,3,3,4]),locked:false};
 }
 // A separate shuffle keeps the market identical for a given seed in both modes.
-function starterOffers(seed,first){
- if(!names.includes(first))throw Error('Choose a first card');
- return shuffle(rng(seed,'draft'),names).filter(c=>c!==first).slice(0,4);
+function starterOffers(seed){
+ return shuffle(rng(seed,'draft'),names).slice(0,3);
 }
 function validStarters(seed,wallet,mode){
- if(wallet.length!==3||new Set(wallet).size!==3||!wallet.every(c=>names.includes(c)))return false;
- if(mode==='custom')return true;
- const pool=starterOffers(seed,wallet[0]);
- return mode==='draft'&&wallet.slice(1).every(c=>pool.includes(c));
+ if(mode==='draft')return wallet.length===1&&starterOffers(seed).includes(wallet[0]);
+ return mode==='custom'&&wallet.length===3&&new Set(wallet).size===3&&wallet.every(c=>names.includes(c));
 }
 function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise',mode='custom'){
  if(mode==='draft'&&!validStarters(seed,wallet,mode))throw Error('Invalid draft');
@@ -225,27 +222,46 @@ function revealCard(s){
  s.revealWeek=s.week;
 }
 function upgrades(s){
- const r=rng(s.seed,'shop',s.week);
- let pool=shuffle(r,names.filter(c=>!has(s,c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'+400 CR each payday for the new slot.':'Replaces one of your five cards.',fee:i?4000:600,unit:i?'points':'credits'}));
+ // Keep the original pool even after purchases and replacements. A late reveal
+ // inserts a card before the perks, so record sales by identity, never index.
+ const r=rng(s.seed,'shop',s.week),opening=s.upgradeShop?.opening||s.wallet;
+ let pool=shuffle(r,names.filter(c=>!opening.includes(c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'Add this card to your wallet.':'Replaces one of your five cards.',fee:i?4000:600,unit:i?'points':'credits'}));
  const choices=[
   {t:'raise',title:'Higher payday',desc:'+1,500 credits every remaining week.',fee:6500,unit:'points'},
   {t:'rank',title:'Family status',desc:'+1 point per credit on all cards in a family, including future cards.',fee:650,unit:'credits'},
   {t:'mod',title:'Card boost',desc:'+1 point per credit on one card for the rest of the run.',fee:3000,unit:'points'}];
- return [...pool,...shuffle(r,choices).slice(0,2),{t:'voucher',title:'Gold voucher',desc:'1.5× on one future purchase. Apply in the cart before paying.',fee:5500,unit:'points'}];
+ return [...pool,...shuffle(r,choices).slice(0,2),{t:'voucher',title:'Gold voucher',desc:'1.5× on one future purchase. Apply in the cart before paying.',fee:5500,unit:'points'}]
+  .map(u=>({...u,sold:s.upgradeShop?.bought.includes(u.c||u.t)??false}));
 }
-function advance(s,index=-1,target){
- if(s.phase!=='upgrade'||s.week>=4||s.cart.length)throw Error('Cannot advance');
- if(index>=0){
-  const {t,c,title,fee,unit}=upgrades(s)[index];
-  if(['mod','rank'].includes(t)&&!has(s,target))throw Error('Choose a card');
-  if(t==='card'&&s.wallet.length===5&&!has(s,target))throw Error('Replace a card');
-  pay(s,fee,unit,title+(target?' · '+target:''));
-  if(t==='raise')s.raise+=1500;
-  if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}
-  if(t==='mod')s.bonus[target]=(s.bonus[target]||0)+1;
-  if(t==='voucher')s.voucher++;
-  if(t==='card'){if(s.wallet.length===5)s.wallet.splice(s.wallet.indexOf(target),1);s.wallet.push(c)}
+function checkUpgradePhase(s){
+ if(s.phase!=='upgrade'||s.week>=WEEKS||s.cart.length)throw Error('Cannot upgrade');
+}
+function buyUpgrade(s,index,target){
+ checkUpgradePhase(s);
+ const u=upgrades(s)[index];
+ if(!u||u.sold)throw Error('Offer unavailable');
+ const {t,c,title,fee,unit}=u;
+ if(['mod','rank'].includes(t)&&!has(s,target))throw Error('Choose a card');
+ if(t==='card'&&s.wallet.length===5&&!has(s,target))throw Error('Replace a card');
+ const replacement=t==='card'&&s.wallet.length===5;
+ const detail=replacement?' · replaced '+target:target&&t!=='card'?' · '+target:'';
+ pay(s,fee,unit,title+detail);
+ s.upgradeShop??={opening:[...s.wallet],bought:[]};
+ s.upgradeShop.bought.push(c||t);
+ if(t==='raise')s.raise+=1500;
+ if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}
+ if(t==='mod')s.bonus[target]=(s.bonus[target]||0)+1;
+ if(t==='voucher')s.voucher++;
+ if(t==='card'){
+  if(replacement)s.wallet.splice(s.wallet.indexOf(target),1);
+  s.wallet.push(c);
  }
+}
+// Practice and single-purchase callers may still pass an offer on the way out.
+function advance(s,index=-1,target){
+ checkUpgradePhase(s);
+ if(index>=0)buyUpgrade(s,index,target);
+ delete s.upgradeShop;
  s.week++;startWeek(s);
 }
 function end(s){
