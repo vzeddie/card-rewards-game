@@ -129,18 +129,17 @@
 @keyframes print-pass{from{opacity:0;transform:translateY(-50%) rotate(-5deg)}to{opacity:1;transform:none}}
 @keyframes hit-ring{0%{outline:6px solid #fbe786;outline-offset:-6px}100%{outline:1px solid transparent;outline-offset:-24px;box-shadow:inset 0 0 28px #8644df}}
 @keyframes turn-light{to{transform:rotate(1turn)}}
-/* Rotate around the stripe corner, tucked under the rail. The card's
-   width becomes its vertical travel offset at the bottom stop. */
+/* Anchor the card's bottom-left corner inside the rail during the swipe. */
 @keyframes swipe-down{
- 0%{left:calc(89% + 16px);top:6%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%);opacity:0}
- 32%,42%{left:calc(89% + 16px);top:6%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-12%);opacity:1;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
- 100%{left:calc(89% + 16px);top:90%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
+ 0%{left:calc(89% + 16px);top:6%;transform:rotate(-90deg) scaleX(var(--swipe-scale)) translate(0,-100%);opacity:0}
+ 32%,42%{left:calc(89% + 16px);top:6%;transform:rotate(-90deg) scaleX(var(--swipe-scale)) translate(-88%,-100%);opacity:1;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+ 100%{left:calc(89% + 16px);top:90%;transform:rotate(-90deg) scaleX(var(--swipe-scale)) translate(0,-100%)}
 }
 @keyframes card-rebound{
- 0%,12%{left:calc(89% + 16px);top:90%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
- 32%{left:68%;top:81%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
- 76%{left:-4%;top:13%;transform:rotate(-11deg) scaleX(1) translateX(0)}
- 100%{left:-3%;top:12%;transform:rotate(-7deg) scaleX(1) translateX(0)}
+ 0%,12%{left:calc(89% + 16px);top:90%;transform:rotate(-90deg) scaleX(var(--swipe-scale)) translate(0,-100%)}
+ 32%{left:68%;top:81%;transform:rotate(-90deg) scaleX(var(--swipe-scale)) translate(0,-100%)}
+ 76%{left:-4%;top:13%;transform:rotate(-11deg) scaleX(1) translate(0,0)}
+ 100%{left:-3%;top:12%;transform:rotate(-7deg) scaleX(1) translate(0,0)}
 }
 @keyframes reader-in{from{transform:translateX(45%);opacity:0}}
 @keyframes reader-out{0%,44%{opacity:1}100%{opacity:0;transform:translateX(90%)}}
