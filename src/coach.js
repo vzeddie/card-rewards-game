@@ -41,19 +41,25 @@ function offerTips(m){
  if(tipState.seen.includes(key))return;
  const steps=checkpoints(m);
  if(!steps.length)return;
+ if(key==='1-shop'&&!tipState.seen.includes('0-welcome')){
+  steps.unshift([null,'Welcome to Rewards Roguelike!',
+   'Your <strong>credit cards</strong> are ready to earn you points! Pick what to buy and which card to use to get the most out of every credit.<br><br>Save up <b>'+money(weekendGoal)+' points</b> in four weeks to claim the grand prize — <b>an island weekend!</b>']);
+ }
  tipTour={key,steps,step:0};
  drawTip();
 }
 function drawTip(){
  const {steps,step,key}=tipTour;
  const [selector,title,copy]=steps[step],last=step===steps.length-1;
- const target=app.querySelector(selector);
- if(!target){stepTip();return}
+ const welcome=selector===null;
+ const target=welcome?null:app.querySelector(selector);
+ if(!welcome&&!target){stepTip();return}
  tipTour.target=target;
- spotlight.innerHTML='<div class="spot-ring" aria-hidden="true"></div><div class="tipcard col">'+
- '<div class="guide-kicker">Week '+key[0]+' · '+(steps.length>1?'Tip '+(step+1)+' of '+steps.length:'Quick tip')+'</div>'+
+ spotlight.innerHTML=(welcome?
+ '<div class="tipcard col welcome"><div class="tripart" aria-hidden="true"></div>':
+ '<div class="spot-ring" aria-hidden="true"></div><div class="tipcard col"><div class="guide-kicker">Week '+key[0]+' · Quick tip</div>')+
  '<h2 id="tipTitle">'+title+'</h2><p id="tipBody">'+copy+'</p><div class="row">'+
- btn('tip-skip','Skip tips','big')+btn('tip-next',last?'Got it':'Next','big yellow')+'</div>'+
+ btn('tip-skip','Skip tips','big')+btn('tip-next',welcome?'Let’s shop':last?'Got it':'Next','big yellow')+'</div>'+
  (key==='1-shop'?btn('learn:exit','Skip tutorial','link'):'')+'</div>';
  markCurrencies(spotlight);
  if(!spotlight.open)spotlight.showModal();
@@ -61,7 +67,7 @@ function drawTip(){
  positionTip();
 }
 function positionTip(){
- if(!tipTour||!spotlight.open)return;
+ if(!tipTour?.target||!spotlight.open)return;
  const {target}=tipTour,box=spotlight.querySelector('.tipcard'),ring=spotlight.querySelector('.spot-ring');
  const W=spotlight.clientWidth,H=spotlight.clientHeight;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -95,6 +101,10 @@ function dismissTip(){
 }
 function stepTip(skip=false){
  if(!tipTour)return;
+ if(tipTour.steps[tipTour.step][0]===null){
+  tipState.seen.push('0-welcome');
+  storeGuide();
+ }
  if(!skip&&++tipTour.step<tipTour.steps.length){drawTip();return}
  if(skip)tipState.off=true;
  tipState.seen.push(tipTour.key);storeGuide();dismissTip();

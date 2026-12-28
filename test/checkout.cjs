@@ -303,7 +303,16 @@ const samples=vm.runInContext(String.raw`(()=>{
    assert.equal(stages.at(-1).factor,1.5);
    const beats=paymentBeats(r,10);
    assert.equal(beats.steps.at(-1).kind,'voucher');
-   assert(beats.steps.at(-1).ms>=800);
+   const combo=beats.steps.filter(step=>step.factor>1);
+   assert(combo[0].ms>=800);
+   combo.forEach((hit,i)=>{
+    assert.equal(hit.combo,i+1);
+    assert(hit.at<hit.strike&&hit.strike<hit.at+hit.ms);
+    if(i){
+     assert(hit.ms<combo[i-1].ms);
+     assert(hit.shake>combo[i-1].shake);
+    }
+   });
    assert(beats.end>beats.bankAt);
    assert(beats.steps.every((step,i)=>i===0||step.at>beats.steps[i-1].at));
    assert.equal(beats.steps.at(-1).total,r.pts);

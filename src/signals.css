@@ -69,12 +69,32 @@
 .trip-track>div{width:100%;height:100%;transform-origin:left;background:repeating-linear-gradient(115deg,#84edce 0 14px,#51cfb1 14px 17px)}
 .paystage .rays{opacity:calc(.18 + var(--power)*.63);transition:opacity .17s}
 .paystage.high .rays{animation:turn-light 10s linear infinite;inset:-25%}
-.paystage.impact{box-shadow:inset 0 0 0 5px #e4aaff,inset 0 0 44px #be5fff;animation:hit-ring .62s both}
+.paystage.impact{box-shadow:inset 0 0 0 5px #e4aaff,inset 0 0 44px #be5fff;animation:hit-ring calc(var(--beat)*.7) both}
 .paystage[data-beat=voucher] .rays{background:repeating-conic-gradient(#ffe67aa1 0deg 3deg,transparent 4deg 14deg)}
 .paystage[data-beat=loyalty] .rays{background:repeating-conic-gradient(#9affc880 0deg 4deg,transparent 6deg 18deg)}
 .paystage{overflow:hidden}
-#swipeCard{top:10%}
-#swipeCard .plastic{animation:deal-down calc(340ms * var(--pace)) cubic-bezier(.18,.95,.47,1.35)}
+#swipeCard{top:0;height:100%;--swipe-scale:1;rotate:0deg;transform-origin:50% 28%}
+#swipeCard .plastic{position:absolute;width:100%;transform-origin:top left;animation:swipe-down var(--swipe-time) both}
+#swipeCard.paid .plastic{animation:card-rebound calc(.29s * var(--pace)) both}
+.paystage[data-beat=start] :is(.hitNumber,#hitReason){visibility:hidden}
+.card-reader{
+ position:absolute;left:89%;width:clamp(36px,10vw,48px);top:6%;bottom:10%;
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0 12px 6px;
+ border:3px solid #100f29;border-radius:10px 15px 15px 10px;
+ background:linear-gradient(90deg,#1a1632 0 5px,#e5e1ff 5px 8px,#aaa7d6 8px,#7876a8);
+ box-shadow:-3px 0 #c7c3f5,4px 2px #464369,6px 3px #100f29;
+ animation:reader-in .12s ease-out both
+}
+.card-reader i{height:20px;width:9px;border:2px solid #24203c;border-radius:8px;background:#ffce4c}
+.card-reader b{font:bold 25px/1 sans-serif;color:#282347;rotate:90deg;text-shadow:1px 0 #d9d6ff}
+.card-reader:before{
+ content:"";position:absolute;left:-1px;top:0;width:4px;height:22%;border-radius:4px;
+ background:#abfff2;box-shadow:0 0 8px 2px #47ffdb;
+ animation:read-stripe var(--swipe-time) both
+}
+.paid .card-reader{animation:reader-out calc(.23s * var(--pace)) both}
+.paid .card-reader i{background:#6effbc;box-shadow:0 0 9px #25ffc9}
+.paid .card-reader:before{background:white;box-shadow:0 0 18px 7px #47ffdb}
 #rewardArt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
 #rewardArt>*{grid-area:1/1}
 #rewardArt .offer-seal{font-size:16px;padding:6px 12px;animation:cross-in .55s both}
@@ -82,16 +102,15 @@
 .gold-rip,.promo-swipe,.stamp-split{display:flex;gap:9px;align-items:center;padding:7px 13px;font-size:17px;font-weight:700;background:#fff2ad;border:2px dashed #302754;border-radius:11px;color:var(--ink);box-shadow:0 0 0 2px white,0 4px 0 2px #161334}
 .promo-swipe{background:#f5e8ff;animation:cross-in .62s both}
 .gold-rip{background:linear-gradient(110deg,#ffcb32,#fff7bd,#ffe061);animation:cash-voucher .78s both}
-.stamp-split{background:#eafff4;animation:split-pass .86s both;clip-path:polygon(-5% -15%,58% -15%,45% 40%,57% 60%,46% 120%,-5% 120%)}
+.stamp-split{background:#eafff4;animation:split-pass var(--beat) both;clip-path:polygon(-5% -15%,58% -15%,45% 40%,57% 60%,46% 120%,-5% 120%)}
 .stamp-split+.stamp-split{--half:1;clip-path:polygon(58% -15%,105% -15%,105% 120%,46% 120%,57% 60%,45% 40%)}
 #hitBadge{top:20%;right:6%}
 #hitReason{bottom:4.5%;padding:4px 10px;border-radius:9px;background:#251543ee;font-size:clamp(14px,3.5vw,16px)}
 .hitNumber{bottom:17%;font-size:clamp(36px,9vw,49px)}
 .high .hitNumber{font-size:clamp(39px,10.5vw,53px)}
 .hitNumber span{font-size:16px;background:#d6c0ff;color:#251344;border-radius:6px;padding:4px;text-shadow:none;letter-spacing:0}
-#trail{position:absolute;bottom:27%;left:50%;z-index:4;pointer-events:none}
-#trail i{position:absolute;color:#e2c0ff;font-size:24px;text-shadow:0 0 8px #ac53ff;animation:meter-flight calc(225ms * var(--pace)) calc(var(--j) * 15ms) both}
-.high #trail i{animation-duration:.37s}
+#trail{position:absolute;z-index:6;pointer-events:none}
+#trail i{position:absolute;color:#fff5a9;font:900 23px/1 DM,sans-serif;left:-11px;top:-11px;opacity:0;text-shadow:0 0 4px #fff,0 0 12px #da75ff}
 .deposit .hitNumber{animation:banked calc(.23s * var(--pace)) both}
 .high.deposit .hitNumber{animation-duration:.47s}
 #printPass:not([hidden]){position:absolute;inset:0;z-index:5;background:#271858c9;display:grid;place-items:center;padding:16px}
@@ -110,11 +129,60 @@
 @keyframes print-pass{from{opacity:0;transform:translateY(-50%) rotate(-5deg)}to{opacity:1;transform:none}}
 @keyframes hit-ring{0%{outline:6px solid #fbe786;outline-offset:-6px}100%{outline:1px solid transparent;outline-offset:-24px;box-shadow:inset 0 0 28px #8644df}}
 @keyframes turn-light{to{transform:rotate(1turn)}}
-@keyframes deal-down{from{opacity:0;transform:translate(-40%,-22%) rotate(-14deg) scale(1.38)}to{transform:none;opacity:1}}
+/* Rotate around the stripe corner, tucked under the rail. The card's
+   width becomes its vertical travel offset at the bottom stop. */
+@keyframes swipe-down{
+ 0%{left:calc(89% + 16px);top:6%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%);opacity:0}
+ 32%,42%{left:calc(89% + 16px);top:6%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-12%);opacity:1;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+ 100%{left:calc(89% + 16px);top:90%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
+}
+@keyframes card-rebound{
+ 0%,12%{left:calc(89% + 16px);top:90%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
+ 32%{left:68%;top:81%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
+ 76%{left:-4%;top:13%;transform:rotate(-11deg) scaleX(1) translateX(0)}
+ 100%{left:-3%;top:12%;transform:rotate(-7deg) scaleX(1) translateX(0)}
+}
+@keyframes reader-in{from{transform:translateX(45%);opacity:0}}
+@keyframes reader-out{0%,44%{opacity:1}100%{opacity:0;transform:translateX(90%)}}
+@keyframes read-stripe{
+ 0%,42%{transform:none;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+ 100%{transform:translateY(354%)}
+}
 @keyframes cross-in{0%{transform:translateX(-140%) rotate(-5deg)}22%,84%{transform:rotate(-4deg)}100%{transform:translateX(120%);opacity:0}}
 @keyframes cash-voucher{0%{transform:scale(.4);opacity:0}20%,67%{transform:rotate(5deg);opacity:1}100%{transform:rotate(8deg) scale(1.4);opacity:0}}
-@keyframes split-pass{0%{transform:scale(.5);opacity:0}20%,53%{transform:rotate(-4deg);opacity:1}100%{transform:translate(calc(var(--half,-1)*72%),10%) rotate(calc(var(--half,-1)*22deg));opacity:0}}
-@keyframes meter-flight{0%{transform:translate(var(--dx),0) scale(.4);opacity:0}30%{opacity:1}100%{transform:translate(-8px,110px) scale(1.24);opacity:0}}
+@keyframes split-pass{0%{transform:scale(.5);opacity:0}18%,30%{transform:rotate(-4deg);opacity:1}52%{transform:translate(calc(var(--half,-1)*47%),-20%) rotate(calc(var(--half,-1)*16deg));opacity:1}100%{transform:translate(calc(var(--half,-1)*85%),95%) rotate(calc(var(--half,-1)*40deg));opacity:0}}
+/* The ticket contracts before the split. The score lands on the tear. */
+.till{position:relative}
+.paystage.charging #swipeCard,.charging .hitNumber{animation:coil calc(var(--beat)*.3) ease-in both}
+@keyframes coil{to{scale:.84;translate:0 6px;filter:brightness(1.28)}}
+.impact .hitNumber{color:#fffbc9;text-shadow:0 4px #f28046,0 8px #441342,0 0 22px #ffc535ab}
+.impact:not(.deposit) .hitNumber{animation:score-slam calc(var(--beat)*.55) both}
+.impact #hitValue.surge{animation:none}
+.impact.deposit #hitReason{opacity:0;transition:opacity .13s}
+.charging .gold-rip,.impact .gold-rip{animation:redeem-gold var(--beat) both}
+@keyframes redeem-gold{
+ 0%{opacity:0;transform:translateY(-24px) rotate(-12deg)}
+ 22%,33%{opacity:1;transform:rotate(4deg)}
+ 48%{opacity:1;transform:rotate(-3deg) scale(1.16);filter:brightness(1.4)}
+ 100%{opacity:0;transform:translateY(-35px) rotate(8deg) scale(.8)}
+}
+@keyframes score-slam{
+ 0%,9%{scale:1.32 1.14;rotate:-4deg;translate:0 -6px}
+ 28%{scale:.94 1.07;rotate:2deg}
+ 51%{scale:1.08 .98;rotate:-1deg}
+ 100%{scale:1;rotate:0deg}
+}
+.impact:after{
+ content:"";position:absolute;inset:-25%;pointer-events:none;
+ background:repeating-conic-gradient(from 3deg,#fff9bd 0 1deg,transparent 1.4deg 13deg,#fff9 14deg 14.5deg,transparent 15deg 24deg);
+ mask-image:radial-gradient(ellipse,transparent 31%,black 47%,transparent 65%);
+ animation:shockwave calc(var(--beat)*.44) ease-out both;
+}
+@keyframes shockwave{from{scale:.45;opacity:1}to{scale:1.45;opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ .tender.selected{animation:card-pick .25s ease-out}
+ @keyframes card-pick{0%{scale:.94}42%{scale:1.045;rotate:-1deg}100%{scale:1;rotate:0deg}}
+}
 @keyframes banked{0%,35%{opacity:1}100%{transform:translateY(35px) scale(.7);opacity:0}}
 @media(max-width:420px){
  .travel-window{width:24%}
@@ -126,7 +194,7 @@
  .ribbon-stack{height:var(--strip)}
  #settlement .checkout-foot{padding-block:6px}
  .paystage{height:clamp(188px,calc(95dvh - 252px),288px)}
- #swipeCard{top:6%}
+ #swipeCard{--swipe-scale:.78}
  #swipeCard .plastic{height:85px}
  #swipeCard .plastic .token{display:none}
  .hitNumber,.high .hitNumber{font-size:35px;bottom:20%}
@@ -138,6 +206,7 @@
  .paystage{height:calc(95dvh - 142px)}
  .trip-live{margin:3px 0}
  .checkout-foot>.spread{display:none}
+ #swipeCard{--swipe-scale:.6}
  #swipeCard .plastic{height:65px}
  #swipeCard .plastic .sticker{font-size:10px}
  #swipeCard .plastic b{font-size:18px}

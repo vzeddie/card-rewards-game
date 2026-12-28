@@ -96,6 +96,9 @@
 .spot-ring{position:absolute;box-shadow:0 0 0 4px var(--yellow),0 0 0 200vmax #161332bf;border-radius:16px}
 .tipcard{position:absolute;width:min(356px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:18px;border:var(--border);border-radius:17px;background:white;box-shadow:0 5px var(--ink);gap:10px;touch-action:pan-y}
 .tipcard h2{font-size:22px;line-height:1.15}
+.tipcard.welcome{top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 5px var(--ink),0 0 0 200vmax #161332bf}
+.welcome .tripart{border-radius:10px;flex:none}
+@media(max-height:480px){.welcome .tripart{display:none}}
 .tipcard .guide-kicker{color:#5733ac}
 .tipcard p{font-size:16px;line-height:1.43}
 .tipcard .row{margin-top:4px}
