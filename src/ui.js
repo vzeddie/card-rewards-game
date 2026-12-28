@@ -366,39 +366,58 @@ function upgradeView(){
  '<div class="shopcard box col"><h3>Ready to move on?</h3><p class="grow">Carry your balance forward. Start with '+cr(s.credits+income(s))+'.</p>'+btn('skip','Start week '+(s.week+1),'mint big')+'</div></div>'+
  '<aside class="right box">'+walletMini()+'</aside></div>'
 }
+// A selection previews the purchase. Only the confirmation commits it.
+function upgradePicker(i,u,choices,target){
+ const family=u.t==='rank';
+ const label=family?'Choose a family':u.c?'Replace a card':'Choose a card to boost';
+ return '<div class="upgrade-picker" role="group" aria-label="'+label+'"><b>'+label+'</b>'+
+  choices.map(c=>{
+   const f=cards[c].family,picked=c===target;
+   const title=family?lettering(f,f):cardName(c);
+   const detail=family?familyMembers[f].join(' + '):cards[c].tag;
+   return '<button type="button" data-do="pick-upgrade:'+i+':'+c+'" aria-pressed="'+picked+'" class="upgrade-choice">'+
+    chipcard(c)+'<span class="grow">'+title+small(detail)+'</span><span class="pick-mark">'+(picked?ic('check'):'')+'</span></button>';
+  }).join('')+'</div>';
+}
 function upgradeDialog(i,target){
+ if(s.phase!=='upgrade')return;
  const u=upgrades(s)[i];
  if(!u||u.sold||s[u.unit]<u.fee)return;
- const targets=upgradeTargets(s,u.t),choose=!!targets;
- if(choose){
-  target??=targets[0];
-  if(!targets.includes(target))return;
+ const targets=upgradeTargets(s,u.t);
+ const choices=targets?.filter((c,j)=>u.t!=='rank'||targets.findIndex(k=>cards[k].family===cards[c].family)===j);
+ const picking=target!==undefined;
+ if(choices){
+  if(!choices.length||picking&&!choices.includes(target))return;
+  if(choices.length===1)target=choices[0];
  }
+ const ready=!choices||!!target,cost=(u.unit==='credits'?cr:pts)(u.fee);
  const next=copy(s);
- buyUpgrade(next,i,choose?target:undefined);
- let effect=u.t==='rank'?'Earn 1 extra point per credit on '+s.wallet.filter(c=>cards[c].family===cards[target].family).join(' and ')+'.':
-   u.t==='mod'?target+' earns 1 extra point per credit.':
-   u.t==='card'&&choose?'You’ll replace '+target+'.':'';
- if(u.c){
+ if(ready)buyUpgrade(next,i,target);
+ let effect='';
+ if(target){
+  if(u.t==='rank')effect=familyMembers[cards[target].family].join(' and ')+' each earn +1 PT per CR.';
+  else if(u.t==='mod')effect=target+' earns +1 PT per CR for the rest of this run.';
+  else effect='You’ll replace '+target+'.';
+ }
+ if(u.c&&ready){
   for(const f of Object.keys(s.rank)){
    if(familyComplete(s,f)!==familyComplete(next,f)){
     effect+=(effect?' ':'')+f+' status will '+(familyComplete(next,f)?'resume.':'pause until you hold both cards again.');
    }
   }
  }
+ const balance=row('Trip balance after',pts(next.points))+row('Credits left',cr(next.credits));
+ const summary=ready?'<div class="ticket col" role="status">'+(effect?'<b>'+effect+'</b>':'')+balance+
+  row('Next payday',cr(income(next)))+row('Week '+(s.week+1)+' budget',cr(next.credits+income(next)))+'</div>':'';
  dialog(u.title,(u.c?cardSheet(u.c,s):'')+'<p>'+u.desc+'</p>'+
- (choose?'<label class="col"><b>'+(u.c?'Replace a card':u.t==='rank'?'Choose a family':'Choose a card')+'</b><select id="target" data-upgrade="'+i+'">'+targets.filter((c,j)=>u.t!=='rank'||targets.findIndex(k=>cards[k].family===cards[c].family)===j).map(c=>'<option value="'+c+'" '+(c===target?'selected':'')+'>'+(u.t==='rank'?cards[c].family+' · '+familyMembers[cards[c].family].join(' + '):c)+'</option>').join('')+'</select></label>':'')+
- (effect?small(effect):'')+'<div class="ticket col">'+row('Cost',(u.unit==='credits'?cr:pts)(u.fee))+row('Trip balance after',pts(next.points))+row('Next payday',cr(income(next)))+row('Credits left',cr(next.credits))+row('Week '+(s.week+1)+' budget',cr(next.credits+income(next)))+'</div>',
- btn('close','Cancel')+btn('buy:'+i,'Buy now','yellow big'),panel.open&&!!$('target'));
+  (choices?upgradePicker(i,u,choices,target):'')+summary,
+  btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
+ if(picking)panel.querySelector('.upgrade-choice[aria-pressed="true"]')?.focus({preventScroll:true});
 }
 document.addEventListener('change',e=>{
  if(e.target.id==='dealFilter'){
   input('filter:'+e.target.value);
   $('dealFilter')?.focus({preventScroll:true});
- }
- if(e.target.id==='target'){
-  upgradeDialog(Number(e.target.dataset.upgrade),e.target.value);
-  $('target').focus({preventScroll:true});
  }
 });
 function recap(){
@@ -602,11 +621,12 @@ function input(action){
   app.querySelector('[data-do="upgrade:2"]')?.closest?.('.shopcard')?.scrollIntoView({block:'center'});
   say('Revealed '+upgrades(s)[2].c);return;
  case 'upgrade':upgradeDialog(i);return;
+ case 'pick-upgrade':if(panel.open)upgradeDialog(i,b);return;
  case 'buy':{
   if(s.phase!=='upgrade'||!panel.open)return;
   const u=upgrades(s)[i];
   if(!u||u.sold||s[u.unit]<u.fee)return;
-  const targets=upgradeTargets(s,u.t),target=$('target')?.value;
+  const targets=upgradeTargets(s,u.t),target=targets?b:undefined;
   if(targets&&!targets.includes(target))return;
   buyUpgrade(s,i,target);blip(3,.14);close();
   say(u.title+' purchased');break;

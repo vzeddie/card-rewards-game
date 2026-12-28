@@ -316,3 +316,17 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .shop-summary>div{flex:1 1 250px}
 .shop-summary button{flex:1 0 auto;max-width:260px}
 .purchased{display:flex;align-items:center;justify-content:center;gap:8px;background:#def7eb;color:#155343;border-radius:12px;padding:13px;font-weight:700}
+
+/* Upgrade choices use the same card identities as the payment screen. */
+.upgrade-picker{display:grid;gap:8px}
+.upgrade-choice{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;text-align:left;justify-content:flex-start}
+.upgrade-choice[aria-pressed="true"]{background:#fff3bf;box-shadow:inset 0 0 0 2px #f2be34}
+.upgrade-choice .grow{min-width:0;overflow-wrap:anywhere}
+.upgrade-choice .lettering{display:block;font-size:18px;line-height:1.2}
+.upgrade-choice small{display:block;font:500 13px/1.25 DM,sans-serif;margin-top:3px}
+.upgrade-choice .cardicon{width:48px;height:32px;padding-right:5px}
+.upgrade-choice .cardicon>.ic{width:19px;height:19px}
+.upgrade-choice .pick-mark{margin-left:auto;display:grid;place-items:center;flex:none;border:2px solid var(--ink);border-radius:50%;width:22px;height:22px}
+.upgrade-choice[aria-pressed="true"] .pick-mark{background:var(--mint)}
+.pick-mark .ic{width:16px;height:16px;stroke-width:3}
+.dfoot .upgrade-confirm{flex:2}
