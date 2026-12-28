@@ -8,6 +8,8 @@ Choose one of three cards on any trip. The seed fixes the draft, while the marke
 
 After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Selling is unavailable.
 
+Card boost adds 1 PT per CR once per card per run. A replaced card keeps its boost if you find it again. Family status requires both cards in the family. It can be upgraded again in later shops, pauses when the pair is split, and resumes when reunited. Locked offers stay in the shop and can become available if you buy a qualifying card there.
+
 Once per month, Reveal card shows one extra card for the current shop. It costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Start the next week explicitly when finished.
 
 ### Comparing strategies

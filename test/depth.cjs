@@ -55,10 +55,10 @@ function diagnostic(){
     let k=-1;
     if(mode!=='order'){
      const list=upgrades(s);
-     k=list.findIndex(u=>u.t==='mod'&&u.fee<=s.points);
+     k=list.findIndex(u=>u.t==='mod'&&u.fee<=s.points&&upgradeTargets(s,'mod').length);
      if(k<0&&week===1)k=list.findIndex(u=>u.t==='raise'&&u.fee<=s.points);
     }
-    advance(s,k,k>=0&&upgrades(s)[k].t==='mod'?w[0]:undefined);
+    advance(s,k,k>=0&&upgrades(s)[k].t==='mod'?upgradeTargets(s,'mod')[0]:undefined);
    }
   }
   return mode==='starter'?s.points:Number(s.points>=tripOf(s).goal);
@@ -84,13 +84,13 @@ function diagnostic(){
      s=checkout(s).next;end(s);
      if(week<4){
       const list=upgrades(s);
-      let k=list.findIndex(u=>u.t==='mod'&&u.fee<=s.points);
+      let k=list.findIndex(u=>u.t==='mod'&&u.fee<=s.points&&upgradeTargets(s,'mod').length);
       if(k>=0)counts.boosts++;
       else if(week===1){
        k=list.findIndex(u=>u.t==='raise'&&u.fee<=s.points);
        if(k>=0)counts.raises++;
       }
-      advance(s,k,k>=0&&list[k].t==='mod'?wallet[0]:undefined);
+      advance(s,k,k>=0&&list[k].t==='mod'?upgradeTargets(s,'mod')[0]:undefined);
      }
     }
     counts.extraStamps+=s.log.filter(r=>r.stamps?.extra).length;

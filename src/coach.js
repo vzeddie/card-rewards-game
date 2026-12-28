@@ -151,6 +151,6 @@ function feeReminder(cart){
  if(s.week>=4||s.phase!=='shop')return '';
  const x=cart.next,fees=upgrades(x).filter(u=>u.unit==='credits');
  if(!fees.length)return '';
- const what=fees.map(u=>(u.t==='card'?'New card':'Family status')+' '+cr(u.fee)).join(' · ');
+ const what=fees.map(u=>(u.t==='card'?'New card':'Family status (pair required)')+' '+cr(u.fee)).join(' · ');
  return '<div class="fee-note">'+ic('gift')+'<div><b>Optional upgrades after shopping</b><br>'+what+'</div></div>';
 }

@@ -30,7 +30,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   for(const effect of cards[c].effects)assert(html.includes('<span class="card-perk">'+effect+'</span>'));
   assert(cardSheet(c).includes(html));
  }
- const boosted=newRun('STACK');
+ const boosted=newRun('STACK',['Reserve','Trio']);
  boosted.rank.Foundation=1;boosted.bonus.Trio=2;
  assert.equal((cardTerms('Trio',boosted).match(/card-perk good/g)||[]).length,2);
  assert(offerEffect(practiceOffers(practiceModel(guide).s)[0])===cardTerms('Trio'));
@@ -243,7 +243,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   return html;
  };
  const split=effects('Seasonal','tour',()=>{
-  s.u.season=1400;s.u.cap=1200;s.rank.Solstice=1;s.bonus.Seasonal=2;
+  s.wallet.push('Navigator');s.u.season=1400;s.u.cap=1200;s.rank.Solstice=1;s.bonus.Seasonal=2;
   s.u.last={cat:0,card:'Trio'};
  });
  for(const part of ['5 PT/CR on 600 CR','2 PT/CR on the rest','Hotels week · +3 PT/CR on 800 CR','Solstice status · +1','Seasonal boost · +2','World tour · +2'])assert(split.includes(part),part);
@@ -281,6 +281,26 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.log.length,untouched.log.length+1);assert.equal(s.log.filter(r=>r.card).length,0);
  assert.deepEqual(loadSave(),s);assert.equal(s.points,20000);
  assert.match(showWallet(),/Used this month/);
+ // Locked offers re-evaluate after a same-shop purchase and on reload.
+ s=newRun('PAIR13',['Signature','Trio']);s.points=10000;
+ s.bonus.Signature=1;s.bonus.Trio=1;input('finish');
+ assert.match(app.innerHTML,/Need a pair/);assert.match(app.innerHTML,/All boosted/);
+ input('upgrade:2');input('upgrade:3');assert(!panel.open);
+ input('upgrade:0');input('buy:0');
+ assert.doesNotMatch(app.innerHTML,/Need a pair|All boosted/);
+ input('upgrade:2');assert.match(popup(),/Foundation/);assert.doesNotMatch(popup(),/value="Signature"/);
+ assert.equal(popup().match(/<option /g).length,1);
+ input('close');input('upgrade:3');
+ assert.match(popup(),/value="Reserve"/);assert.doesNotMatch(popup(),/value="Signature"|value="Trio"/);
+ input('close');
+ s=newRun('FAMILY13',['Signature','Trio','Reserve','Dividend','Summit']);
+ s.rank.Foundation=1;input('finish');upgradeDialog(0,'Reserve');
+ assert.match(popup(),/Foundation status will pause/);input('close');
+ buyUpgrade(s,0,'Reserve');save();s=loadSave();
+ assert.match(showWallet(),/Paused · need Reserve/);
+ assert(!cardTerms('Trio',s).includes('Foundation status'));
+ advance(s);end(s);upgradeDialog(0,'Crown');
+ assert.match(popup(),/Foundation status will resume/);input('close');
  // Replay the four-week cruise. Lock in scoring and keep totals hidden until Pay.
  s=newRun('916530');tab='shop';filter='All';render();
  const basket=(lines,total)=>{
@@ -332,7 +352,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  // Cross-check playback stages against the scorer, including stacked multipliers.
  let samples=0;
  for(const card of names){
-  const t=newRun('EXAMPLE',[card]);
+  const t=newRun('EXAMPLE',familyMembers[cards[card].family]);
   t.credits=100000;t.voucher=40;
   t.u.used=['Signature','Trio'];
   t.bonus[card]=1;t.rank[cards[card].family]=1;

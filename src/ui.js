@@ -41,7 +41,7 @@ function boostLines(c,x){
  if(!x)return [];
  const f=cards[c].family,lines=[];
  if(x.bonus[c])lines.push('+'+x.bonus[c]+' PT per CR from your card boost');
- if(x.rank[f])lines.push('+'+x.rank[f]+' PT per CR from '+f+' status');
+ if(x.rank[f]&&familyComplete(x,f))lines.push('+'+x.rank[f]+' PT per CR from '+f+' status');
  return lines;
 }
 // One block per rule lets long effects wrap independently on a phone.
@@ -272,7 +272,7 @@ function showWallet(){
  section('Merchant loyalty',tag('Once per month'))+
  '<p class="loyal-intro">Each item earns one stamp at its merchant. Mirage tracks credits spent instead. Fill the target and your <b>next</b> purchase there earns double points. Each merchant pays out once, even across different weeks.</p>'+
  '<div class="support">'+Object.keys(merchants).map(m=>merchantPass(cart,m)).join('')+'</div>'+
- section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status','+'+n+' pt/cr')).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost','+'+n+' pt/cr')).join('')+btn('catalog','All ten cards')+'</div>'
+ section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+familyMembers[k].filter(c=>!has(s,c)).join(' and '))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost','+'+n+' pt/cr')).join('')+btn('catalog','All ten cards')+'</div>'
 }
 function navigatorStatus(x){
  if(x.navigatorUsed)return 'Used this month';
@@ -349,28 +349,45 @@ function revealPanel(){
   small('Add a third card offer to this shop. It costs 4,000 PT to buy and expires when you leave.')+'</div>'+
   btn('reveal',ic('plus')+'Reveal card','mint')+'</div>';
 }
+function upgradeButton(u,i){
+ if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
+ const locked=upgradeTargets(s,u.t)?.length===0;
+ const label=locked?(u.t==='rank'?'Need a pair':'All boosted'):s[u.unit]<u.fee?'Need':'Buy';
+ return btn('upgrade:'+i,label+' · '+(u.unit==='credits'?cr:pts)(u.fee),'yellow big',locked||s[u.unit]<u.fee);
+}
 function upgradeView(){
  const next=s.cal[s.week];
- return section('Week '+s.week+' complete',btn('tab:cal','Check calendar','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Buy any offers you can afford</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div>'+revealPanel()+firstRunTip('upgrade')+'<div class="shop-summary box gutter">'+
+ return section('Week '+s.week+' complete',btn('tab:cal','Check calendar','link'))+'<div class="promo">'+ic('gift')+'<div class="grow"><b>Choose your upgrades</b>'+small('Week '+(s.week+1)+' · '+cats[next.cat]+' earns +'+next.rate+' pts per credit on the first '+cr(PROMO_CAP))+'</div></div>'+revealPanel()+firstRunTip('upgrade')+'<div class="shop-summary box gutter">'+
  '<div>'+row('<b>Week '+(s.week+1)+' budget</b>',cr(s.credits+income(s)))+small('Each offer is available once. Unspent credits carry over.')+'</div>'+
  btn('skip','Start week '+(s.week+1),'mint big')+'</div><div class="layout"><div class="cardset">'+
  upgrades(s).map((u,i)=>'<div class="shopcard box col">'+(u.c&&i===2?tag('Revealed this week','minty'):'')+(u.c?cardSheet(u.c,s):'<h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>')+
  '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+
- (u.sold?'<div class="purchased">'+ic('check')+'Purchased</div>':btn('upgrade:'+i,(s[u.unit]<u.fee?'Need ':'Buy · ')+(u.unit==='credits'?cr:pts)(u.fee),'yellow big',s[u.unit]<u.fee))+'</div>').join('')+
+ upgradeButton(u,i)+'</div>').join('')+
  '<div class="shopcard box col"><h3>Ready to move on?</h3><p class="grow">Carry your balance forward. Start with '+cr(s.credits+income(s))+'.</p>'+btn('skip','Start week '+(s.week+1),'mint big')+'</div></div>'+
  '<aside class="right box">'+walletMini()+'</aside></div>'
 }
-function upgradeDialog(i,target=s.wallet[0]){
+function upgradeDialog(i,target){
  const u=upgrades(s)[i];
  if(!u||u.sold||s[u.unit]<u.fee)return;
- const choose=u.t==='rank'||u.t==='mod'||(u.c&&s.wallet.length===5);
+ const targets=upgradeTargets(s,u.t),choose=!!targets;
+ if(choose){
+  target??=targets[0];
+  if(!targets.includes(target))return;
+ }
  const next=copy(s);
  buyUpgrade(next,i,choose?target:undefined);
- const effect=u.t==='rank'?'Earn 1 extra point per credit on '+s.wallet.filter(c=>cards[c].family===cards[target].family).join(' and ')+'.':
+ let effect=u.t==='rank'?'Earn 1 extra point per credit on '+s.wallet.filter(c=>cards[c].family===cards[target].family).join(' and ')+'.':
    u.t==='mod'?target+' earns 1 extra point per credit.':
    u.t==='card'&&choose?'You’ll replace '+target+'.':'';
+ if(u.c){
+  for(const f of Object.keys(s.rank)){
+   if(familyComplete(s,f)!==familyComplete(next,f)){
+    effect+=(effect?' ':'')+f+' status will '+(familyComplete(next,f)?'resume.':'pause until you hold both cards again.');
+   }
+  }
+ }
  dialog(u.title,(u.c?cardSheet(u.c,s):'')+'<p>'+u.desc+'</p>'+
- (choose?'<label class="col"><b>'+(u.c?'Replace a card':u.t==='rank'?'Choose a family':'Choose a card')+'</b><select id="target" data-upgrade="'+i+'">'+s.wallet.filter((c,j)=>u.t!=='rank'||s.wallet.findIndex(k=>cards[k].family===cards[c].family)===j).map(c=>'<option value="'+c+'" '+(c===target?'selected':'')+'>'+(u.t==='rank'?cards[c].family+' · ':'')+c+'</option>').join('')+'</select></label>':'')+
+ (choose?'<label class="col"><b>'+(u.c?'Replace a card':u.t==='rank'?'Choose a family':'Choose a card')+'</b><select id="target" data-upgrade="'+i+'">'+targets.filter((c,j)=>u.t!=='rank'||targets.findIndex(k=>cards[k].family===cards[c].family)===j).map(c=>'<option value="'+c+'" '+(c===target?'selected':'')+'>'+(u.t==='rank'?cards[c].family+' · '+familyMembers[cards[c].family].join(' + '):c)+'</option>').join('')+'</select></label>':'')+
  (effect?small(effect):'')+'<div class="ticket col">'+row('Cost',(u.unit==='credits'?cr:pts)(u.fee))+row('Trip balance after',pts(next.points))+row('Next payday',cr(income(next)))+row('Credits left',cr(next.credits))+row('Week '+(s.week+1)+' budget',cr(next.credits+income(next)))+'</div>',
  btn('close','Cancel')+btn('buy:'+i,'Buy now','yellow big'),panel.open&&!!$('target'));
 }
@@ -413,6 +430,7 @@ function render(top=false){
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
  '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. At five cards, replace one to add another. Custom Mode lets you pick any three. After weeks 1–3 you can reveal one extra card offer once per month. It costs 4,000 PT to take it.</p>'+
+ '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies while you hold both cards in that family. If you replace one, the bonus pauses until you collect the pair again.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Tap Signature in your wallet to see its partners.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the featured category qualify each week, across all cards.</p>'+
  '<p>A colored ticket names the card with an offer on that deal. A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
@@ -588,7 +606,9 @@ function input(action){
   if(s.phase!=='upgrade'||!panel.open)return;
   const u=upgrades(s)[i];
   if(!u||u.sold||s[u.unit]<u.fee)return;
-  buyUpgrade(s,i,$('target')?.value);blip(3,.14);close();
+  const targets=upgradeTargets(s,u.t),target=$('target')?.value;
+  if(targets&&!targets.includes(target))return;
+  buyUpgrade(s,i,target);blip(3,.14);close();
   say(u.title+' purchased');break;
  }
  case 'skip':confirmAction('Start week '+(s.week+1)+'?',row('Credits saved',cr(s.credits))+row('Payday',cr(income(s)))+row('Starting budget',cr(s.credits+income(s)))+'<p>Remaining offers expire when you leave.</p>','next','Start week '+(s.week+1));return;

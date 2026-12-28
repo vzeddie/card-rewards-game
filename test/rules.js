@@ -68,7 +68,7 @@ check('credit lines, wallet cap and replacements',()=>{
 });
 check('upgrade costs, targets, vouchers',()=>{
  for(const type of ['rank','mod','raise','voucher','card']){
-  let s,i;for(let n=0;n<30;n++){s=newRun('T'+n);end(s);i=upgrades(s).findIndex(u=>u.t===type);if(i>=0)break}
+  let s,i;for(let n=0;n<30;n++){s=newRun('T'+n,['Signature','Companion','Trio']);end(s);i=upgrades(s).findIndex(u=>u.t===type);if(i>=0)break}
   const u=upgrades(s)[i];s.points=10000;let balance=s[u.unit];advance(s,i,['rank','mod'].includes(type)?'Signature':undefined);
   eq(s[u.unit],balance-u.fee+(u.unit==='credits'?income(s):0));eq(s.week,2);
   if(type==='rank')eq(s.rank.Affinity,1);if(type==='mod')eq(s.bonus.Signature,1);if(type==='raise')eq(income(s),6500);if(type==='voucher')eq(s.voucher,1);
@@ -359,7 +359,7 @@ check('one of three, stable draft, unchanged markets and no extra slot income',(
 });
 check('buy once per offer, stable after late reveal, replace at five, reset on payday',()=>{
  for(let i=0;i<40;i++){
-  const s=newRun('CART'+i);s.points=40000;assert.throws(()=>buyUpgrade(s,0));
+  const s=newRun('CART'+i,['Signature','Companion','Trio']);s.points=40000;assert.throws(()=>buyUpgrade(s,0));
   end(s);
   const original=upgrades(s),expected=copy(s);
   revealCard(expected);
@@ -380,6 +380,36 @@ check('buy once per offer, stable after late reveal, replace at five, reset on p
   eq(upgrades(s).every(u=>u.sold),true);eq(s.revealWeek,1);
   const carried=s.credits;advance(s);eq(s.credits,carried+income(s));
   eq(s.week,2);eq(upgrades(s).some(u=>u.sold),false);
+ }
+});
+check('boost once per card, even after replacement, reload and reacquisition',()=>{
+ const s=newRun('FAMILY13',['Signature','Trio','Reserve','Dividend','Summit']);
+ s.points=20000;end(s);
+ buyUpgrade(s,2,'Reserve');buyUpgrade(s,3,'Trio');
+ eq(s.bonus.Reserve,1);eq(s.rank.Foundation,1);
+ buyUpgrade(s,0,'Reserve');eq(familyComplete(s,'Foundation'),false);
+ advance(s);
+ const status=x=>preview(x,[line(1)]).rows[0].details.some(([k])=>k.startsWith('Foundation status'));
+ eq(status(s),false);
+ end(s);buyUpgrade(s,0,'Crown');
+ const loaded=copy(s);eq(familyComplete(loaded,'Foundation'),true);
+ eq(loaded.bonus.Reserve,1);eq(upgradeTargets(loaded,'mod').includes('Reserve'),false);
+ assert.throws(()=>buyUpgrade(loaded,2,'Reserve'),/unboosted/);eq(loaded,s);
+ buyUpgrade(loaded,2,'Trio');eq(loaded.bonus.Trio,1);
+ const restored=copy(loaded);advance(restored);eq(status(restored),true);
+ buyUpgrade(loaded,3,'Reserve');eq(loaded.rank.Foundation,2);
+});
+check('status unlocks after completing a pair in the same shop and only applies to that family',()=>{
+ const s=newRun('PAIR13',['Signature','Trio']);end(s);
+ eq(upgradeTargets(s,'rank'),[]);
+ const before=copy(s);
+ assert.throws(()=>buyUpgrade(s,2,'Trio'),/complete family/);eq(s,before);
+ buyUpgrade(s,0);eq(upgradeTargets(s,'rank'),['Trio','Reserve']);
+ assert.throws(()=>buyUpgrade(s,2,'Signature'),/complete family/);
+ buyUpgrade(s,2,'Reserve');advance(s);
+ for(const card of s.wallet){
+  const r=preview(s,[line(1,card)]).rows[0];
+  eq(r.details.find(([k])=>k.startsWith('Foundation status'))?.[1],card==='Signature'?undefined:-r.cr);
  }
 });
 check('an unaffordable purchase leaves the shop intact',()=>{

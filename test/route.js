@@ -18,8 +18,8 @@ function auto(seed,wallet,policy,show=false){
   }
   if(show)console.log(w,cats[s.cal[w-1].cat],s.credits,s.points);
   end(s);if(w<4){
-    let k=policy===0?-1:upgrades(s).findIndex(a=>a.fee<=s[a.unit]&&(w===3?a.t==='voucher':a.t==='raise'||a.t==='mod'));
-    advance(s,k,k>=0&&upgrades(s)[k].t==='mod'?wallet[0]:undefined);
+    let k=policy===0?-1:upgrades(s).findIndex(a=>a.fee<=s[a.unit]&&(w===3?a.t==='voucher':a.t==='raise'||(a.t==='mod'&&upgradeTargets(s,'mod').length)));
+    advance(s,k,k>=0&&upgrades(s)[k].t==='mod'?upgradeTargets(s,'mod')[0]:undefined);
   }
  }
  if(show)console.log(s.log.map(r=>[r.kind,r.card,r.pts]));
