@@ -217,7 +217,7 @@ function product(d,x){
  const matches=dealOffers(d,x.next);
  let t=!stock?(d.stock?'In cart':'Sold out'):feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
  const ribbon=t?'<span class="photoTag '+(!stock?'gone':'event')+'">'+t+'</span>':'';
- const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold','',!stock,'Choose '+d.title);
+ const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold',stock&&!afford?'view-only':'',!stock,'Choose '+d.title);
  const pin=btn('pin:'+d.id,ic('pin'),'pin '+(s.pins.includes(d.id)?'on':''),false,(s.pins.includes(d.id)?'Unpin ':'Pin ')+d.title);
  const tagPrice='<div class="row price">'+coin+money(d.price)+'</div>';
  const title=btn('item:'+d.id,'<h3>'+dealName(d)+'</h3>','plain itemtitle');

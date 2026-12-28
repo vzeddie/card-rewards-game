@@ -46,6 +46,7 @@ dialog{margin:auto;padding:0;border:var(--border);border-radius:19px;width:min(5
 .partnerinfo{gap:5px;flex-wrap:wrap;margin-top:5px}
 .legend{gap:2px 18px;margin:-5px 0 12px;flex-wrap:wrap}
 .legend:empty{display:none}
+.action button.view-only{background:#e3e3e8;border-color:#ffea99}
 .legend button{font-size:14px;font-weight:700;min-height:33px}
 .mode{border:1.5px solid var(--ink);border-radius:10px;background:#fff;padding:2px;gap:2px}
 .mode button{width:40px;height:33px}
