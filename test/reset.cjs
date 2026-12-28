@@ -14,7 +14,7 @@ const localStorage={
 function boot(){
  let reloads=0;
  const element={querySelector:()=>({focus(){}}),showModal(){this.open=true},close(){this.open=false}};
- const elements={app:{...element},panel:{...element},notice:{}};
+ const elements={seed:{value:'RESET'},app:{...element},panel:{...element},notice:{}};
  const document={getElementById:id=>elements[id],addEventListener(){},createTreeWalker:()=>({nextNode:()=>false})};
  const window={location:{reload(){reloads++}},scrollTo(){},addEventListener(){}};
  const input=runInNewContext(code+'\ninput',{localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){}});
@@ -24,7 +24,7 @@ const fresh=boot().app.innerHTML;
 for(const menu of ['menu','learn:options']){
  const game=boot(),act=game.input;
  act('learn:restart:3');
- act('learn:exit');
+ act('learn:exit');act('mode:custom');act('start');
  act('layout:list');
  act('sound');
  for(let i=1;i<=4;i++){act('finish');if(i<4)act('next:-1')}

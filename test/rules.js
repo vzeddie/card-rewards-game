@@ -339,4 +339,39 @@ check('Navigator acquired late, exercised during upgrade, persists after replace
  s.wallet.push('Navigator');eq(navigatorEligible(s,3),false);
  eq(newRun('PLAN',s.wallet).navigatorUsed,false);
 });
+check('seeded drafts keep the market independent of how starters were chosen',()=>{
+ for(let i=0;i<50;i++)for(const first of names){
+  const seed='DRAFT'+i,offers=starterOffers(seed,first);
+  eq(offers,starterOffers(seed,first));eq(offers.length,4);eq(new Set([first,...offers]).size,5);
+  const w=[first,offers[0],offers[2]],run=newRun(seed,w,'tour','draft');
+  eq({...run,mode:'custom'},newRun(seed,w,'tour'));
+  assert.throws(()=>newRun(seed,[first,first,offers[2]],'tour','draft'));
+  assert.throws(()=>newRun(seed,[first,offers[0],names.find(c=>c!==first&&!offers.includes(c))],'tour','draft'));
+ }
+});
+check('reveal once, free to see, costs points to take, expires on advance',()=>{
+ for(let w=1;w<=3;w++)for(let i=0;i<25;i++){
+  const s=newRun('MORE'+i);s.points=20000;
+  assert.throws(()=>revealCard(s));
+  while(s.week<w){end(s);advance(s,0)}
+  end(s);const before=upgrades(s),balance=[s.credits,s.points];
+  revealCard(s);assert.throws(()=>revealCard(s));
+  eq([s.credits,s.points],balance);
+  const list=upgrades(s),third=list[2];
+  eq(list.slice(0,2).concat(list.slice(3)),before);
+  eq(new Set([...s.wallet,...list.slice(0,3).map(o=>o.c)]).size,s.wallet.length+3);
+  eq(upgrades(copy(s)),list);eq(third.fee,4000);eq(third.unit,'points');
+  const broke={...copy(s),points:3999};
+  assert.throws(()=>advance(broke,2,s.wallet[0]));
+  const pass=copy(s);advance(pass);end(pass);
+  eq(canReveal(pass),false);eq(upgrades(pass).filter(o=>o.c).length,2);
+  const old=s.wallet[0];
+  if(w===3)assert.throws(()=>advance(s,2));
+  advance(s,2,w===3?old:undefined);
+  eq(s.points,balance[1]-4000);assert(has(s,third.c));eq(has(s,old),w!==3);
+  eq(s.wallet.length,Math.min(5,3+w));
+  end(s);assert.throws(()=>revealCard(s));
+ }
+ const practice=practiceStock(newRun('BAY',['Signature']));end(practice);assert.throws(()=>revealCard(practice));
+});
 console.log(checked+' rule groups passed');

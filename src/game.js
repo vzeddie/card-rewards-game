@@ -74,8 +74,20 @@ function forecast(s,i){
  const pool=cats.flatMap((_,k)=>Array(1+s.weights[k]*3).fill(k));
  return {cat:pick(r,pool),rate:pick(r,[2,3,3,4]),locked:false};
 }
-function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise'){
- let s={v:1,seed,trip,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',pins:[],peek:false,navigatorUsed:false};
+// A separate shuffle keeps the market identical for a given seed in both modes.
+function starterOffers(seed,first){
+ if(!names.includes(first))throw Error('Choose a first card');
+ return shuffle(rng(seed,'draft'),names).filter(c=>c!==first).slice(0,4);
+}
+function validStarters(seed,wallet,mode){
+ if(wallet.length!==3||new Set(wallet).size!==3||!wallet.every(c=>names.includes(c)))return false;
+ if(mode==='custom')return true;
+ const pool=starterOffers(seed,wallet[0]);
+ return mode==='draft'&&wallet.slice(1).every(c=>pool.includes(c));
+}
+function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise',mode='custom'){
+ if(mode==='draft'&&!validStarters(seed,wallet,mode))throw Error('Invalid draft');
+ let s={v:1,seed,trip,mode,revealWeek:0,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',pins:[],peek:false,navigatorUsed:false};
  s.cal=cats.slice(0,4).map((_,i)=>forecast(s,i));
  return startWeek(s);
 }
@@ -205,9 +217,16 @@ function calendarBuy(s,type,i){
   for(let k=s.week;k<4;k++)if(!s.cal[k].locked&&(type==='roll'||!visible(s,k)))s.cal[k]=forecast(s,k);
  }
 }
+function canReveal(s){
+ return !s.practice&&s.phase==='upgrade'&&s.week<4&&!s.revealWeek;
+}
+function revealCard(s){
+ if(!canReveal(s))throw Error('Reveal unavailable');
+ s.revealWeek=s.week;
+}
 function upgrades(s){
  const r=rng(s.seed,'shop',s.week);
- let pool=shuffle(r,names.filter(c=>!has(s,c))).slice(0,2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'+400 CR each payday for the new slot.':'Replaces one of your five cards.',fee:i?4000:600,unit:i?'points':'credits'}));
+ let pool=shuffle(r,names.filter(c=>!has(s,c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'+400 CR each payday for the new slot.':'Replaces one of your five cards.',fee:i?4000:600,unit:i?'points':'credits'}));
  const choices=[
   {t:'raise',title:'Higher payday',desc:'+1,500 credits every remaining week.',fee:6500,unit:'points'},
   {t:'rank',title:'Family status',desc:'+1 point per credit on all cards in a family, including future cards.',fee:650,unit:'credits'},

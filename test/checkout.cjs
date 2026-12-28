@@ -5,7 +5,7 @@ const code=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8').spl
 const data=new Map();
 const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
 const element={querySelector:()=>null,showModal(){this.open=true},close(){this.open=false}};
-const elements={app:{...element,querySelector:()=>({focus(){}})},panel:{...element},notice:{}};
+const elements={seed:{value:'DRAFT'},app:{...element,querySelector:()=>({focus(){}})},panel:{...element},notice:{}};
 const document={getElementById:id=>elements[id],addEventListener(){},createTreeWalker:()=>({nextNode:()=>false})};
 const window={location:{reload(){}},scrollTo(){},addEventListener(){}};
 const context=vm.createContext({localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
@@ -100,6 +100,34 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('learn:undo');assert.deepEqual(guide,trapped);
  input('learn:try');input('learn:remove:1');assert.equal(priorPracticeCart,null);
  input('learn:exit');
+ assert.match(popup(),/Pick your first card/);assert.match(popup(),/Custom Mode/);
+ input('route:tour');input('first:Reserve');
+ const picks=starterOffers('DRAFT','Reserve');
+ assert.equal(popup().match(/data-do="select:/g).length,4);
+ input('select:'+picks[0]);input('start');assert(panel.open);
+ input('select:'+picks[1]);input('select:'+picks[0]);input('select:'+picks[2]);input('start');
+ assert.deepEqual(s.wallet,['Reserve',picks[1],picks[2]]);
+ assert.equal(s.mode,'draft');assert.equal(s.trip,'tour');assert.equal(s.seed,'DRAFT');
+ const firstMonth=copy(s);
+ input('new');input('first:Trio');input('close');assert.deepEqual(s,firstMonth);
+ input('item:4');input('choose:Reserve');input('add');input('cart');input('pay');
+ input('finish');input('reveal');input('close');assert(canReveal(s));
+ input('reveal');input('reveal-now');assert.match(app.innerHTML,/Revealed this week/);
+ const offers=upgrades(s);s=loadSave();assert.deepEqual(upgrades(s),offers);
+ input('tab:cal');input('tab:gift');assert(!canReveal(s));
+ input('skip');input('next:-1');input('finish');assert(!canReveal(s));
+ input('replay');assert.deepEqual(s,firstMonth);
+ for(const id of [4,5]){input('item:'+id);input('choose:Reserve');input('add')}
+ input('cart');input('pay');input('finish');input('reveal');input('reveal-now');
+ const priceBefore=s.points,extra=upgrades(s)[2].c;
+ assert(priceBefore>=4000);
+ input('upgrade:2');assert.match(popup(),/data-do="next:2"/);input('next:2');
+ assert.equal(s.week,2);assert.equal(s.points,priceBefore-4000);assert(s.wallet.includes(extra));
+ input('new');input('mode:custom');assert.match(popup(),/Choose any three/);
+ for(const c of s.starters)input('select:'+c);
+ for(const c of ['Trio','Signature','Exchange'])input('select:'+c);
+ input('start');assert.equal(s.mode,'custom');assert.deepEqual(s.starters,['Trio','Signature','Exchange']);
+ delete s.revealWeek;delete s.mode;save();s=loadSave();assert.equal(s.mode,'custom');assert.equal(s.revealWeek,0);
  s=newRun('ROAM');render();
  assert(!panel.open);assert.match(app.innerHTML,/weekly offer on/);
  for(const c of s.wallet){

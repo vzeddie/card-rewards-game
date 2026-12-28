@@ -302,3 +302,13 @@ strong.card-mention,.card-word.lettering{font-weight:700}
  .card-sheet .card-terms{padding:10px 12px 12px}
  .payopt:has(.card-terms){gap:7px}
 }
+
+/* Wallet setup and the once-a-month offer */
+.draft-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.draft-modes button{font-size:15px;padding-inline:6px}
+.draft-modes button:disabled{opacity:1;filter:none;cursor:default;box-shadow:none}
+.reveal-panel{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px;margin:14px 0;background:#eefbf6}
+.reveal-panel .grow{flex:1 1 245px}
+.reveal-panel small{margin-top:3px}
+.reveal-panel button{flex:1 0 auto}
+.shopcard>.tag{align-self:flex-start}

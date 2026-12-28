@@ -2,6 +2,12 @@
 
 PerkMart is the fictional shop. The game title is open. This build asks whether ordering a small payment to set up a much larger one makes four weeks of deals worth replaying.
 
+## Wallet draft playtest
+
+**Wallet draft** is the default for new runs on all three trips. Choose a first card from all ten, then pick two of the four offered. The same seed and first card reproduce the same four choices. **Custom Mode** lets you choose any three starters or deal three at random. To replay a previous test, match its seed, trip and starting cards.
+
+Once per month in either mode, use **Reveal card** in the upgrade shop after week 1, 2 or 3. Seeing the third card is free. It stays available for that shop only. Taking it costs 4,000 PT and uses that week's upgrade. You can still take a different offer or skip. Replaying the month restores the reveal.
+
 ## Reviewing this build
 
 Open `dist/index.html` directly to play offline. To rebuild from the source, use a recent Node.js release. The project has no external packages or install step. The build calculates the practice safety limits and may take a minute.
@@ -75,7 +81,7 @@ In fresh-player sessions, ask which line will use the reward before checkout and
 PerkMart is the storefront. The player’s discovery is that a humble purchase can set up an extravagant one, and two identical payouts can leave different options for next week.
 
 1. Practice an island weekend. Start with Signature and a comparison between equally priced items. Add the option of Trio after the first receipt. Teach category tracking in week 2, stamp timing in week 3 and a limited shared dining offer in week 4. Show only one targeted explanation at a time. Keep the tutorial skippable, preserve the trip through three shops, and let the final checkout decide.
-2. Pick a trip and a three-card wallet or enter the cruise with the defaults. Spend four weekly paydays. Stock and offers vary by seed, never filtered for a win. The calendar shows partial information. Preserve CR for later stock or pay points to shape future offers.
+2. Pick a trip and draft a wallet or choose any three cards in Custom Mode. Spend four weekly paydays. Stock and offers vary by seed, never filtered for a win. The calendar shows partial information. Preserve CR for later stock or pay points to shape future offers.
 3. Browse one fake shop. Each item has its own illustration, each merchant has a distinct sign, a card carries its own color, name and family lettering. Keep business rules in consistent type. Read a price in CR, a rate in PT per CR, a flat award in PT, and a true multiplier with ×. Use the same language everywhere.
 4. Choose one card at a time. Top-down cart order determines which line gets each effect. Explain why an effect is active, reserved or unavailable at this point in the cart. Show the effects and reserve the payout for checkout. Settle only after Pay and animate the contribution of each bonus in sequence. Receipt, shop and ledger must agree.
 5. In a full run, pay again while stock and budget last. Exchange settled points for CR once a week. End the week for a new card, payday increase, family status, targeted boost, voucher or a pass. Preview the real fee and next payday before committing. Five slots maximum.
