@@ -141,7 +141,7 @@ function blip(i=0,d=.07){
 // Skip brand lettering. Reserve and Exchange are also verbs in action labels.
 const cardWords=new RegExp('\\b('+names.join('|')+')\\b','g');
 function labelParts(text){
- const amounts=/([+−-]?\d[\d,]*(?:\.\d+)?k?\s+)?\b(cr|credits?|pts?|points?)\b/gi;
+ const amounts=/([+−-]?\d[\d,]*(?:\.\d+)?k?\s+)?\b(cr|credits?(?!\s+cards?\b)|pts?|points?)\b/gi;
  const parts=[];
  for(const a of text.matchAll(amounts)){
   parts.push({at:a.index,text:a[0],cls:'unit '+(a[2].toLowerCase().startsWith('c')?'credits':'points')});

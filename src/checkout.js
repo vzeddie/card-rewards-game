@@ -23,12 +23,24 @@ const fillHold=580,trioHold=620;
 function paymentBeats(r,length){
  const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
  const pace=big?1:Math.max(.65,Math.min(1,4/length));
- let duration=(big?310:195)*pace;
+ // The reader and score share a clock so long carts can speed up together.
+ let duration=(big?680:560)*pace,combo=0;
  for(const step of steps){
   step.at=duration;
-  step.ms=step.factor>1?875:step.kind==='trio'?trioHold:(big?510:steps.length===1?350:390)*pace;
+  step.strike=duration;
+  if(step.factor>1){
+   // Count actual multipliers, independent of the payout and flat bonuses.
+   step.combo=++combo;
+   step.ms=Math.max(410,Math.round(875*.69**(combo-1)));
+   step.strike+=Math.round(step.ms*.30);
+   step.shake=Math.min(18,6+4*combo);
+  }else{
+   step.ms=step.kind==='trio'?trioHold:(big?510:steps.length===1?350:390)*pace;
+  }
   duration+=step.ms;
  }
+ // Let the final amount settle after a rapid chain.
+ if(combo>1)duration+=235;
  // A fill gets its own short pause. Ordinary progress shares the deposit.
  const progress=r.stamps&&!r.stamps.spent&&r.note?
   {at:duration,filled:r.note.includes('next purchase')}:null;
@@ -69,9 +81,9 @@ function playCheckout(cart,finish){
   '<div class="checkout-head spread"><div class="grow"><small id="paying"></small><strong id="inFlight"></strong></div>'+btn('skip-show','Skip','skip-show')+'</div>'+
   '<div class="ribbon-stack" aria-hidden="true"><div id="chainRoll"></div>'+rows.map(r=>'<div class="paystrip row">'+thumb(r.id)+'<div class="grow">'+small(merchName(r.shop))+'<b>'+dealName(r)+'</b></div><strong class="unit credits">'+cr(-r.cr)+'</strong></div>').join('')+'</div>'+
   '<div class="paystage" id="paystage" aria-hidden="true"><div class="rays"></div><div id="bursts"></div><div id="swipeCard"></div>'+
-   '<div id="rewardArt"></div><div id="hitBadge"></div><div class="hitNumber"><b id="hitValue"></b><span>PT</span></div><div id="hitReason"></div><div id="trail"></div>'+
+   '<div id="rewardArt"></div><div id="hitBadge"></div><div class="hitNumber"><b id="hitValue"></b><span>PT</span></div><div id="hitReason"></div>'+
    '<div id="printPass" hidden>'+ticketArt(trip)+'</div></div>'+
-  '<div class="checkout-foot">'+row('Cart reward','<b id="tally" class="unit points"></b>')+
+  '<div id="trail" aria-hidden="true"></div><div class="checkout-foot">'+row('Cart reward','<b id="tally" class="unit points"></b>')+
   '<div class="trip-live"><b id="destination">'+trip.name+'</b><span class="unit points"><b id="tripNow">'+money(trip.start)+'</b> / '+pts(trip.goal)+'</span></div>'+
   '<div class="trip-track"><div id="tripFill"></div></div></div></div>';
  settlement.oncancel=e=>{e.preventDefault();endCheckout()};
@@ -104,11 +116,82 @@ function rewardArt(r,hit){
  if(hit.kind==='crown')return '<div class="gold-rip">'+ic('crown')+' Crown</div>';
  return '';
 }
+// Move the checkout surface inside the fixed dialog. The recoil dies out
+// before the next beat, even when several multipliers land in succession.
+function kick(strength,combo=0){
+ const direction=combo%2?-1:1;
+ const offsets=[[0,0],[-.45,1],[.65,-.62],[-.38,.28],[.16,-.12],[0,0]];
+ settlement.querySelector('.till').animate(offsets.map(([x,y])=>({
+  transform:'translate('+x*direction*strength+'px,'+y*strength+'px) rotate('+x*direction*combo*.7+'deg)'
+ })),{duration:combo?Math.max(155,260-30*combo):135+strength*10,easing:'linear'});
+}
+function windUp(r,hit){
+ const stage=$('paystage');
+ stage.classList.remove('impact');
+ stage.style.setProperty('--beat',hit.ms+'ms');
+ stage.classList.add('charging');
+ stage.dataset.beat=hit.kind;
+ $('hitBadge').textContent='';
+ $('rewardArt').innerHTML=rewardArt(r,hit);
+ $('hitReason').textContent=hit.label;
+}
+// Send points to the actual end of the meter, including on short screens.
+function sendPoints(fraction,big,ms){
+ const trail=$('trail'),track=$('tripFill').parentElement.getBoundingClientRect();
+ const origin=$('hitValue').getBoundingClientRect();
+ const x=origin.left+origin.width/2,y=origin.top+origin.height/2;
+ const dx=track.left+track.width*fraction-x,dy=track.top+track.height/2-y;
+ const bounds=trail.parentElement.getBoundingClientRect();
+ trail.style.left=x-bounds.left+'px';
+ trail.style.top=y-bounds.top+'px';
+ const count=big?9:4;
+ trail.replaceChildren();
+ for(let i=0;i<count;i++){
+  const star=document.createElement('i');
+  star.textContent='✦';
+  trail.append(star);
+  const spread=(i%2?1:-1)*(25+i*6);
+  star.animate([
+   {transform:'translate(0,0) scale(.4)',opacity:0},
+   {transform:'translate('+spread+'px,-20px) scale(1.1)',opacity:1,offset:.32},
+   {transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:1}
+  ],{duration:ms*.64,delay:ms*.31*i/count,easing:'ease-in',fill:'backwards'});
+ }
+}
+// The mechanical stop and the register bell share a single audio clock.
+function paymentSound(combo=0){
+ if(muted||!audioCtx)return;
+ const now=audioCtx.currentTime;
+ function strike(delay,from,to,volume,duration){
+  const tone=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  const start=now+delay;
+  tone.frequency.setValueAtTime(from,start);
+  tone.frequency.exponentialRampToValueAtTime(to,start+duration);
+  gain.gain.setValueAtTime(0,start);
+  gain.gain.linearRampToValueAtTime(volume,start+.003);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  tone.connect(gain);gain.connect(audioCtx.destination);
+  tone.start(start);tone.stop(start+duration);
+ }
+ if(combo){
+  const pitch=730+combo*270;
+  strike(0,220,50,.12+combo*.035,.16);
+  strike(0,pitch,pitch*1.06,.07,.23);
+  strike(.016,pitch*2.1,pitch*2,.032,.15);
+  return;
+ }
+ strike(0,195,45,.17,.14);
+ strike(0,2450,540,.06,.042);
+ strike(.052,1370,1360,.065,.38);
+ strike(.052,3450,3440,.026,.19);
+ strike(.085,2030,2020,.034,.31);
+}
 function playBeat(r,hit,level,pace){
  const deck=$('swipeCard'),badge=$('hitBadge'),stage=$('paystage'),multi=hit.factor>1;
  const number=$('hitValue');
  $('hitReason').textContent=hit.label;
- $('rewardArt').innerHTML=rewardArt(r,hit);
+ if(!multi)$('rewardArt').innerHTML=rewardArt(r,hit);
+ stage.classList.remove('charging');
  badge.textContent=multi?'×'+hit.factor:hit.rate?hit.rate+' PT/CR':'+';
  badge.classList.toggle('baserate',!!hit.rate);
  badge.dataset.echo=badge.textContent;
@@ -118,9 +201,17 @@ function playBeat(r,hit,level,pace){
  void deck.offsetWidth;
  if(hit.kind!=='base')deck.classList.add('surge');
  number.classList.add('surge');badge.classList.add(multi?'glitch':'surge');
- if(multi)stage.classList.add('impact');
- burst('sparks',Math.min(48,Math.ceil(level*(multi?6:2.5))),pace);
- blip(Math.min(10,Math.round(level*1.4)),multi?.19:.09);
+ if(hit.kind==='base'){
+  kick((r.pts>=10000?8:6)*pace);
+  paymentSound();
+ }else if(multi){
+  stage.classList.add('impact');
+  kick(hit.shake,hit.combo);
+  paymentSound(hit.combo);
+ }else if(hit.kind==='trio'||hit.total-hit.before>=10000)kick(3);
+ if(multi)burst('sparks',10+hit.combo*6,Math.max(.62,hit.ms/875));
+ else burst('sparks',Math.min(24,Math.ceil(level*2.5)),pace);
+ if(!multi&&hit.kind!=='base')blip(Math.min(10,Math.round(level*1.4)),.09);
 }
 function runSwipe(play){
  if(checkoutPlaying!==play)return;
@@ -133,12 +224,16 @@ function runSwipe(play){
  const crossing=index===trip.crossing;
  $('paying').innerHTML='Paying '+(index+1)+' of '+rows.length+' · '+paidCard(r.card);
  $('inFlight').textContent=r.kind;
- $('bursts').replaceChildren();settlement.style.setProperty('--pace',pace);
- $('swipeCard').innerHTML=plastic(r.card);
+ $('bursts').replaceChildren();settlement.querySelector('.till').style.setProperty('--pace',pace);
+ $('trail').replaceChildren();
+ const swipe=$('swipeCard');
+ swipe.style.setProperty('--swipe-time',steps[0].at+'ms');
+ swipe.classList.remove('paid');
+ swipe.innerHTML=plastic(r.card)+'<div class="card-reader"><i></i><b>›››</b></div>';
  stage.className='paystage'+(big?' high':'');
  stage.dataset.beat='start';stage.style.setProperty('--power',0);
  $('hitBadge').textContent='';$('rewardArt').replaceChildren();
- number.textContent='0';total.textContent=pts(play.credit);
+ number.textContent='';total.textContent=pts(play.credit);
  $('hitReason').textContent=merchName(r.shop);
  $('printPass').hidden=true;
  strip.classList.add('cut');burst('cash',big?13:6,pace);
@@ -148,14 +243,21 @@ function runSwipe(play){
   fill.style.transform='scaleX('+Math.min(1,amount/trip.goal)+')';
  };
  bank(0);
- let start=null,last=-1,power=1,banking=false,printed=false,punched=false;
+ let start=null,prepared=-1,last=-1,power=1,banking=false,printed=false,stamped=false,punched=false;
  function frame(now){
   if(checkoutPlaying!==play)return;
   start??=now;
   const t=now-start;
   while(last+1<steps.length&&t>=steps[last+1].at){
+   const next=steps[last+1];
+   if(next.factor>1&&prepared!==last+1){
+    prepared=last+1;
+    windUp(r,next);
+   }
+   if(t<next.strike)break;
    const hit=steps[++last];
    power=hit.factor>1?(power+1)*hit.factor:power+1;
+   if(last===0)swipe.classList.add('paid');
    playBeat(r,hit,power,pace);
    if(index===rows.length-1){
     const token=document.createElement('b');
@@ -165,7 +267,7 @@ function runSwipe(play){
    }
   }
   if(last>=0){
-   const hit=steps[last],k=Math.min(1,(t-hit.at)/(.54*hit.ms));
+   const hit=steps[last],k=hit.factor>1||hit.kind==='base'?1:Math.min(1,(t-hit.at)/(.54*hit.ms));
    const value=Math.round(hit.before+(hit.total-hit.before)*(1-(1-k)**3));
    number.textContent='+'+money(value);
    total.textContent=pts(play.credit+value);
@@ -176,14 +278,21 @@ function runSwipe(play){
    $('hitBadge').textContent='';
    $('rewardArt').innerHTML='<div class="punch-beat">'+merchantSign(r.shop)+punches(r.shop,r.stamps.count)+'</div>';
    $('hitReason').textContent=filled?'Reward ready · next visit ×2':money(r.stamps.count)+' / '+merchantGoal(r.shop);
-   if(filled)blip(6,.12);
+   if(filled){kick(2);blip(6,.12)}
   }
   if(t>=bankAt){
    if(!banking){
-    banking=true;stage.classList.add('deposit');
-    $('trail').innerHTML=Array.from({length:big?9:3},(_,j)=>'<i style="--dx:'+((j%3-1)*58)+'px;--j:'+j+'">✦</i>').join('');
+    banking=true;
+    sendPoints(Math.min(1,(starts+r.pts)/trip.goal),big,end-bankAt);
+    stage.classList.add('deposit');
+    fill.parentElement.animate([
+     {filter:'brightness(1)',scale:'1 1'},
+     {filter:'brightness(1.65)',scale:'1 1.35'},
+     {filter:'brightness(1)',scale:'1 1'}
+    ],{delay:(end-bankAt)*.55,duration:(end-bankAt)*.45});
    }
-   bank(Math.round(r.pts*Math.min(1,(t-bankAt)/(end-bankAt)*1.16)));
+   const progress=Math.min(1,(t-bankAt)/(end-bankAt)*1.16);
+   bank(Math.round(r.pts*progress**2));
   }
   if(t>=end){
    if(crossing&&!printed){
@@ -191,7 +300,10 @@ function runSwipe(play){
     $('printPass').hidden=false;
     $('destination').textContent='Trip covered!';
     stage.classList.add('funded');
-    blip(8,.24);
+   }
+   if(crossing&&!stamped&&t>=end+545){
+    stamped=true;
+    kick(8);blip(8,.24);
    }
    if(!crossing||t>=end+1540){
     play.credit+=r.pts;strip.remove();

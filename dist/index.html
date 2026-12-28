@@ -524,6 +524,9 @@ button:disabled .unit{font-weight:700}
 .spot-ring{position:absolute;box-shadow:0 0 0 4px var(--yellow),0 0 0 200vmax #161332bf;border-radius:16px}
 .tipcard{position:absolute;width:min(356px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:18px;border:var(--border);border-radius:17px;background:white;box-shadow:0 5px var(--ink);gap:10px;touch-action:pan-y}
 .tipcard h2{font-size:22px;line-height:1.15}
+.tipcard.welcome{top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 5px var(--ink),0 0 0 200vmax #161332bf}
+.welcome .tripart{border-radius:10px;flex:none}
+@media(max-height:480px){.welcome .tripart{display:none}}
 .tipcard .guide-kicker{color:#5733ac}
 .tipcard p{font-size:16px;line-height:1.43}
 .tipcard .row{margin-top:4px}
@@ -799,12 +802,32 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .trip-track>div{width:100%;height:100%;transform-origin:left;background:repeating-linear-gradient(115deg,#84edce 0 14px,#51cfb1 14px 17px)}
 .paystage .rays{opacity:calc(.18 + var(--power)*.63);transition:opacity .17s}
 .paystage.high .rays{animation:turn-light 10s linear infinite;inset:-25%}
-.paystage.impact{box-shadow:inset 0 0 0 5px #e4aaff,inset 0 0 44px #be5fff;animation:hit-ring .62s both}
+.paystage.impact{box-shadow:inset 0 0 0 5px #e4aaff,inset 0 0 44px #be5fff;animation:hit-ring calc(var(--beat)*.7) both}
 .paystage[data-beat=voucher] .rays{background:repeating-conic-gradient(#ffe67aa1 0deg 3deg,transparent 4deg 14deg)}
 .paystage[data-beat=loyalty] .rays{background:repeating-conic-gradient(#9affc880 0deg 4deg,transparent 6deg 18deg)}
 .paystage{overflow:hidden}
-#swipeCard{top:10%}
-#swipeCard .plastic{animation:deal-down calc(340ms * var(--pace)) cubic-bezier(.18,.95,.47,1.35)}
+#swipeCard{top:0;height:100%;--swipe-scale:1;rotate:0deg;transform-origin:50% 28%}
+#swipeCard .plastic{position:absolute;width:100%;transform-origin:top left;animation:swipe-down var(--swipe-time) both}
+#swipeCard.paid .plastic{animation:card-rebound calc(.29s * var(--pace)) both}
+.paystage[data-beat=start] :is(.hitNumber,#hitReason){visibility:hidden}
+.card-reader{
+ position:absolute;left:89%;width:clamp(36px,10vw,48px);top:6%;bottom:10%;
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0 12px 6px;
+ border:3px solid #100f29;border-radius:10px 15px 15px 10px;
+ background:linear-gradient(90deg,#1a1632 0 5px,#e5e1ff 5px 8px,#aaa7d6 8px,#7876a8);
+ box-shadow:-3px 0 #c7c3f5,4px 2px #464369,6px 3px #100f29;
+ animation:reader-in .12s ease-out both
+}
+.card-reader i{height:20px;width:9px;border:2px solid #24203c;border-radius:8px;background:#ffce4c}
+.card-reader b{font:bold 25px/1 sans-serif;color:#282347;rotate:90deg;text-shadow:1px 0 #d9d6ff}
+.card-reader:before{
+ content:"";position:absolute;left:-1px;top:0;width:4px;height:22%;border-radius:4px;
+ background:#abfff2;box-shadow:0 0 8px 2px #47ffdb;
+ animation:read-stripe var(--swipe-time) both
+}
+.paid .card-reader{animation:reader-out calc(.23s * var(--pace)) both}
+.paid .card-reader i{background:#6effbc;box-shadow:0 0 9px #25ffc9}
+.paid .card-reader:before{background:white;box-shadow:0 0 18px 7px #47ffdb}
 #rewardArt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
 #rewardArt>*{grid-area:1/1}
 #rewardArt .offer-seal{font-size:16px;padding:6px 12px;animation:cross-in .55s both}
@@ -812,16 +835,15 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .gold-rip,.promo-swipe,.stamp-split{display:flex;gap:9px;align-items:center;padding:7px 13px;font-size:17px;font-weight:700;background:#fff2ad;border:2px dashed #302754;border-radius:11px;color:var(--ink);box-shadow:0 0 0 2px white,0 4px 0 2px #161334}
 .promo-swipe{background:#f5e8ff;animation:cross-in .62s both}
 .gold-rip{background:linear-gradient(110deg,#ffcb32,#fff7bd,#ffe061);animation:cash-voucher .78s both}
-.stamp-split{background:#eafff4;animation:split-pass .86s both;clip-path:polygon(-5% -15%,58% -15%,45% 40%,57% 60%,46% 120%,-5% 120%)}
+.stamp-split{background:#eafff4;animation:split-pass var(--beat) both;clip-path:polygon(-5% -15%,58% -15%,45% 40%,57% 60%,46% 120%,-5% 120%)}
 .stamp-split+.stamp-split{--half:1;clip-path:polygon(58% -15%,105% -15%,105% 120%,46% 120%,57% 60%,45% 40%)}
 #hitBadge{top:20%;right:6%}
 #hitReason{bottom:4.5%;padding:4px 10px;border-radius:9px;background:#251543ee;font-size:clamp(14px,3.5vw,16px)}
 .hitNumber{bottom:17%;font-size:clamp(36px,9vw,49px)}
 .high .hitNumber{font-size:clamp(39px,10.5vw,53px)}
 .hitNumber span{font-size:16px;background:#d6c0ff;color:#251344;border-radius:6px;padding:4px;text-shadow:none;letter-spacing:0}
-#trail{position:absolute;bottom:27%;left:50%;z-index:4;pointer-events:none}
-#trail i{position:absolute;color:#e2c0ff;font-size:24px;text-shadow:0 0 8px #ac53ff;animation:meter-flight calc(225ms * var(--pace)) calc(var(--j) * 15ms) both}
-.high #trail i{animation-duration:.37s}
+#trail{position:absolute;z-index:6;pointer-events:none}
+#trail i{position:absolute;color:#fff5a9;font:900 23px/1 DM,sans-serif;left:-11px;top:-11px;opacity:0;text-shadow:0 0 4px #fff,0 0 12px #da75ff}
 .deposit .hitNumber{animation:banked calc(.23s * var(--pace)) both}
 .high.deposit .hitNumber{animation-duration:.47s}
 #printPass:not([hidden]){position:absolute;inset:0;z-index:5;background:#271858c9;display:grid;place-items:center;padding:16px}
@@ -840,11 +862,60 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 @keyframes print-pass{from{opacity:0;transform:translateY(-50%) rotate(-5deg)}to{opacity:1;transform:none}}
 @keyframes hit-ring{0%{outline:6px solid #fbe786;outline-offset:-6px}100%{outline:1px solid transparent;outline-offset:-24px;box-shadow:inset 0 0 28px #8644df}}
 @keyframes turn-light{to{transform:rotate(1turn)}}
-@keyframes deal-down{from{opacity:0;transform:translate(-40%,-22%) rotate(-14deg) scale(1.38)}to{transform:none;opacity:1}}
+/* Rotate around the stripe corner, tucked under the rail. The card's
+   width becomes its vertical travel offset at the bottom stop. */
+@keyframes swipe-down{
+ 0%{left:calc(89% + 16px);top:6%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%);opacity:0}
+ 32%,42%{left:calc(89% + 16px);top:6%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-12%);opacity:1;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+ 100%{left:calc(89% + 16px);top:90%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
+}
+@keyframes card-rebound{
+ 0%,12%{left:calc(89% + 16px);top:90%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
+ 32%{left:68%;top:81%;transform:rotate(90deg) scaleX(var(--swipe-scale)) translateX(-100%)}
+ 76%{left:-4%;top:13%;transform:rotate(-11deg) scaleX(1) translateX(0)}
+ 100%{left:-3%;top:12%;transform:rotate(-7deg) scaleX(1) translateX(0)}
+}
+@keyframes reader-in{from{transform:translateX(45%);opacity:0}}
+@keyframes reader-out{0%,44%{opacity:1}100%{opacity:0;transform:translateX(90%)}}
+@keyframes read-stripe{
+ 0%,42%{transform:none;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+ 100%{transform:translateY(354%)}
+}
 @keyframes cross-in{0%{transform:translateX(-140%) rotate(-5deg)}22%,84%{transform:rotate(-4deg)}100%{transform:translateX(120%);opacity:0}}
 @keyframes cash-voucher{0%{transform:scale(.4);opacity:0}20%,67%{transform:rotate(5deg);opacity:1}100%{transform:rotate(8deg) scale(1.4);opacity:0}}
-@keyframes split-pass{0%{transform:scale(.5);opacity:0}20%,53%{transform:rotate(-4deg);opacity:1}100%{transform:translate(calc(var(--half,-1)*72%),10%) rotate(calc(var(--half,-1)*22deg));opacity:0}}
-@keyframes meter-flight{0%{transform:translate(var(--dx),0) scale(.4);opacity:0}30%{opacity:1}100%{transform:translate(-8px,110px) scale(1.24);opacity:0}}
+@keyframes split-pass{0%{transform:scale(.5);opacity:0}18%,30%{transform:rotate(-4deg);opacity:1}52%{transform:translate(calc(var(--half,-1)*47%),-20%) rotate(calc(var(--half,-1)*16deg));opacity:1}100%{transform:translate(calc(var(--half,-1)*85%),95%) rotate(calc(var(--half,-1)*40deg));opacity:0}}
+/* The ticket contracts before the split. The score lands on the tear. */
+.till{position:relative}
+.paystage.charging #swipeCard,.charging .hitNumber{animation:coil calc(var(--beat)*.3) ease-in both}
+@keyframes coil{to{scale:.84;translate:0 6px;filter:brightness(1.28)}}
+.impact .hitNumber{color:#fffbc9;text-shadow:0 4px #f28046,0 8px #441342,0 0 22px #ffc535ab}
+.impact:not(.deposit) .hitNumber{animation:score-slam calc(var(--beat)*.55) both}
+.impact #hitValue.surge{animation:none}
+.impact.deposit #hitReason{opacity:0;transition:opacity .13s}
+.charging .gold-rip,.impact .gold-rip{animation:redeem-gold var(--beat) both}
+@keyframes redeem-gold{
+ 0%{opacity:0;transform:translateY(-24px) rotate(-12deg)}
+ 22%,33%{opacity:1;transform:rotate(4deg)}
+ 48%{opacity:1;transform:rotate(-3deg) scale(1.16);filter:brightness(1.4)}
+ 100%{opacity:0;transform:translateY(-35px) rotate(8deg) scale(.8)}
+}
+@keyframes score-slam{
+ 0%,9%{scale:1.32 1.14;rotate:-4deg;translate:0 -6px}
+ 28%{scale:.94 1.07;rotate:2deg}
+ 51%{scale:1.08 .98;rotate:-1deg}
+ 100%{scale:1;rotate:0deg}
+}
+.impact:after{
+ content:"";position:absolute;inset:-25%;pointer-events:none;
+ background:repeating-conic-gradient(from 3deg,#fff9bd 0 1deg,transparent 1.4deg 13deg,#fff9 14deg 14.5deg,transparent 15deg 24deg);
+ mask-image:radial-gradient(ellipse,transparent 31%,black 47%,transparent 65%);
+ animation:shockwave calc(var(--beat)*.44) ease-out both;
+}
+@keyframes shockwave{from{scale:.45;opacity:1}to{scale:1.45;opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ .tender.selected{animation:card-pick .25s ease-out}
+ @keyframes card-pick{0%{scale:.94}42%{scale:1.045;rotate:-1deg}100%{scale:1;rotate:0deg}}
+}
 @keyframes banked{0%,35%{opacity:1}100%{transform:translateY(35px) scale(.7);opacity:0}}
 @media(max-width:420px){
  .travel-window{width:24%}
@@ -856,7 +927,7 @@ strong.card-mention,.card-word.lettering{font-weight:700}
  .ribbon-stack{height:var(--strip)}
  #settlement .checkout-foot{padding-block:6px}
  .paystage{height:clamp(188px,calc(95dvh - 252px),288px)}
- #swipeCard{top:6%}
+ #swipeCard{--swipe-scale:.78}
  #swipeCard .plastic{height:85px}
  #swipeCard .plastic .token{display:none}
  .hitNumber,.high .hitNumber{font-size:35px;bottom:20%}
@@ -868,6 +939,7 @@ strong.card-mention,.card-word.lettering{font-weight:700}
  .paystage{height:calc(95dvh - 142px)}
  .trip-live{margin:3px 0}
  .checkout-foot>.spread{display:none}
+ #swipeCard{--swipe-scale:.6}
  #swipeCard .plastic{height:65px}
  #swipeCard .plastic .sticker{font-size:10px}
  #swipeCard .plastic b{font-size:18px}
@@ -2122,7 +2194,7 @@ function blip(i=0,d=.07){
 // Skip brand lettering. Reserve and Exchange are also verbs in action labels.
 const cardWords=new RegExp('\\b('+names.join('|')+')\\b','g');
 function labelParts(text){
- const amounts=/([+−-]?\d[\d,]*(?:\.\d+)?k?\s+)?\b(cr|credits?|pts?|points?)\b/gi;
+ const amounts=/([+−-]?\d[\d,]*(?:\.\d+)?k?\s+)?\b(cr|credits?(?!\s+cards?\b)|pts?|points?)\b/gi;
  const parts=[];
  for(const a of text.matchAll(amounts)){
   parts.push({at:a.index,text:a[0],cls:'unit '+(a[2].toLowerCase().startsWith('c')?'credits':'points')});
@@ -2966,12 +3038,24 @@ const fillHold=580,trioHold=620;
 function paymentBeats(r,length){
  const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
  const pace=big?1:Math.max(.65,Math.min(1,4/length));
- let duration=(big?310:195)*pace;
+ // The reader and score share a clock so long carts can speed up together.
+ let duration=(big?680:560)*pace,combo=0;
  for(const step of steps){
   step.at=duration;
-  step.ms=step.factor>1?875:step.kind==='trio'?trioHold:(big?510:steps.length===1?350:390)*pace;
+  step.strike=duration;
+  if(step.factor>1){
+   // Count actual multipliers, independent of the payout and flat bonuses.
+   step.combo=++combo;
+   step.ms=Math.max(410,Math.round(875*.69**(combo-1)));
+   step.strike+=Math.round(step.ms*.30);
+   step.shake=Math.min(18,6+4*combo);
+  }else{
+   step.ms=step.kind==='trio'?trioHold:(big?510:steps.length===1?350:390)*pace;
+  }
   duration+=step.ms;
  }
+ // Let the final amount settle after a rapid chain.
+ if(combo>1)duration+=235;
  // A fill gets its own short pause. Ordinary progress shares the deposit.
  const progress=r.stamps&&!r.stamps.spent&&r.note?
   {at:duration,filled:r.note.includes('next purchase')}:null;
@@ -3012,9 +3096,9 @@ function playCheckout(cart,finish){
   '<div class="checkout-head spread"><div class="grow"><small id="paying"></small><strong id="inFlight"></strong></div>'+btn('skip-show','Skip','skip-show')+'</div>'+
   '<div class="ribbon-stack" aria-hidden="true"><div id="chainRoll"></div>'+rows.map(r=>'<div class="paystrip row">'+thumb(r.id)+'<div class="grow">'+small(merchName(r.shop))+'<b>'+dealName(r)+'</b></div><strong class="unit credits">'+cr(-r.cr)+'</strong></div>').join('')+'</div>'+
   '<div class="paystage" id="paystage" aria-hidden="true"><div class="rays"></div><div id="bursts"></div><div id="swipeCard"></div>'+
-   '<div id="rewardArt"></div><div id="hitBadge"></div><div class="hitNumber"><b id="hitValue"></b><span>PT</span></div><div id="hitReason"></div><div id="trail"></div>'+
+   '<div id="rewardArt"></div><div id="hitBadge"></div><div class="hitNumber"><b id="hitValue"></b><span>PT</span></div><div id="hitReason"></div>'+
    '<div id="printPass" hidden>'+ticketArt(trip)+'</div></div>'+
-  '<div class="checkout-foot">'+row('Cart reward','<b id="tally" class="unit points"></b>')+
+  '<div id="trail" aria-hidden="true"></div><div class="checkout-foot">'+row('Cart reward','<b id="tally" class="unit points"></b>')+
   '<div class="trip-live"><b id="destination">'+trip.name+'</b><span class="unit points"><b id="tripNow">'+money(trip.start)+'</b> / '+pts(trip.goal)+'</span></div>'+
   '<div class="trip-track"><div id="tripFill"></div></div></div></div>';
  settlement.oncancel=e=>{e.preventDefault();endCheckout()};
@@ -3047,11 +3131,82 @@ function rewardArt(r,hit){
  if(hit.kind==='crown')return '<div class="gold-rip">'+ic('crown')+' Crown</div>';
  return '';
 }
+// Move the checkout surface inside the fixed dialog. The recoil dies out
+// before the next beat, even when several multipliers land in succession.
+function kick(strength,combo=0){
+ const direction=combo%2?-1:1;
+ const offsets=[[0,0],[-.45,1],[.65,-.62],[-.38,.28],[.16,-.12],[0,0]];
+ settlement.querySelector('.till').animate(offsets.map(([x,y])=>({
+  transform:'translate('+x*direction*strength+'px,'+y*strength+'px) rotate('+x*direction*combo*.7+'deg)'
+ })),{duration:combo?Math.max(155,260-30*combo):135+strength*10,easing:'linear'});
+}
+function windUp(r,hit){
+ const stage=$('paystage');
+ stage.classList.remove('impact');
+ stage.style.setProperty('--beat',hit.ms+'ms');
+ stage.classList.add('charging');
+ stage.dataset.beat=hit.kind;
+ $('hitBadge').textContent='';
+ $('rewardArt').innerHTML=rewardArt(r,hit);
+ $('hitReason').textContent=hit.label;
+}
+// Send points to the actual end of the meter, including on short screens.
+function sendPoints(fraction,big,ms){
+ const trail=$('trail'),track=$('tripFill').parentElement.getBoundingClientRect();
+ const origin=$('hitValue').getBoundingClientRect();
+ const x=origin.left+origin.width/2,y=origin.top+origin.height/2;
+ const dx=track.left+track.width*fraction-x,dy=track.top+track.height/2-y;
+ const bounds=trail.parentElement.getBoundingClientRect();
+ trail.style.left=x-bounds.left+'px';
+ trail.style.top=y-bounds.top+'px';
+ const count=big?9:4;
+ trail.replaceChildren();
+ for(let i=0;i<count;i++){
+  const star=document.createElement('i');
+  star.textContent='✦';
+  trail.append(star);
+  const spread=(i%2?1:-1)*(25+i*6);
+  star.animate([
+   {transform:'translate(0,0) scale(.4)',opacity:0},
+   {transform:'translate('+spread+'px,-20px) scale(1.1)',opacity:1,offset:.32},
+   {transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:1}
+  ],{duration:ms*.64,delay:ms*.31*i/count,easing:'ease-in',fill:'backwards'});
+ }
+}
+// The mechanical stop and the register bell share a single audio clock.
+function paymentSound(combo=0){
+ if(muted||!audioCtx)return;
+ const now=audioCtx.currentTime;
+ function strike(delay,from,to,volume,duration){
+  const tone=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  const start=now+delay;
+  tone.frequency.setValueAtTime(from,start);
+  tone.frequency.exponentialRampToValueAtTime(to,start+duration);
+  gain.gain.setValueAtTime(0,start);
+  gain.gain.linearRampToValueAtTime(volume,start+.003);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  tone.connect(gain);gain.connect(audioCtx.destination);
+  tone.start(start);tone.stop(start+duration);
+ }
+ if(combo){
+  const pitch=730+combo*270;
+  strike(0,220,50,.12+combo*.035,.16);
+  strike(0,pitch,pitch*1.06,.07,.23);
+  strike(.016,pitch*2.1,pitch*2,.032,.15);
+  return;
+ }
+ strike(0,195,45,.17,.14);
+ strike(0,2450,540,.06,.042);
+ strike(.052,1370,1360,.065,.38);
+ strike(.052,3450,3440,.026,.19);
+ strike(.085,2030,2020,.034,.31);
+}
 function playBeat(r,hit,level,pace){
  const deck=$('swipeCard'),badge=$('hitBadge'),stage=$('paystage'),multi=hit.factor>1;
  const number=$('hitValue');
  $('hitReason').textContent=hit.label;
- $('rewardArt').innerHTML=rewardArt(r,hit);
+ if(!multi)$('rewardArt').innerHTML=rewardArt(r,hit);
+ stage.classList.remove('charging');
  badge.textContent=multi?'×'+hit.factor:hit.rate?hit.rate+' PT/CR':'+';
  badge.classList.toggle('baserate',!!hit.rate);
  badge.dataset.echo=badge.textContent;
@@ -3061,9 +3216,17 @@ function playBeat(r,hit,level,pace){
  void deck.offsetWidth;
  if(hit.kind!=='base')deck.classList.add('surge');
  number.classList.add('surge');badge.classList.add(multi?'glitch':'surge');
- if(multi)stage.classList.add('impact');
- burst('sparks',Math.min(48,Math.ceil(level*(multi?6:2.5))),pace);
- blip(Math.min(10,Math.round(level*1.4)),multi?.19:.09);
+ if(hit.kind==='base'){
+  kick((r.pts>=10000?8:6)*pace);
+  paymentSound();
+ }else if(multi){
+  stage.classList.add('impact');
+  kick(hit.shake,hit.combo);
+  paymentSound(hit.combo);
+ }else if(hit.kind==='trio'||hit.total-hit.before>=10000)kick(3);
+ if(multi)burst('sparks',10+hit.combo*6,Math.max(.62,hit.ms/875));
+ else burst('sparks',Math.min(24,Math.ceil(level*2.5)),pace);
+ if(!multi&&hit.kind!=='base')blip(Math.min(10,Math.round(level*1.4)),.09);
 }
 function runSwipe(play){
  if(checkoutPlaying!==play)return;
@@ -3076,12 +3239,16 @@ function runSwipe(play){
  const crossing=index===trip.crossing;
  $('paying').innerHTML='Paying '+(index+1)+' of '+rows.length+' · '+paidCard(r.card);
  $('inFlight').textContent=r.kind;
- $('bursts').replaceChildren();settlement.style.setProperty('--pace',pace);
- $('swipeCard').innerHTML=plastic(r.card);
+ $('bursts').replaceChildren();settlement.querySelector('.till').style.setProperty('--pace',pace);
+ $('trail').replaceChildren();
+ const swipe=$('swipeCard');
+ swipe.style.setProperty('--swipe-time',steps[0].at+'ms');
+ swipe.classList.remove('paid');
+ swipe.innerHTML=plastic(r.card)+'<div class="card-reader"><i></i><b>›››</b></div>';
  stage.className='paystage'+(big?' high':'');
  stage.dataset.beat='start';stage.style.setProperty('--power',0);
  $('hitBadge').textContent='';$('rewardArt').replaceChildren();
- number.textContent='0';total.textContent=pts(play.credit);
+ number.textContent='';total.textContent=pts(play.credit);
  $('hitReason').textContent=merchName(r.shop);
  $('printPass').hidden=true;
  strip.classList.add('cut');burst('cash',big?13:6,pace);
@@ -3091,14 +3258,21 @@ function runSwipe(play){
   fill.style.transform='scaleX('+Math.min(1,amount/trip.goal)+')';
  };
  bank(0);
- let start=null,last=-1,power=1,banking=false,printed=false,punched=false;
+ let start=null,prepared=-1,last=-1,power=1,banking=false,printed=false,stamped=false,punched=false;
  function frame(now){
   if(checkoutPlaying!==play)return;
   start??=now;
   const t=now-start;
   while(last+1<steps.length&&t>=steps[last+1].at){
+   const next=steps[last+1];
+   if(next.factor>1&&prepared!==last+1){
+    prepared=last+1;
+    windUp(r,next);
+   }
+   if(t<next.strike)break;
    const hit=steps[++last];
    power=hit.factor>1?(power+1)*hit.factor:power+1;
+   if(last===0)swipe.classList.add('paid');
    playBeat(r,hit,power,pace);
    if(index===rows.length-1){
     const token=document.createElement('b');
@@ -3108,7 +3282,7 @@ function runSwipe(play){
    }
   }
   if(last>=0){
-   const hit=steps[last],k=Math.min(1,(t-hit.at)/(.54*hit.ms));
+   const hit=steps[last],k=hit.factor>1||hit.kind==='base'?1:Math.min(1,(t-hit.at)/(.54*hit.ms));
    const value=Math.round(hit.before+(hit.total-hit.before)*(1-(1-k)**3));
    number.textContent='+'+money(value);
    total.textContent=pts(play.credit+value);
@@ -3119,14 +3293,21 @@ function runSwipe(play){
    $('hitBadge').textContent='';
    $('rewardArt').innerHTML='<div class="punch-beat">'+merchantSign(r.shop)+punches(r.shop,r.stamps.count)+'</div>';
    $('hitReason').textContent=filled?'Reward ready · next visit ×2':money(r.stamps.count)+' / '+merchantGoal(r.shop);
-   if(filled)blip(6,.12);
+   if(filled){kick(2);blip(6,.12)}
   }
   if(t>=bankAt){
    if(!banking){
-    banking=true;stage.classList.add('deposit');
-    $('trail').innerHTML=Array.from({length:big?9:3},(_,j)=>'<i style="--dx:'+((j%3-1)*58)+'px;--j:'+j+'">✦</i>').join('');
+    banking=true;
+    sendPoints(Math.min(1,(starts+r.pts)/trip.goal),big,end-bankAt);
+    stage.classList.add('deposit');
+    fill.parentElement.animate([
+     {filter:'brightness(1)',scale:'1 1'},
+     {filter:'brightness(1.65)',scale:'1 1.35'},
+     {filter:'brightness(1)',scale:'1 1'}
+    ],{delay:(end-bankAt)*.55,duration:(end-bankAt)*.45});
    }
-   bank(Math.round(r.pts*Math.min(1,(t-bankAt)/(end-bankAt)*1.16)));
+   const progress=Math.min(1,(t-bankAt)/(end-bankAt)*1.16);
+   bank(Math.round(r.pts*progress**2));
   }
   if(t>=end){
    if(crossing&&!printed){
@@ -3134,7 +3315,10 @@ function runSwipe(play){
     $('printPass').hidden=false;
     $('destination').textContent='Trip covered!';
     stage.classList.add('funded');
-    blip(8,.24);
+   }
+   if(crossing&&!stamped&&t>=end+545){
+    stamped=true;
+    kick(8);blip(8,.24);
    }
    if(!crossing||t>=end+1540){
     play.credit+=r.pts;strip.remove();
@@ -3190,19 +3374,25 @@ function offerTips(m){
  if(tipState.seen.includes(key))return;
  const steps=checkpoints(m);
  if(!steps.length)return;
+ if(key==='1-shop'&&!tipState.seen.includes('0-welcome')){
+  steps.unshift([null,'Welcome to Rewards Roguelike!',
+   'Your <strong>credit cards</strong> are ready to earn you points! Pick what to buy and which card to use to get the most out of every credit.<br><br>Save up <b>'+money(weekendGoal)+' points</b> in four weeks to claim the grand prize — <b>an island weekend!</b>']);
+ }
  tipTour={key,steps,step:0};
  drawTip();
 }
 function drawTip(){
  const {steps,step,key}=tipTour;
  const [selector,title,copy]=steps[step],last=step===steps.length-1;
- const target=app.querySelector(selector);
- if(!target){stepTip();return}
+ const welcome=selector===null;
+ const target=welcome?null:app.querySelector(selector);
+ if(!welcome&&!target){stepTip();return}
  tipTour.target=target;
- spotlight.innerHTML='<div class="spot-ring" aria-hidden="true"></div><div class="tipcard col">'+
- '<div class="guide-kicker">Week '+key[0]+' · '+(steps.length>1?'Tip '+(step+1)+' of '+steps.length:'Quick tip')+'</div>'+
+ spotlight.innerHTML=(welcome?
+ '<div class="tipcard col welcome"><div class="tripart" aria-hidden="true"></div>':
+ '<div class="spot-ring" aria-hidden="true"></div><div class="tipcard col"><div class="guide-kicker">Week '+key[0]+' · Quick tip</div>')+
  '<h2 id="tipTitle">'+title+'</h2><p id="tipBody">'+copy+'</p><div class="row">'+
- btn('tip-skip','Skip tips','big')+btn('tip-next',last?'Got it':'Next','big yellow')+'</div>'+
+ btn('tip-skip','Skip tips','big')+btn('tip-next',welcome?'Let’s shop':last?'Got it':'Next','big yellow')+'</div>'+
  (key==='1-shop'?btn('learn:exit','Skip tutorial','link'):'')+'</div>';
  markCurrencies(spotlight);
  if(!spotlight.open)spotlight.showModal();
@@ -3210,7 +3400,7 @@ function drawTip(){
  positionTip();
 }
 function positionTip(){
- if(!tipTour||!spotlight.open)return;
+ if(!tipTour?.target||!spotlight.open)return;
  const {target}=tipTour,box=spotlight.querySelector('.tipcard'),ring=spotlight.querySelector('.spot-ring');
  const W=spotlight.clientWidth,H=spotlight.clientHeight;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -3244,6 +3434,10 @@ function dismissTip(){
 }
 function stepTip(skip=false){
  if(!tipTour)return;
+ if(tipTour.steps[tipTour.step][0]===null){
+  tipState.seen.push('0-welcome');
+  storeGuide();
+ }
  if(!skip&&++tipTour.step<tipTour.steps.length){drawTip();return}
  if(skip)tipState.off=true;
  tipState.seen.push(tipTour.key);storeGuide();dismissTip();
