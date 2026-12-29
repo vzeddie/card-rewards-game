@@ -218,7 +218,11 @@ function learn(action,arg){
    else if(cart[edit]?.id===id)cart[edit]=practiceLine(id,c);
    else return;
    const next={...t,cart};if(!validPractice(next))return;
-   priorPracticeCart=null;blip(2);enterGuide(next,false);return
+   const origin=edit<0?addOrigin():null;
+   priorPracticeCart=null;enterGuide(next,false);
+   if(edit<0)cartAdded(practiceModel(next).cart,origin);
+   else blip(2);
+   return
   }
   if(action==='review'&&t.cart.length){go('cart');return}
   if(stage!=='cart')return;

@@ -87,3 +87,53 @@ function changedAssignments(state,edit){
  }
  return changes.length?'<div class="subtle" role="status"><b>Changes to your sequence</b>'+changes.map(t=>'<p>'+t+'</p>').join('')+'</div>':'';
 }
+
+// Read the button before the payment dialog closes. The cart is rebuilt
+// synchronously, so resolve the landing spot only after the new count exists.
+function addOrigin(){
+ return panel.querySelector('[data-do="add"]')?.getBoundingClientRect();
+}
+function cartAdded(cart,origin){
+ const r=cart.rows.at(-1),n=cart.rows.length;
+ const loyalty=loyaltyMultiplier(r),ready=r.note.includes('next purchase');
+ const combo=loyalty?'Loyalty '+loyalty:ready?merchName(r.shop)+' reward ready':
+  r.details.some(([k])=>k.includes('three categories'))?'Trio bonus':offerLine(r)?'Weekly offer':'';
+ say('✓ Added '+r.kind+' · '+r.card+' · '+n+(n===1?' item':' items')+(combo?' · '+combo:''));
+ const list=app.querySelector('.basketlist');
+ if(list)list.scrollTop=list.scrollHeight;
+ blip(1,.07);
+ const motion=origin&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ blip(combo?8:5,.13,motion ? .30 : .06);
+ if(!motion)return;
+ const targets=inGuide?['.weekbar b']:['.carthead .count','.floatnav .cartgo .count'];
+ const target=targets.map(sel=>app.querySelector(sel)).find(el=>{
+  const rect=el?.getBoundingClientRect();
+  return rect?.width&&rect.top>=0&&rect.bottom<=window.innerHeight;
+ })||$('notice');
+ if(!target.animate)return;
+ const to=target.getBoundingClientRect();
+ const x=origin.left+origin.width/2,y=origin.top+origin.height/2;
+ const dx=to.left+to.width/2-x,dy=to.top+to.height/2-y;
+ const parcel=document.createElement('div');
+ parcel.className='cart-parcel';
+ parcel.setAttribute('aria-hidden','true');
+ parcel.innerHTML=thumb(r.id);
+ parcel.style.left=x+'px';parcel.style.top=y+'px';
+ parcel.style.backgroundColor=art[r.id%100];
+ document.body.append(parcel);
+ const flight=parcel.animate([
+  {transform:'scale(.6) rotate(-10deg)',opacity:0},
+  {transform:'translate(0,-24px) scale(1.1) rotate(5deg)',opacity:1,offset:.20},
+  {transform:'translate('+dx*.48+'px,'+(dy*.48-54)+'px) scale(.93) rotate(12deg)',offset:.57},
+  {transform:'translate('+dx+'px,'+dy+'px) scale(.23)',opacity:1}
+ ],{duration:345,easing:'ease-in'});
+ flight.onfinish=flight.oncancel=()=>parcel.remove();
+ target.animate([
+  {scale:'1',boxShadow:'0 0 0 0 #ffdc59'},
+  {scale:'1.32',boxShadow:'0 0 0 6px #ffdc59',offset:.32},
+  {scale:'.94',boxShadow:'0 0 0 12px #ffdc5900',offset:.69},
+  {scale:'1',boxShadow:'0 0 0 12px #ffdc5900'}
+ ],{delay:315,duration:330});
+ list?.lastElementChild?.animate([{backgroundColor:combo?'#ffdc59':'#88eccb'},{backgroundColor:'transparent'}],
+  {delay:315,duration:780});
+}

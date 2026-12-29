@@ -372,3 +372,10 @@
  .draft-brand .display{font-size:20px}
  .wallet-front>span{font-size:15px}
 }
+
+/* A miniature of the chosen item travels above the market without catching taps. */
+.cart-parcel{position:fixed;z-index:12;pointer-events:none;width:56px;height:56px;margin:-28px;
+ background:var(--tint);border:var(--border);border-radius:14px;box-shadow:0 4px var(--ink),0 8px 16px #201d4330}
+.cart-parcel .thumb{width:100%;height:100%;border-radius:12px}
+.cart-parcel .guest-art{width:90%;height:90%}
+@media(prefers-reduced-motion:reduce){.cart-parcel{display:none}}

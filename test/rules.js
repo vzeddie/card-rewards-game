@@ -638,6 +638,15 @@ check('Every unlocked points card has both a qualifying and a base purchase',()=
   eq(transact(base,line(0,c)).details[0][1],1400);
  }
 });
+check('Each month requires its exact target in both modes',()=>{
+ eq(itinerary.map(k=>trips[k].goal),[150000,300000,345000,390000,570000]);
+ for(const trip of itinerary)for(const campaign of [true,false]){
+  const x={trip,campaign,phase:'done',points:trips[trip].goal-1};
+  assert(!booked(x));assert(!nextStop(x));
+  x.points++;assert(booked(x));
+  eq(!!nextStop(x),campaign&&trip!=='island');
+ }
+});
 check('Only a booked intermediate destination can continue. Passport history reconciles.',()=>{
  let x=newRun('CHAIN',['Reserve','Trio','Signature'],'cruise','custom',rewardIds,true);
  const partners=x.signaturePartners,markets=new Set();

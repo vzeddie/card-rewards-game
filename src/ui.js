@@ -159,6 +159,11 @@ function readStored(raw){
  return d;
 }
 function upgradePool(run){
+ // Saves predating the new targets had no goal field, including runs
+ // waiting at a booked stop for the player to press Continue.
+ if(run?.phase==='done'||Array.isArray(run?.totals)){
+  run.finishedGoal??=({resort:185000,tour:195000,rail:225000,island:250000})[run.trip]??TARGET;
+ }
  if(run&&typeof run==='object'&&!run.poolVersion){
   run.unlocks=classicPool.concat(Array.isArray(run.unlocks)?run.unlocks:[]);
   run.poolVersion=2;
@@ -173,10 +178,11 @@ try{
   Array.isArray(r.totals)&&r.totals.length===4&&r.totals.every(Number.isFinite)&&Number.isFinite(r.points)&&Number.isFinite(r.exchanges)).slice(0,3);
 }catch{}
 function recordRun(){
+ s.finishedGoal=tripOf(s).goal;
  recordTrip();
  const totals=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
  if(nextStop(s))return;
- recent.unshift({poolVersion:2,campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
+ recent.unshift({finishedGoal:s.finishedGoal,poolVersion:2,campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
  recent=recent.slice(0,3);
  try{localStorage.setItem(storage+'-recent',JSON.stringify(recent))}catch{}
 }
@@ -192,12 +198,12 @@ function loadSave(){try{let d=upgradePool(readStored(localStorage.getItem(storag
 let s=loadSave(),tab='shop',filter='All',draft,queued,muted=false,stored=true,audioCtx,toastTimer;
 try{muted=localStorage.getItem(storage+'-mute')==='1'}catch{}
 function save(){try{updateProfile();localStorage.setItem(storage,JSON.stringify(s));stored=true}catch{stored=false}}
-function blip(i=0,d=.07){
+function blip(i=0,d=.07,delay=0){
  if(muted||!window.AudioContext)return;
  try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume();
- const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+delay;
  o.type='sine';o.frequency.setValueAtTime(365+i*76,t);o.frequency.exponentialRampToValueAtTime((365+i*76)*1.22,t+d);
- g.gain.setValueAtTime(.038,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(t+d)}catch{}
+ g.gain.setValueAtTime(.038,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+d)}catch{}
 }
 // Keep each mixed label in one wrapper so that flex buttons don't split apart.
 // Skip brand lettering. Reserve and Exchange are also verbs in action labels.
@@ -884,8 +890,11 @@ function input(action){
   if(pos===-1)lines.push(payment);
   else if(lines[pos]?.id===id)lines[pos]=payment;
   else return;
-  preview(s,lines);s.cart=lines;blip(2);close();render();save();
-  if(pos!==-1)cartDialog();else say('Added to cart · '+s.cart.length+(s.cart.length===1?' item':' items'));return;
+  const cart=preview(s,lines),origin=pos===-1?addOrigin():null;
+  s.cart=lines;close();render();save();
+  if(pos===-1)cartAdded(cart,origin);
+  else{blip(2);cartDialog()}
+  return;
  }
  case 'cart':cartDialog();return;
  case 'undo-last':
