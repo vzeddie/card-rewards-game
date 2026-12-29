@@ -3,12 +3,21 @@ const tripKey=storage+'-passport',routes=Object.keys(trips);
 let records={};
 try{
  const past=JSON.parse(localStorage.getItem(tripKey));
- for(const k of routes)if(Number.isSafeInteger(past?.[k])&&past[k]>=0)records[k]=past[k];
+ for(const k of [...routes,'furthest','cleared'])if(Number.isSafeInteger(past?.[k])&&past[k]>=0)records[k]=past[k];
 }catch{}
+function saveRecords(){
+ try{localStorage.setItem(tripKey,JSON.stringify(records))}catch{stored=false}
+}
+function recordVacation(){
+ records.furthest=Math.max(records.furthest||0,s.vacation);
+ if(booked(s))records.cleared=Math.max(records.cleared||0,s.vacation);
+ saveRecords();
+}
 function recordTrip(){
+ if(s.vacation){recordVacation();return}
  const id=s.trip||'cruise';
  records[id]=Math.max(records[id]||0,s.points);
- try{localStorage.setItem(tripKey,JSON.stringify(records))}catch{stored=false}
+ saveRecords();
 }
 function routeLine(k){
  const trip=trips[k],booked=records[k]>=trip.goal;
@@ -16,12 +25,16 @@ function routeLine(k){
 }
 function passport(){
  dialog('Trip passport',passportStrip(s)+'<p>Book each trip to collect its stamp. Your best score stays on this device.</p>'+
+ (records.furthest?'<div class="ticket"><b>Endless Vacation</b>'+row('Furthest reached','Vacation '+records.furthest)+
+  row('Furthest booked',records.cleared?'Vacation '+records.cleared:'Private Island')+'</div>':'')+
  routes.map(k=>'<div class="pass-entry col">'+row(routeLine(k),records[k]>=trips[k].goal?tag(ic('check')+' Booked','minty'):ic('gem'))+
  '<p>'+trips[k].rule+'</p>'+row('Personal best',records[k]!=null?pts(records[k]):'No runs yet')+
  btn('destination:'+k,'Plan this trip','fit')+'</div>').join(''),btn('close','Done','big yellow fit'))
 }
 function passportStrip(x){
  if(!x.campaign)return '';
+ if(x.vacation)return '<div class="vacation-strip">'+ic('check')+' Passport complete · Endless Vacation'+
+  '<b>Best reached · '+(records.furthest||x.vacation)+'</b></div>';
  return '<div class="passport-strip" aria-label="Passport progress">'+itinerary.map((k,i)=>{
   const complete=x.completed.some(d=>d.trip===k)||x.trip===k&&booked(x);
   return '<div class="'+(complete?'stamped':k===x.trip?'enroute':'')+'">'+
@@ -38,11 +51,24 @@ function draftRoutes(){
   '<div class="col itineraries">'+routes.map(k=>btn('route:'+k,routeLine(k)+(k===draft.trip?ic('check'):ic('plus')),'triprow '+(k===draft.trip?'chosen':''))).join('')+
   small(trips[draft.trip].rule)+'</div>');
 }
+const vacationViews=['Overwater bungalows','Alpine railway','Cherry blossom season','Northern lights','Orbital hotel','Lunar resort'];
+function vacationArt(v,style=''){
+ const i=(v-6)%vacationViews.length;
+ return '<div class="vacation-art '+style+'" role="img" aria-label="'+vacationViews[i]+
+  '" style="--vx:'+(i%2?-75:-25)+'%;--vy:'+(-(Math.floor(i/2)+.5)*100/3)+'%"></div>';
+}
+function vacationStatus(x){
+ const stops=x.u.rail?.length||0,last=x.u.last;
+ const labels=[x.u.vip?'VIP '+(s.u.vip?'used':'in cart'):'VIP available'];
+ if(railActive(x))labels.push(stops===5?'All Rail stops reached':'Next new category +'+pts(railRewards[stops]));
+ if(tourActive(x)&&last)labels.push('Switch from '+last.card+' and '+cats[last.cat]);
+ return labels.join(' · ');
+}
 function tripHint(x){
  const last=x.u.last,rail=x.u.rail||[];
  const credit=has(x,'Overdraft')?small('Overdraft · '+cr(spendingPower(x))+' available including credit. Negative balances reduce your next payday.'):'';
  if(!x.trip||x.trip==='cruise')return credit;
- const detail=x.trip==='tour'?(last?'Last in order · '+last.card+' on '+cats[last.cat]:'The first purchase starts the sequence.'):
+ const detail=x.vacation?vacationStatus(x):x.trip==='tour'?(last?'Last in order · '+last.card+' on '+cats[last.cat]:'The first purchase starts the sequence.'):
   x.trip==='rail'?(rail.length===5?'All five stops reached':pts(railRewards[rail.length])+' next · '+cats.filter((_,i)=>!rail.includes(i)).join(' / ')):
   x.trip==='island'?(x.u.vip?'VIP '+(s.u.vip?'used':'in cart'):'VIP available · Select when choosing a card'):'';
  return '<div class="tripnote">'+ic('gem')+'<div>'+tripOf(x).rule+(detail?small(detail):'')+'</div></div>'+credit;
@@ -50,6 +76,18 @@ function tripHint(x){
 function connection(){
  const next=nextStop(s);
  if(!s.campaign)return '';
+ if(s.vacation||s.trip==='island'&&booked(s)){
+  const headline='<b>'+ic('check')+' Passport complete · 5 of 5</b>';
+  if(!canExtend(s))return '<div class="ticket">'+headline+
+   small(s.retired?'Retired with your winnings.':'Your Passport win stands. Best reached · Vacation '+records.furthest)+'</div>';
+  const dest=vacationTrip((s.vacation||5)+1);
+  return '<div class="connection col endless">'+headline+
+   vacationArt(dest.vacation,'postcard')+
+   '<h3>Endless Vacation · '+dest.name+'</h3>'+row('Next goal','<b>'+pts(dest.goal)+'</b>')+
+   '<p>'+dest.rule+'</p>'+row('Week 1 with payday',cr(s.credits+income({...s,raise:0})))+
+   small('Keep your wallet and upgrades. Points reset. Your Passport win is safe even if you miss a later goal.')+
+   btn('vacation','Continue to '+dest.name,'yellow big fit')+btn('retire','Retire with your win','fit')+'</div>';
+ }
  if(!next)return '<div class="ticket"><b>'+(booked(s)?'Passport complete · 5 of 5':s.completed.length+' of 5 trips booked')+'</b></div>';
  const pay=income({...s,raise:0});
  return '<div class="connection col"><h3>Next stop · '+trips[next].name+'</h3><p>'+trips[next].rule+'</p>'+
@@ -69,7 +107,7 @@ function conciergePicker(){
   (choices.length?choices.map(d=>btn('hold:'+d.id,thumb(d.img)+'<span class="grow">'+dealName(d)+'</span>'+cr(d.price),'pass-item '+(d.id===s.heldDeal?'mint':''))).join(''):small('Sold out this week.')),
   btn('close','Cancel')+(s.heldDeal!=null?btn('hold:none','Release item'):''));
 }
-function historyTrip(r){return (r.campaign?'Passport · stop '+(itinerary.indexOf(r.trip)+1)+' · ':'')+tripOf(r).name+' · '+pts(tripOf(r).goal)}
+function historyTrip(r){return (r.vacation?'Passport complete · ':r.campaign?'Passport · stop '+(itinerary.indexOf(r.trip)+1)+' · ':'')+tripOf(r).name+' · '+pts(tripOf(r).goal)}
 function currentSeed(){return $('seed').value.toUpperCase().replace(/[^A-Z0-9-]/g,'')}
 function receiptStory(x){
  // Describe the actual chain after payment. Include any flat bonus in the multiplier gain.

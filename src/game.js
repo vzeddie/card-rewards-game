@@ -14,13 +14,28 @@ const trips={
 const itinerary=Object.keys(trips);
 const railRewards=[500,1000,1500,2000,5000];
 // Keep the original stream for standalone months and the first passport stop.
-const monthSeed=s=>s.campaign&&s.trip!=='cruise'?s.seed+'/'+s.trip:s.seed;
+const monthSeed=s=>s.vacation?s.seed+'/island/vac'+(s.vacation-5):
+ s.campaign&&s.trip!=='cruise'?s.seed+'/'+s.trip:s.seed;
+const railActive=s=>s.trip==='rail'||s.vacation>=7;
+const tourActive=s=>s.trip==='tour'||s.vacation>=8;
+const resortActive=s=>s.trip==='resort'||s.vacation>=6;
+const walletCapacity=s=>s.expanded?6:5;
+const walletFull=s=>s.wallet.length>=walletCapacity(s);
+function vacationTrip(vacation){
+ const n=vacation-5;
+ // The first jump is 30k. Each subsequent jump grows by another 20k.
+ const goal=trips.island.goal+10000*n*(n+2);
+ const rule='One VIP purchase per week earns ×2. Loyalty redemptions add 4,000 PT before multiplying.'+
+  (vacation>=7?' Each new category this week earns a Rail bonus.':'')+
+  (vacation>=8?' Switch card and category together for +2 PT/CR.':'');
+ return {name:'Vacation '+vacation,goal,rule,vacation};
+}
 function tripOf(x){
- const trip=trips[x.trip]||trips.cruise;
+ const trip=x.vacation?vacationTrip(x.vacation):trips[x.trip]||trips.cruise;
  // Completed months and history keep the target they were played against.
  return Number.isSafeInteger(x.finishedGoal)?{...trip,goal:x.finishedGoal}:trip;
 }
-const qualifiesTour=(s,c,cat)=>s.trip==='tour'&&!!s.u.last&&s.u.last.card!==c&&s.u.last.cat!==cat;
+const qualifiesTour=(s,c,cat)=>tourActive(s)&&!!s.u.last&&s.u.last.card!==c&&s.u.last.cat!==cat;
 const SEASON_CAP=2000;
 const trioPromo='Earn 6,000 PT for buying in 3 different categories with Trio. Once per month, no minimum spend.';
 const cards={
@@ -104,7 +119,7 @@ const win=trip=>({hint:'Win '+(trip==='cruise'?'the ':'')+trips[trip].name+'.',t
  (s.phase==='done'&&(s.trip||'cruise')===trip&&s.points>=trips[trip].goal)});
 const milestones={
  Pivot:win('cruise'),Patron:win('resort'),Relay:win('tour'),
- Reserve:{earned:s=>s.wallet.length===5},
+ Reserve:{earned:s=>s.wallet.length>=5},
  Dividend:{earned:s=>heldFamily(s,'Cycle').length>=2},
  Mosaic:{hint:'Hold one card from each family at once.',earned:s=>familyCount(s)===families.length}
 };
@@ -132,7 +147,7 @@ cards.Pivot=def('Solstice','Redirect this week','2 PT per CR','Change this week�
 unlockCard('Equinox','Solstice',5,'6× promo switch',6,'in the promoted category right after a different category this week',(s,d,l,featured)=>featured&&!!s.u.previous&&s.u.previous.cat!==d.cat);
 unlockCard('Crest','Pinnacle',0,'4× last in stock',4,'on the last unit of an item',(_,d)=>d.stock===1);
 unlockCard('Vista','Pinnacle',0,'4× midrange',4,'on purchases from 1,500 through 2,499 CR',(_,d)=>d.price>=1500&&d.price<2500);
-unlockCard('Vault','Pinnacle',0,'4× full wallet',4,'on purchases of 1,000 CR or more with a full wallet',(s,d)=>s.wallet.length===5&&d.price>=1000);
+unlockCard('Vault','Pinnacle',0,'4× full wallet',4,'on purchases of 1,000 CR or more with a full wallet',(s,d)=>walletFull(s)&&d.price>=1000);
 unlockCard('Zenith','Pinnacle',0,'7× big finale',7,'on purchases of 2,500 CR or more that leave under 500 CR',(s,d)=>d.price>=2500&&s.credits-d.price<500);
 Object.assign(cards,{
  Overdraft:def('Cycle','2,000 CR credit line','2 PT per CR','Spend up to 2,000 CR below zero on market purchases. Your balance carries into the next payday.'),
@@ -190,7 +205,7 @@ function redirectPromo(s,cat){
 function upgradeTargets(s,t){
  if(t==='mod')return s.wallet.filter(c=>!s.bonus[c]);
  if(t==='rank')return s.wallet.filter(c=>familyComplete(s,cards[c].family));
- if(t==='card'&&s.wallet.length===5)return s.wallet;
+ if(t==='card'&&walletFull(s))return s.wallet;
  return null;
 }
 const interest=s=>has(s,'Compound')?Math.min(500,Math.floor(Math.max(0,s.credits)/10)):0;
@@ -198,7 +213,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 const stampVendor=m=>!merchants[m].spend&&!merchants[m].bulk;
 const loyaltyFactor=m=>merchants[m].multiplier||2;
-const vipAvailable=s=>s.trip==='island'&&!s.u.vip;
+const vipAvailable=s=>(s.trip==='island'||s.vacation>=6)&&!s.u.vip;
 function holdDeal(s,id){
  checkUpgradePhase(s);
  const d=s.deals.find(d=>d.id===id&&d.stock>0);
@@ -238,14 +253,24 @@ function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise',mode='
  return startWeek(s);
 }
 const booked=s=>s.phase==='done'&&s.points>=tripOf(s).goal;
-const nextStop=s=>s.campaign&&booked(s)?itinerary[itinerary.indexOf(s.trip)+1]:undefined;
+// Passport completion is final. Endless play is a separate opt-in from the recap.
+const nextStop=s=>s.campaign&&!s.vacation&&booked(s)?itinerary[itinerary.indexOf(s.trip)+1]:undefined;
+const canExtend=s=>s.campaign&&!s.retired&&booked(s)&&(s.trip==='island'||s.vacation>=6);
+function continueVacation(s){
+ if(!canExtend(s))throw Error('Finish the Passport or book this vacation first');
+ return travel(s,'vacation',(s.vacation||5)+1);
+}
 function continuePassport(s){
  const trip=nextStop(s);
  if(!trip)throw Error('No next destination');
+ return travel(s,trip);
+}
+function travel(s,trip,vacation){
  const {seed,mode,starters,signaturePartners,unlocks,wallet,credits,bonus,rank,voucher}=s;
  const next={v:1,poolVersion:2,campaign:true,trip,seed,mode,starters:[...starters],signaturePartners:[...signaturePartners],
   unlocks:[...unlocks],wallet:[...wallet],credits,bonus:{...bonus},rank:{...rank},voucher,
-  completed:[...s.completed,{trip:s.trip,points:s.points,credits,log:s.log}],
+  ...(s.expanded?{expanded:true}:{}),...(vacation?{vacation}:{}),
+  completed:[...s.completed,{trip:s.trip,...(s.vacation?{vacation:s.vacation}:{}),points:s.points,credits,log:s.log}],
   week:1,points:0,raise:0,roll:0,weights:cats.map(()=>0),loyal:{},cart:[],log:[],
   revealWeek:0,navigatorUsed:false,peek:false};
  next.cal=Array.from({length:WEEKS},(_,i)=>forecast(next,i));
@@ -310,14 +335,14 @@ function transact(s,line){
   u.marks[cat]=true;
   if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
  }
- if(s.trip==='rail'){
+ if(railActive(s)){
   u.rail??=[];
   if(!u.rail.includes(cat)){
    u.rail.push(cat);add('Rail stop '+u.rail.length+' · '+cats[cat],railRewards[u.rail.length-1]);
   }
  }
  if(qualifiesTour(s,c,cat))add('World tour · +2/cr',2*p);
- if(s.trip==='tour')u.last={card:c,cat};
+ if(tourActive(s))u.last={card:c,cat};
  u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id};
  let note='',usedExtra=false;
  if(!l.spent){
@@ -327,7 +352,7 @@ function transact(s,line){
    l.count=Math.max(l.count,l.units[d.img]);
   }
   if(l.count>=m.goal){
-   if(s.trip==='resort')add('Resort week · guest bonus',4000);
+   if(resortActive(s))add('Resort week · guest bonus',4000);
    const plus=c==='Companion'&&!u.companion;
    mult(shop+' loyalty'+(plus?' + Companion':''),loyaltyFactor(shop)+(plus ? 0.5 : 0));if(plus)u.companion=true;
    l.spent=true;note=shop+' bonus redeemed';
@@ -438,20 +463,27 @@ function sellCard(s,c){
  s.log.push({week:s.week,kind:'Sold '+c,cr:SALE_PRICE,pts:0});
 }
 function canAffordUpgrade(s,u){
- const trade=u.c&&s.wallet.length===5&&u.unit==='credits'?SALE_PRICE:0;
+ const trade=u.c&&walletFull(s)&&u.unit==='credits'?SALE_PRICE:0;
  return s[u.unit]+trade>=u.fee;
+}
+function expansionOffer(s){
+ // Use an independent draw. Revealing a card, selling, or reopening cannot reroll it.
+ return !s.expanded&&s.campaign&&s.completed.some(d=>d.trip==='tour')&&
+  rng(monthSeed(s),'wallet-expansion',s.week)()<.10;
 }
 function upgrades(s){
  // Keep the original pool even after purchases and replacements. A late reveal
  // inserts a card before the perks, so record purchases by identity, never index.
  const r=rng(monthSeed(s),'shop',s.week),opening=s.upgradeShop?.opening||s.wallet;
- let pool=shuffle(r,runCards(s.unlocks).filter(c=>!opening.includes(c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'Add this card to your wallet.':'Sell one card for '+SALE_PRICE+' CR to make room.',fee:i?POINT_CARD_PRICE:CARD_PRICE,unit:i?'points':'credits'}));
+ let pool=shuffle(r,runCards(s.unlocks).filter(c=>!opening.includes(c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:!walletFull(s)?'Add this card to your wallet.':'Sell one card for '+SALE_PRICE+' CR to make room.',fee:i?POINT_CARD_PRICE:CARD_PRICE,unit:i?'points':'credits'}));
  const choices=[
   {t:'raise',title:'Higher payday',desc:'+1,500 credits every remaining week.',fee:6500,unit:'points'},
   {t:'rank',title:'Family status',desc:'+1 PT per CR on all cards in one family while you hold at least two.',fee:650,unit:'credits'},
   {t:'mod',title:'Card boost',desc:'+1 PT per CR on one card. Each card can be boosted once per run.',fee:3000,unit:'points'}];
- return [...pool,...shuffle(r,choices).slice(0,2),{t:'voucher',title:'Gold voucher',desc:'1.5× on one future purchase. Apply in the cart before paying.',fee:5500,unit:'points'}]
-  .map(u=>({...u,sold:s.upgradeShop?.bought.includes(u.c||u.t)??false}));
+ const offers=[...pool,...shuffle(r,choices).slice(0,2),{t:'voucher',title:'Gold voucher',desc:'1.5× on one future purchase. Apply in the cart before paying.',fee:5500,unit:'points'}]
+ if(expansionOffer(s))offers.push({t:'expand',title:'Wallet Expansion',fee:20000,unit:'points',
+  desc:'Unfold a sixth card slot for this run, including Endless Vacation. You still need to buy the card.'});
+ return offers.map(u=>({...u,sold:s.upgradeShop?.bought.includes(u.c||u.t)??false}));
 }
 function checkUpgradePhase(s){
  if(s.phase!=='upgrade'||s.week>=WEEKS||s.cart.length)throw Error('Cannot upgrade');
@@ -463,12 +495,13 @@ function buyUpgrade(s,index,target){
  const {t,c,title,fee,unit}=u;
  const targets=upgradeTargets(s,t);
  if(targets&&!targets.includes(target))throw Error(t==='mod'?'Choose an unboosted card':t==='rank'?'Choose a complete family':'Replace a card');
- const replacement=t==='card'&&s.wallet.length===5;
+ const replacement=t==='card'&&walletFull(s);
  // Validate both sides before committing a trade. Log the sale and full price separately.
  if(!canAffordUpgrade(s,u))throw Error('Insufficient funds');
  if(replacement)sellCard(s,target);
  pay(s,fee,unit,title+(target&&t!=='card'?' · '+target:''));
  openUpgradeShop(s).bought.push(c||t);
+ if(t==='expand')s.expanded=true;
  if(t==='raise')s.raise+=1500;
  if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}
  if(t==='mod')s.bonus[target]=1;

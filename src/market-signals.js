@@ -99,7 +99,7 @@ function weeklyOffers(fromCart=false){
  const left=PROMO_CAP-u.cap;
  const meter=(value,max)=>'<meter min="0" max="'+max+'" value="'+value+'" aria-label="Bonus credits remaining"></meter>';
  const last=u.last;
- const trip=x.trip==='tour'&&last?'Switch from '+last.card+' AND '+cats[last.cat]+' on your next purchase for +2 PT/CR.':x.trip==='cruise'?'Reach '+pts(tripOf(x).goal)+' by the end of week 4.':tripOf(x).rule;
+ const trip=x.vacation?tripOf(x).rule+' '+vacationStatus(x):x.trip==='tour'&&last?'Switch from '+last.card+' AND '+cats[last.cat]+' on your next purchase for +2 PT/CR.':x.trip==='cruise'?'Reach '+pts(tripOf(x).goal)+' by the end of week 4.':tripOf(x).rule;
  const summary='<div class="week-summary">'+
   row('<b>'+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
   meter(left,PROMO_CAP)+small(cr(left)+' of '+cr(PROMO_CAP)+' left across all cards')+

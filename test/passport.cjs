@@ -19,7 +19,7 @@ const family=c=>cards[c].family;
 const choose=offers=>policy==='randomStart'?offers[0]:policy==='second'?offers[1]:policy==='third'?offers[2]:priority.find(c=>offers.includes(c));
 function view(s){
  const {trip,week,phase,credits,points,raise,rank,bonus,loyal,signaturePartners,unlocks,u,voucher,wallet,navigatorUsed}=s;
- return {trip,week,phase,credits,points,raise,rank,bonus,loyal,signaturePartners,unlocks,u,voucher,wallet,navigatorUsed,
+ return {expanded:s.expanded,trip,week,phase,credits,points,raise,rank,bonus,loyal,signaturePartners,unlocks,u,voucher,wallet,navigatorUsed,
   deals:s.deals,cal:s.cal.map((p,i)=>visible(s,i)?p:null),exclusive:Object.fromEntries(wallet.map(c=>[c,s.exclusive[c]]))};
 }
 function step(z,i,c){
@@ -148,10 +148,14 @@ function decision(s,offers){
    if(policy==='wide')score+=30;
    else if(policy==='family'||policy==='economy')score+=20;
    else if(score<(w.length<2?10:w.length===2?19:28))continue;
-   if(w.length===5){
+   if(w.length===(s.expanded?6:5)){
     target=w.slice().sort((c,d)=>utility(c)-utility(d))[0];
     if(utility(c)<=utility(target)+3)continue;
    }
+  }else if(o.t==='expand'){
+   // Preserve the original five-slot benchmarks. Only the wide policy opts in.
+   if(policy!=='wide'||w.length<5)continue;
+   score=34;
   }else if(o.t==='rank'){
    if(policy==='noRank')continue;
    target=top(upgradeTargets(s,'rank'));if(!target)continue;score=58;

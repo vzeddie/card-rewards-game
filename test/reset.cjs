@@ -163,3 +163,57 @@ profile('?dev=1')(`
 `);
 assert.deepEqual(data,new Map(other));
 console.log('Five-stop save, completion, VIP cancellation, replay and single-trip mode passed');
+
+// The convenience playtest is isolated even from the regular developer profile.
+const demo='?dev=1&preview=endless';
+profile(demo)(`
+ assert(vacationDemo);assert.equal(s.phase,'upgrade');assert.equal(s.trip,'island');
+ assert.match(app.innerHTML,/Rare · Wallet Expansion/);
+ const i=upgrades(s).findIndex(o=>o.t==='expand');
+ input('upgrade:'+i);assert(!s.expanded);input('close');assert(!s.expanded);
+ input('upgrade:'+i);input('buy:'+i);
+ assert(s.expanded);assert.equal(s.points,590000);
+ assert.match(panel.innerHTML,/Wallet expanded/);assert.match(panel.innerHTML,/SKY CLUB/);
+ assert.match(panel.innerHTML,/Slot 6 · Open/);input('close');
+ assert.equal(upgrades(s).some(o=>o.t==='expand'),false);
+ const sixth=upgrades(s)[0].c;
+ input('upgrade:0');input('buy:0');assert.equal(s.wallet[5],sixth);
+ input('tab:wallet');assert.match(app.innerHTML,/6\\/6/);
+ assert.equal((app.innerHTML.match(/class="wallet-slot"/g)||[]).length,6);
+ input('card:'+sixth);assert(panel.open);input('close');
+ input('wallet-all');assert.equal((app.innerHTML.match(/class="walletitem box"/g)||[]).length,6);
+ input('tab:shop');input('next');input('finish');
+ assert.match(app.innerHTML,/Continue to Vacation 6/);
+ input('retire');input('close');assert(canExtend(s));
+ input('vacation');assert.equal(s.points,0);assert.equal(s.vacation,6);
+ assert.match(app.innerHTML,/Overwater bungalows/);assert.equal(records.furthest,6);
+ assert(s.expanded);assert.equal(s.wallet[5],sixth);
+ input('vacation');assert.equal(s.vacation,6);
+`);
+profile(demo)(`
+ assert.equal(s.vacation,6);assert.equal(s.wallet.length,6);assert(s.expanded);
+ assert.equal(records.island,590000);
+ for(let v=6;v<=12;v++){
+  assert.equal(s.vacation,v);assert.match(app.innerHTML,/vacation-art/);
+  assert(!app.innerHTML.includes('undefined'));
+  input('offers');assert.match(panel.innerHTML,/VIP/);input('close');
+  s.points=tripOf(s).goal;s.week=4;input('finish');
+  assert.equal(records.cleared,v);assert.equal(recent.length,1);
+  assert.equal(recent[0].vacation,v);assert.equal(records.island,590000);
+  assert.match(app.innerHTML,/Retire with your win/);
+  input('vacation');assert.equal(s.points,0);
+ }
+ assert.match(ledger(),/Vacation 12/);
+ s.week=4;input('finish');
+ assert(!canExtend(s));assert.match(app.innerHTML,/Passport win stands/);
+ assert.equal(records.island,590000);assert.equal(records.furthest,13);
+ input('passport');assert.match(panel.innerHTML,/Vacation 13/);assert.match(panel.innerHTML,/Vacation 12/);
+ input('close');input('replay');assert(!s.expanded);assert(!s.vacation);assert.equal(s.trip,'cruise');
+ input('reset-all');
+`);
+profile(demo)(`
+ input('next');input('finish');input('retire');input('confirm-retire');assert(s.retired);
+ assert(!canExtend(loadSave()));input('vacation');assert.equal(s.trip,'island');input('reset-all');
+`);
+assert.deepEqual(data,new Map(other));
+console.log('Bifold purchase, sixth pocket, Endless Vacation, records, retirement and isolated playtest passed');
