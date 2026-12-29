@@ -25,7 +25,7 @@ const cards={
  Dividend:def('Cycle','+40% exchange value','2 PT per CR',
   'Get 40% more CR when you trade in points.',
   'With Exchange, 10,000 PT buys 3,500 CR.'),
- Signature:def('Affinity','4 pts/cr at partners','4 PT per CR at Evergreen and Orchard',
+ Signature:def('Affinity','4 pts/cr at partners','4 PT per CR at two partners',
   '2 PT per CR elsewhere',
   '+1 stamp on your first stamp-earning partner purchase each week.'),
  Companion:def('Affinity','×2.5 loyalty','2 PT per CR',
@@ -75,8 +75,13 @@ function upgradeTargets(s,t){
 const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0);
 const value=s=>(has(s,'Exchange')?2500:1500)*(has(s,'Dividend')?1.4:1);
 const visible=(s,i)=>i!==2||s.week>=2||has(s,'Navigator')||s.peek;
-const partners=['Evergreen','Orchard'];
-const partner=m=>partners.includes(m);
+// Each stamp merchant covers a different category. Mirage tracks spend instead.
+// Keep practice and pre-partner saves on the original pair.
+const classicPartners=['Evergreen','Orchard'];
+const stampShops=Object.keys(merchants).filter(m=>!merchants[m].spend);
+const drawPartners=seed=>shuffle(rng(seed,'signature'),stampShops).slice(0,2);
+const partnersFor=s=>s.signaturePartners||classicPartners;
+const partner=(s,m)=>partnersFor(s).includes(m);
 function forecast(s,i){
  const r=rng(s.seed,'calendar',i,s.roll);
  const pool=cats.flatMap((_,k)=>Array(1+s.weights[k]*3).fill(k));
@@ -92,7 +97,7 @@ function validStarters(seed,wallet,mode){
 }
 function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise',mode='custom'){
  if(mode==='draft'&&!validStarters(seed,wallet,mode))throw Error('Invalid draft');
- let s={v:1,seed,trip,mode,revealWeek:0,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',peek:false,navigatorUsed:false};
+ let s={v:1,seed,trip,mode,signaturePartners:drawPartners(seed),revealWeek:0,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',peek:false,navigatorUsed:false};
  s.cal=cats.slice(0,4).map((_,i)=>forecast(s,i));
  return startWeek(s);
 }
@@ -137,7 +142,7 @@ function transact(s,line){
  const add=(text,n)=>{sum+=n;details.push([text,n])},mult=(text,k)=>{sum=Math.round(sum*k);details.push([text,'×'+k])};
  let rate=2,part=p;
  if(c==='Trio'&&cat<=1)rate=3;
- if(c==='Signature'&&partner(shop))rate=4;
+ if(c==='Signature'&&partner(s,shop))rate=4;
  if(c==='Seasonal'&&featured&&u.season<SEASON_CAP){rate=5;part=Math.min(SEASON_CAP-u.season,p);u.season+=part}
  if(c==='Summit'&&p>=2500&&!u.summit){rate=6;part=Math.min(4000,p);u.summit=true}
  add(c+' · '+rate+'× on '+money(part),rate*part);
@@ -160,7 +165,7 @@ function transact(s,line){
    mult(shop+' loyalty'+(plus?' + Companion':''),plus?2.5:2);if(plus)u.companion=true;
    l.spent=true;note=shop+' bonus redeemed';
   }else{
-   let extra=c==='Signature'&&partner(shop)&&!u.partner;
+   let extra=c==='Signature'&&partner(s,shop)&&!u.partner;
    l.count=Math.min(m.goal,l.count+(m.spend?p:extra?2:1));if(extra){u.partner=true;usedExtra=true}
    note=l.count>=m.goal?shop+' · next purchase earns 2×':shop+' · '+money(l.count)+' / '+money(m.goal)+(m.spend?' cr':' stamps');
   }

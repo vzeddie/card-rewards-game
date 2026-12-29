@@ -2,7 +2,8 @@
 // One JSON line per seed. All policies pick before any market is visible.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const [destination='cruise',policy='pair',first='900000',n='200',width='16',prefix='']=process.argv.slice(2);
+const [destination='cruise',requested='pair',first='900000',n='200',width='16',prefix='']=process.argv.slice(2);
+const study=requested==='navigator',policy=study?'flex':requested;
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
 const {cards,cats,merchants,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {cards,cats,merchants,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
 const TARGET=trips[destination].goal;
@@ -11,6 +12,7 @@ assert(['solo','pair','wide','economy','flex','greedy','single','common','first'
 function view(s) {
  const {week,credits,points,trip,wallet,raise,rank,bonus,loyal,u,phase,voucher,navigatorUsed}=s;
  return {week,credits,points,trip,wallet,raise,rank,bonus,loyal,u,phase,voucher,navigatorUsed,
+   signaturePartners:[...s.signaturePartners],
    cal:s.cal.map((p,i)=>visible(s,i)?{...p}:null),deals:s.deals.map(d=>({...d})),
    exclusive:Object.fromEntries(wallet.map(c=>[c,s.exclusive[c]]))};
 }
@@ -52,12 +54,13 @@ function shopping(s){
  const unit=carry?(tourPlan?5.75:4.25):0;
  // Estimate remaining value of a stamp track, using merchant rules and visible promotions.
  const future=s.cal.slice(s.week).filter(Boolean);
- const values={Orchard:1500,Noodle:2450,Evergreen:has(s,'Signature')?8500:5200,Mirage:3900,Cloudline:4900,Byte:3900};
+ const values={Orchard:1500,Noodle:2450,Evergreen:5200,Mirage:3900,Cloudline:4900,Byte:3900};
  const potential={};
  for(const m of shops){
   const {cat,goal}=merchants[m];
   const promo=future.some(p=>p.cat===cat);
-  const full=values[m]+(promo?2000:0)+(has(s,'Summit')&&cat>=2?2500:0);
+  const affinity=has(s,'Signature')&&s.signaturePartners.includes(m);
+  const full=values[m]*(affinity?1.65:1)+(promo?2000:0)+(has(s,'Summit')&&cat>=2?2500:0);
   potential[m]=l=>l&&!l.spent?full*(.30+.70*l.count/goal):0;
  }
  const stampValue=x=>{let y=0;for(const m of shops)y+=potential[m](x.loyal[m]);return y};
@@ -170,12 +173,28 @@ function shop(s,offers){
  }
  return [-1];
 }
-function run(seed){
- const draft=starterOffers(seed),starter=choose(draft);
+// Plan after the current cart settles. Compare the upcoming category against
+// unclaimed loyalty, partner rates and typical basket sizes. No future stock.
+function planPromo(x){
+ const next=x.cal[x.week];
+ if(!next||next.locked||!has(x,'Navigator')||x.navigatorUsed)return;
+ const score=[.52,.72,1,.98,.85];
+ for(const m of shops){
+  const {cat,goal}=merchants[m],l=x.loyal[m];
+  if(l&&!l.spent)score[cat]+=l.count>=goal?1.5:.25*l.count/goal;
+  if(has(x,'Signature')&&x.signaturePartners.includes(m))score[cat]+=.7;
+ }
+ const best=score.indexOf(Math.max(...score));
+ if(best===next.cat)return;
+ const gain=(score[best]-score[next.cat])*next.rate;
+ if(gain>=(x.week===3?0:2))return best;
+}
+function run(seed,forced,method='hotels'){
+ const draft=starterOffers(seed),starter=forced||choose(draft);
  let s=newRun(seed,[starter],destination,'draft'),weeks=[];
  for(let week=1;week<=4;week++){
   const actions=[];
-  if(has(s,'Navigator')&&!s.navigatorUsed&&week<4){
+  if(method==='hotels'&&has(s,'Navigator')&&!s.navigatorUsed&&week<4){
    const cal=view(s).cal,k=cal.findIndex((p,i)=>i>=week&&p&&!p.locked&&p.cat!==2);
    if(k>=0){navigatorChoose(s,k,2);actions.push('Set W'+(k+1)+' Hotels')}
   }
@@ -203,11 +222,28 @@ function run(seed){
     if(policy==='single'||policy==='soloOnce')break;
    }
   }
-  weeks.push({actions,bought,revealed:s.revealWeek===week,cash,pre,net:s.points,wallet:[...s.wallet]});
+  const promo=method==='plan'&&week<4?planPromo(view(s)):undefined;
+  if(promo!==undefined)navigatorChoose(s,week,promo);
+  weeks.push({actions,bought,promo,revealed:s.revealWeek===week,cash,pre,net:s.points,wallet:[...s.wallet]});
   if(week<4)advance(s);
  }
  assert.equal(s.points,s.log.reduce((a,b)=>a+b.pts,0));
  assert.equal(s.credits,s.log.reduce((a,b)=>a+b.cr,0));
- return {destination,seed,policy,tradeIns:true,width:+width,draft,starter,score:s.points,win:+(s.points>=TARGET),wallet:s.wallet,reveal:s.revealWeek,weeks};
+ return {destination,seed,policy,signaturePartners:s.signaturePartners,tradeIns:true,width:+width,draft,starter,score:s.points,win:+(s.points>=TARGET),wallet:s.wallet,reveal:s.revealWeek,weeks};
 }
-for(let i=0;i<+n;i++)console.log(JSON.stringify(run(prefix+(+first+i))));
+// Same offers in each opening draft. The normal shop adapts to the wallet.
+for(let i=0,played=0;played<+n;i++){
+ const seed=prefix+(+first+i);
+ if(!study)console.log(JSON.stringify(run(seed)));
+ else{
+  const draft=starterOffers(seed);
+  if(!draft.includes('Navigator'))continue;
+  const other=choose(draft.filter(c=>c!=='Navigator'));
+  const remaining=draft.find(c=>c!==other&&c!=='Navigator');
+  for(const [starter,method] of [['Navigator','hold'],['Navigator','hotels'],['Navigator','plan'],[other,'plan'],[remaining,'plan']]){
+   const r=run(seed,starter,method);
+   console.log(JSON.stringify({...r,policy:starter===other?'alternative':starter===remaining?'remaining':method}));
+  }
+ }
+ played++;
+}

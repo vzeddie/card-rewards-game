@@ -21,7 +21,7 @@ function trioTrack(x){
 }
 function partnerList(x){
  return '<div class="partners col"><h3>'+heart+' Signature partners</h3>'+
- partners.map(m=>{
+ partnersFor(x).map(m=>{
   const examples=catalog.filter(d=>d[2]===m);
   return '<div class="row">'+thumb(examples[0][0])+'<div class="grow">'+merchantSign(m)+' · '+cats[merchants[m].cat]+
    small(examples.map(d=>findDeal(x,d[0])?.title||d[1]).join(' · '))+
@@ -58,7 +58,7 @@ function rewardLabel(r,k,n){
  const category=cats[merchants[r.shop]?.cat]||'';
  const base=k.match(/ · ([\d.]+)× on ([0-9,]+)$/);
  if(base){
-  const why=r.card==='Signature'&&partner(r.shop)?'Partner':r.card==='Trio'&&+base[1]===3?category:r.card;
+  const why=r.card==='Signature'&&Number(base[1])===4?'Partner':r.card==='Trio'&&+base[1]===3?category:r.card;
   return why+' · '+base[1]+' pts/cr on '+base[2]+' cr';
  }
  if(k.startsWith('World tour'))return 'World tour · +2 pts/cr';
@@ -178,7 +178,7 @@ function progressClues(r,prior,after){
  for(const [card,key,label] of [['Summit','summit','Big buy'],['Crown','crown','Crown sequence'],['Companion','companion','Companion ×2.5']]){
   if(c===card&&a[key])used(label,settled.u[key]);
  }
- if(c==='Signature'&&partner(r.shop)&&a.partner&&!r.stamps.spent)used('Extra stamp',settled.u.partner);
+ if(c==='Signature'&&partner(prior,r.shop)&&a.partner&&!r.stamps.spent)used('Extra stamp',settled.u.partner);
  if(prior.trip==='tour'&&a.last&&!qualifiesTour(prior,c,cat))notes.push('World tour needs a different card and category from '+a.last.card+' on '+cats[a.last.cat]+'.');
  return notes;
 }

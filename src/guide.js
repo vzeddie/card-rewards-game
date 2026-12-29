@@ -59,7 +59,7 @@ function shopCoach(m){
 }
 function practiceWallet(m){
  const {s,cart}=m;
- if(s.week===1)return btn('card:Signature','<div class="starterplastic">'+plastic('Signature')+'</div>','plain fit inspect-plastic',false,'Signature partners and rules');
+ if(s.week===1)return btn('card:Signature','<div class="starterplastic">'+plastic('Signature',true,s)+'</div>','plain fit inspect-plastic',false,'Signature partners and rules');
  const purse='<div class="purse">'+s.wallet.map(c=>btn('card:'+c,chipcard(c)+cardName(c)+ic('info'),'plain row',false,c+' rules')).join('')+'</div>';
  if(s.week===3)return '<div id="lesson-stamps">'+merchantPass(cart,'Evergreen')+'</div>'+purse;
  if(s.week===4){

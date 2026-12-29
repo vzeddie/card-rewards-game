@@ -11,7 +11,7 @@ const practiceMarkets=[
 const practiceLine=(id,card='Signature')=>({id,card,v:false});
 const practiceMonth=()=>({past:[],cart:[],stage:'shop'});
 function practiceStock(s){
- s.practice=true;
+ s.practice=true;s.signaturePartners=[...classicPartners];
  // No surprise bonuses. Stamps, balance, paid upgrades and the ledger carry over.
  s.cal=s.cal.map((_,i)=>({cat:i===3?1:-1,rate:i===3?2:0,locked:false}));
  for(const c of names)s.exclusive[c].cat=-1;

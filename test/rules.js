@@ -5,7 +5,7 @@ function check(label,fn){try{fn();checked++}catch(e){console.error('FAIL',label)
 const eq=assert.deepStrictEqual;
 const line=(id,card='Trio',v=false)=>({id,card,v});
 function fixture(wallet,cat=4){
- const s=newRun('LAB',wallet);
+ const s=newRun('LAB',wallet);s.signaturePartners=[...classicPartners];
  s.credits=100000;s.cal[0]={cat,rate:3,locked:false};
  s.deals=catalog.map(([id,title,shop,price])=>({id,title,shop,price,cat:merchants[shop].cat,stock:10,initial:10}));
  for(const x of Object.values(s.exclusive))x.cat=-1;
@@ -48,7 +48,7 @@ check('Crown sequence and voucher',()=>{
  eq(play(s,7,'Crown',true),14850);eq(s.voucher,0);eq(play(s,11,'Crown'),13400);assert.throws(()=>play(s,11,'Crown',true));
 });
 check('atomic order, stock and non-mutating preview',()=>{
- let s=newRun('ROAM');let a=line(4,'Signature'),b=line(5,'Signature');s.cart=[a,b];
+ let s=newRun('ROAM');delete s.signaturePartners;let a=line(4,'Signature'),b=line(5,'Signature');s.cart=[a,b];
  const first=copy(s),x=preview(s);eq(x.total,31000);eq(preview(s,[b,a]).total,22400);eq(s,first);
  assert.throws(()=>preview(s,[b,b]));assert.throws(()=>preview(s,[line(4,'Crown')]));assert.throws(()=>end(s));
  let y=checkout(s);eq(y.next.points,31000);eq(y.next.credits,550);eq(y.rows,x.rows);eq(findDeal(y.next,5).stock,0);eq(y.next.cart,[]);
@@ -138,8 +138,28 @@ check('Signature labels match payment rates at every merchant',()=>{
  for(const [id,,shop,base] of catalog){
   const s=fixture(['Signature','Trio']);
   const r=transact(s,line(id,'Signature'));
-  eq(partner(shop),['Evergreen','Orchard'].includes(shop));eq(r.details[0][1],base*(partner(shop)?4:2));
+  eq(partner(s,shop),['Evergreen','Orchard'].includes(shop));eq(r.details[0][1],base*(partner(s,shop)?4:2));
  }
+});
+check('Signature draws two distinct stamp merchants for the full seed',()=>{
+ const pairs=new Set();
+ for(let i=0;i<100;i++){
+  const seed='SIG'+i,s=newRun(seed,['Signature','Trio']),pair=partnersFor(s);
+  eq(new Set(pair).size,2);eq(pair.includes('Mirage'),false);
+  eq(pair,drawPartners(seed));eq(pair,partnersFor(newRun(seed,['Reserve'],'tour')));
+  pairs.add(pair.slice().sort().join('/'));
+  for(const d of s.deals){
+   const r=preview(s,[line(d.id,'Signature')]).rows[0];
+   eq(r.details[0][1],d.price*(pair.includes(d.shop)?4:2));
+   eq(r.stamps.extra,pair.includes(d.shop));
+  }
+  const [a,b]=pair.map(m=>s.deals.filter(d=>d.shop===m).sort((x,y)=>x.price-y.price)[0]);
+  const {rows}=preview(s,[line(a.id,'Signature'),line(b.id,'Signature')]);
+  eq(rows.map(r=>r.stamps.extra),[true,false]);
+  end(s);sellCard(s,'Signature');advance(s);eq(partnersFor(s),pair);
+  eq(partnersFor(copy(s)),pair);
+ }
+ eq(pairs.size,10);
 });
 const practiceAt=(w=1)=>practiceJump(practiceMonth(),w);
 const offerAt=(t,cart)=>({...t,stage:'upgrade',cart});

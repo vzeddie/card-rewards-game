@@ -49,7 +49,9 @@ function seasonalWeek(x){
  const week=x.week+(x.phase==='upgrade'?1:0),promo=x.cal[week-1];
  return {week,category:cats[promo.cat],rate:promo.rate,left:SEASON_CAP-(x.phase==='upgrade'?0:x.u.season)};
 }
+const partnerNames=x=>partnersFor(x).map(merchName).join(' & ');
 function cardTag(c,x=s){
+ if(c==='Signature')return '4× '+partnerNames(x);
  if(c!=='Seasonal')return cards[c].tag;
  const {category,left}=seasonalWeek(x);
  return category+(left?' · 5 PT/CR':' · 5 PT/CR used');
@@ -63,7 +65,8 @@ function seasonalTerms(x){
 }
 // One block per rule lets long effects wrap independently on a phone.
 function cardTerms(c,x,context=x||s){
- const {rate,effects}=c==='Seasonal'&&context?seasonalTerms(context):cards[c];
+ const {rate:base,effects}=c==='Seasonal'&&context?seasonalTerms(context):cards[c];
+ const rate=c==='Signature'&&context?'4 PT per CR at '+partnerNames(context):base;
  return '<span class="card-terms"><span class="card-rate">'+rate+'</span>'+
   effects.map(t=>'<span class="card-perk">'+t+'</span>').join('')+
   boostLines(c,x).map(t=>'<span class="card-perk good">'+t+'</span>').join('')+'</span>';
@@ -131,7 +134,7 @@ try{
 function recordRun(){
  recordTrip();
  const totals=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
- recent.unshift({mode:s.mode,seed:s.seed,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
+ recent.unshift({mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
  recent=recent.slice(0,3);
  try{localStorage.setItem(storage+'-recent',JSON.stringify(recent))}catch{}
 }
@@ -143,7 +146,7 @@ function pastRuns(){
 }
 
 const freshSeed=()=>Math.floor(100000+Math.random()*900000).toString();
-function loadSave(){try{let d=readStored(localStorage.getItem(storage));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>names.includes(c))){delete d.pins;d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return {...newRun(freshSeed()),needsWallet:true}}
+function loadSave(){try{let d=readStored(localStorage.getItem(storage));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>names.includes(c))){delete d.pins;if(d.signaturePartners)d.signaturePartners=drawPartners(d.seed);d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return {...newRun(freshSeed()),needsWallet:true}}
 let s=loadSave(),tab='shop',filter='All',draft,queued,muted=false,stored=true,audioCtx,toastTimer;
 try{muted=localStorage.getItem(storage+'-mute')==='1'}catch{}
 function save(){try{localStorage.setItem(storage,JSON.stringify(s));stored=true}catch{stored=false}}
@@ -367,7 +370,7 @@ function side(x){
 let layout=window.matchMedia?.('(max-width: 740px)').matches?'list':'grid';
 try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
 const heart='<svg class="sigheart" viewBox="0 0 28 26" aria-hidden="true"><path fill="#7542ae" stroke="#321956" stroke-width="1.5" d="M14 24C-11 8 6-5 14 6C22-5 39 8 14 24Z"/><path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" d="M16 9q-5-1.7-4.6 1.4c.3 2 5.5 1.1 5.1 3.7q-.4 2.8-5 1.1"/></svg>';
-const isSig=(d,x=s)=>has(x,'Signature')&&partner(d.shop);
+const isSig=(d,x=s)=>has(x,'Signature')&&partner(x,d.shop);
 const sigLabel=(long=false)=>'<span class="siglabel" title="Signature partner" aria-label="Signature partner">'+heart+(long?'Signature partner':'')+'</span>';
 const ptChip=n=>'<span class="unit points">'+n+'</span>';
 function viewControl(){
@@ -403,9 +406,9 @@ function market(x){
  loyaltyBoard(x)+firstRunTip('market')+
  (show.length?'<div class="'+(layout==='list'?'listgoods box':'goods')+'">'+show.map(d=>product(d,x)).join('')+'</div>':'<div class="box empty"><h3>No deals in this category</h3></div>')+'</div>'+side(x)+'</div>';
 }
-function plastic(c,teaser=true){
+function plastic(c,teaser=true,x=s){
  let f=cards[c].family;
- return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(cardMarks[c])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c)):'')+'</div>'
+ return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(cardMarks[c])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c,x)):'')+'</div>'
 }
 function exclusive(c,x=s){
  if(x.phase==='upgrade')return 'New card offer when week '+(x.week+1)+' starts';
@@ -651,7 +654,7 @@ function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
  '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At five cards, a replacement includes the same sale credit. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies while you hold both cards in that family. If you replace one, the bonus pauses until you collect the pair again.</p>'+
- '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Tap Signature in your wallet to see its partners.</p>'+
+ '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
  '<p>A colored ticket names the card with an offer on that deal. A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
  '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Mirage counts spending instead. Fill a merchant’s target, then the <b>next</b> purchase there doubles its points, bonuses included. Check progress in Wallet.</p>'+
@@ -660,13 +663,13 @@ function help(){
 }
 function setupWallet(trip=s.trip||'cruise',prior){
  const mode=prior&&prior.starters.length===3?'custom':'draft';
- draft={seed:prior?.seed||freshSeed(),trip,mode,cards:prior?[...prior.starters]:[]};
+ draft={seed:prior?.seed||freshSeed(),classicSeed:prior&&!prior.seededPartners?prior.seed:null,trip,mode,cards:prior?[...prior.starters]:[]};
  newDialog();
 }
 function starterButtons(){
  const custom=draft.mode==='custom';
  if(!custom&&!draft.seed)return small('Enter a seed or tap Randomize to deal three cards.');
- const opening=draft.seed?{week:1,cal:[forecast({seed:draft.seed,weights:cats.map(()=>0),roll:0},0)],u:{season:0}}:null;
+ const opening=draft.seed?{week:1,signaturePartners:draft.seed===draft.classicSeed?classicPartners:drawPartners(draft.seed),cal:[forecast({seed:draft.seed,weights:cats.map(()=>0),roll:0},0)],u:{season:0}}:null;
  return (custom?names:starterOffers(draft.seed)).map(c=>{
   const picked=draft.cards.includes(c);
   return btn('select:'+c,chipcard(c)+'<div class="grow">'+cardName(c,true)+cardTerms(c,undefined,opening)+'</div>'+
@@ -742,10 +745,14 @@ function input(action){
   newDialog(false,true);return;
  }
  case 'retry':confirmAction('Replay '+s.seed+'?','<p>Start week 1 with the same cards and seed. Your current run will be replaced.</p>','replay','Replay');return;
- case 'replay':s=newRun(s.seed,s.starters,s.trip,s.mode);goto('shop');return;
+ case 'replay':{
+  const next=newRun(s.seed,s.starters,s.trip,s.mode);
+  if(!s.signaturePartners)delete next.signaturePartners;
+  s=next;goto('shop');return;
+ }
  case 'start':{
   const seed=currentSeed()||freshSeed();
-  if(validStarters(seed,draft.cards,draft.mode)){s=newRun(seed,draft.cards,draft.trip,draft.mode);goto('shop')}return;
+  if(validStarters(seed,draft.cards,draft.mode)){s=newRun(seed,draft.cards,draft.trip,draft.mode);if(seed===draft.classicSeed)delete s.signaturePartners;goto('shop')}return;
  }
  case 'tab':goto(a);return;
  case 'wallet-all':goto('wallet',true);return;

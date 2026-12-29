@@ -3,10 +3,12 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const [root,seed,trip,policy]=process.argv.slice(2);
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
-const {starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}=new Function(game+'\nreturn {starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}')();
+const {cats,starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}=new Function(game+'\nreturn {cats,starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}')();
 let count=0;
 function verify(r){
  let s=newRun(r.seed,[r.starter],r.destination,'draft');
+ if(r.signaturePartners)assert.deepEqual(s.signaturePartners,r.signaturePartners);
+ else delete s.signaturePartners; // Routes captured before seeded partners.
  assert.deepEqual(starterOffers(r.seed),r.draft);
  if(seed)console.log(r.destination,r.seed,r.policy,'Start with',r.starter);
  for(const w of r.weeks){
@@ -35,6 +37,10 @@ function verify(r){
    buyUpgrade(s,i,target??undefined);
    if(seed)console.log('Buy',u.title,target||'',fee,unit);
   }
+  if(w.promo!==undefined){
+   navigatorChoose(s,s.week,w.promo);
+   if(seed)console.log('Set W'+(s.week+1),cats[w.promo]);
+  }
   assert.deepEqual(s.wallet,w.wallet);assert.equal(s.points,w.net);
   if(s.week<4)advance(s);
  }
@@ -45,10 +51,10 @@ function verify(r){
 }
 for(const file of fs.readdirSync(root,{recursive:true})){
  if(!file.endsWith('.jsonl'))continue;
- if(policy&&!file.endsWith('-'+policy+'.jsonl'))continue;
+
  for(const line of fs.readFileSync(path.join(root,file),'utf8').trim().split('\n')){
   const r=JSON.parse(line);
-  if((!seed||seed===r.seed)&&(!trip||trip===r.destination))verify(r);
+  if((!policy||policy===r.policy)&&(!seed||seed===r.seed)&&(!trip||trip===r.destination))verify(r);
  }
 }
 assert(count);console.log('Verified',count,'runs');

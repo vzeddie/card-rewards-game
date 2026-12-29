@@ -6,6 +6,8 @@ PerkMart is the fictional shop. The game title is open. This build asks whether 
 
 Choose one of three cards on any trip. The seed fixes the draft, while the market uses its own random stream. Custom Mode still lets you choose any three of the ten cards. Older three-card drafts replay in Custom Mode.
 
+Signature picks two partners once per seed from Orchard, Noodle Club, Evergreen, Cloudline and Byte Shop. Mirage tracks spending instead of stamps. You can see the pair before drafting or buying. Hearts mark eligible deals. Selling and reacquiring Signature keeps the pair. The tutorial, older saves and their replays keep Evergreen and Orchard.
+
 After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Between weeks you can sell cards for **150 CR each** (25% of the 600 CR offer price). Drag a card out of the wallet, tap it and choose Sell, or use the shop’s Sell a card button on smaller screens. Review the impact on your next budget and confirm. Keep at least one card. A full-wallet replacement credits the same 150 CR toward the transaction, even if you pay points for the new card. Selling never refreshes the offers or unlocks a second purchase of the same offer.
 
 Card boost adds 1 PT per CR once per card per run. A sold or replaced card keeps its boost if you find it again. Family status requires both cards in the family. It can be upgraded again in later shops, pauses when the pair is split, and resumes when reunited. Locked offers stay in the shop and can become available if you buy a qualifying card there.
@@ -36,6 +38,25 @@ Run `node test/strategy.cjs tour solo 900000 200 16` for one line of JSON per ru
 - `flex` buys perks and selected cards, favoring an early second card on Tour. `greedy` uses that same shop with immediate points per credit. `single` allows one purchase per shop.
 - `bash test/strategies.sh /path/to/output` reruns all 20 policies over three batches of 200 seeds for each trip with Node 24. The simulator sees draft options, current deals and prices, owned offers, and visible promotions. It values legal payment sequences using the game scorer. It does not consult unseen stock, future shops, or past results on the seed.
 - Run `node test/replay-strategies.cjs /path/to/output` to verify every recorded route against the game engine. Append `900005 tour flex` to print the ordered checkouts, exchanges and upgrade choices for one seed.
+
+### Navigator starter comparison
+
+Run the following from the project root. The experiment takes the first 200 seeds offering Navigator starting at 900000. Each draft is played five ways with the same shopping and upgrade policy. The first three start with Navigator, either leaving its choice unused, choosing Hotels at the first opportunity, or targeting a future promotion based on loyalty, Signature partners and visible rates. The last two take each alternative in the bot’s usual priority order. Later cards can differ. The planner uses visible promotions and current inventory only. It does not reroll, use Market Influence or sell cards separately.
+
+```sh
+mkdir -p navigator-runs
+for trip in cruise resort tour; do
+  node test/strategy.cjs "$trip" navigator 900000 200 12 > "navigator-runs/$trip.jsonl"
+done
+node test/replay-strategies.cjs navigator-runs
+node test/replay-strategies.cjs navigator-runs 900080 cruise plan
+```
+
+| Wins out of 200 | Unused | Hotels | Planned | Higher-ranked alternative | Lower-ranked alternative |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cruise | 137 | 141 | 140 | 182 | 164 |
+| Resort week | 171 | 173 | 172 | 192 | 190 |
+| World tour | 143 | 145 | 148 | 188 | 179 |
 
 ## Reviewing this build
 
@@ -79,11 +100,11 @@ The purchase scorer, rates, goals, fixed practice inventory and safety threshold
 1. Find a heart on a 2,000 CR deal in practice. Choose Signature, check its rate and pay. Open the receipt to connect the rate to the points. Try Trio in week two and check which categories count.
 2. Jump to week three from a fresh practice month. Add Alpine cabin and Lagoon villa on Signature. Find the setup and claim before Pay. Preview Trio on the cabin, cancel and check the link again. Remove one stay and watch the tracker. With both original lines restored in order, Pay reveals 4,000 and 24,000 PT.
 3. Start a cruise with Navigator. Compare the week-three rate before and after choosing another category. Verify the reservation in Calendar and the free entry in Ledger. Check whether the deals that arrive fit your plan.
-4. Use Custom Mode to replay cruise seed `916530` with Trio, Signature and Exchange. Buy Higher payday alongside the week-two voucher. The exact actions in `test/checkout.cjs` cover an 83,400 PT flight, a second checkout crossing the goal, a voucher taking the balance below it, and a 186,575 PT finish.
+4. Draft Signature on seed `SIG22` to see Noodle Club and Byte Shop. Try `900080` for Cloudline and Byte Shop, or take Navigator in that same draft and follow the replay above. The older `916530` regression in `test/checkout.cjs` uses the original fixed partners.
 
 ### Pre-alpha 0.8 diagnostics
 
-The existing 50-seed simulations and 200-seed order and destination checks produced identical output on 0.7 and 0.8. Those policies ignore the calendar. The table shows wins over DEPTH0 through DEPTH199 using the existing efficiency policy.
+These numbers predate seeded Signature partners. The existing 50-seed simulations and 200-seed order and destination checks produced identical output on 0.7 and 0.8. Those policies ignore the calendar. The table shows wins over DEPTH0 through DEPTH199 using the existing efficiency policy.
 
 | Wallet | Cruise | Resort | Tour |
 | --- | ---: | ---: | ---: |

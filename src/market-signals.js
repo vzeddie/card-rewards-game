@@ -47,7 +47,7 @@ function merchantPass(cart,m){
   state==='spent'?'You’ve used your '+name+' reward for this month.':
   status.ready?'Your next purchase at '+name+' earns double points. You can use this reward once this month.':
   stampRule(m);
- if(state==='building'&&!a.spend&&has(cart.next,'Signature')&&partner(m)&&!cart.next.u.partner)
+ if(state==='building'&&!a.spend&&has(cart.next,'Signature')&&partner(cart.next,m)&&!cart.next.u.partner)
   msg+=' Signature adds a free stamp on your first eligible partner purchase this week.';
  return '<div class="stamp-pass '+state+'">'+row(merchantSign(m),punches(m,count,spent))+
  '<b>'+caption+'</b><p>'+msg+'</p></div>';
@@ -112,7 +112,7 @@ function weeklyOffers(fromCart=false){
   const rule={
    Reserve:'+1,000 CR every payday',
    Trio:'3 PT/CR on groceries & dining · 6,000 PT for 3 categories',
-   Signature:'4 PT/CR at Evergreen & Orchard · +1 stamp on the first eligible visit',
+   Signature:'4 PT/CR at '+partnerNames(x)+' · +1 stamp on the first eligible visit',
    Companion:'First loyalty reward on this card pays ×2.5',
    Seasonal:'5 PT/CR on '+cats[promo.cat]+' · Separate from the weekly bonus',
    Navigator:'See all promotions and change one with your reservation',
