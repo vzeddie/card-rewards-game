@@ -292,7 +292,16 @@ const samples=vm.runInContext(String.raw`(()=>{
   assert.equal(records[route],0);
   input('replay');assert.equal(s.trip,route);
  }
- // Read an old v1 cart and preserve both generations of discounted ledger entries.
+ // Empty sleeves keep the bifold visible without adding phantom card controls.
+ for(const count of [1,3,5]){
+  s=newRun('FOLD',['Seasonal','Trio','Reserve','Crown','Signature'].slice(0,count));
+  for(const view of [walletMini(),showWallet()]){
+   assert.equal((view.match(/class="wallet-sleeve"/g)||[]).length,5);
+   assert.equal((view.match(/class="wallet-sleeve" aria-hidden="true"/g)||[]).length,5-count);
+   assert.equal((view.match(/class="wallet-slot"/g)||[]).length,count);
+   assert.equal((view.match(/Show all cards and bonuses/g)||[]).length,1);
+  }
+ }
  // The pocket and comparison both reflect unpaid reservations and current boosts.
  s=newRun('STACKED',['Seasonal','Trio','Reserve','Crown','Signature']);
  s.rank.Foundation=1;s.bonus.Signature=1;

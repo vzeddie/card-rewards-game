@@ -222,19 +222,23 @@ function walletItem(c,cart){
 }
 function walletPocket(cart,mini=false){
  const x=cart.next;
- const slots=s.wallet.map(c=>
+ const slots=Array.from({length:5},(_,i)=>{
+  const c=s.wallet[i];
+  if(!c)return '<div class="wallet-sleeve" aria-hidden="true"></div>';
+  return '<div class="wallet-sleeve">'+
   '<button type="button" class="wallet-slot" data-do="card:'+c+'" aria-label="Inspect '+c+' bonuses">'+
    '<span class="pocket-face plastic face-'+cards[c].family+'" style="--color:'+color(c)+'">'+
     '<span class="pocket-title"><i class="token"></i>'+cardName(c)+ic(cardMarks[c])+'</span>'+
-    '<span class="pocket-rate">'+cardTag(c,x)+'</span></span></button>').join('');
+    '<span class="pocket-rate">'+cardTag(c,x)+'</span></span></button></div>';
+ }).join('');
  const notes=s.wallet.map((c,i)=>
   '<div class="wallet-note'+(i===0?' current':'')+'">'+(mini?
    '<b>'+cardName(c)+'</b> · '+cardTag(c,x)+boostLines(c,x).map(small).join('')+walletStatus(c,cart):
    walletItem(c,cart))+'</div>').join('');
  return '<div class="wallet-display'+(mini?' compact-wallet':'')+'">'+
-  '<div class="wallet-case" role="group" aria-label="Cards in your wallet">'+slots+
-   '<div class="wallet-lip" aria-hidden="true"><span>PerkMart</span><i></i></div></div>'+
-  '<div class="wallet-notes">'+notes+'</div></div>';
+  '<div class="wallet-case" role="group" aria-label="Cards in your wallet">'+
+   '<div class="wallet-panel">'+slots+'<div class="wallet-front" aria-hidden="true"><span>PerkMart</span></div></div></div>'+
+  '<div class="wallet-notes">'+notes+'</div>'+allBonuses()+'</div>';
 }
 // Keep the preview in place as the card lifts. Touch opens the same details directly.
 function peekWallet(e){
@@ -248,7 +252,7 @@ document.addEventListener('pointerover',peekWallet);
 document.addEventListener('focusin',peekWallet);
 const allBonuses=()=>btn('wallet-all','Show all cards and bonuses','wallet-all fit');
 function walletMini(cart=preview(s)){
- return '<div class="walletmini"><b>My wallet · '+s.wallet.length+'/5</b>'+walletPocket(cart,true)+allBonuses()+'</div>';
+ return '<div class="walletmini"><b>My wallet · '+s.wallet.length+'/5</b>'+walletPocket(cart,true)+'</div>';
 }
 const locked=()=>s.phase!=='shop';
 function exchangeButton(label,style){
@@ -324,7 +328,7 @@ function showWallet(){
  (walletExpanded?
   '<div class="wallet-tools">'+btn('tab:wallet',ic('wallet')+'Back to wallet','link')+'</div>'+
   '<div class="walletgrid">'+s.wallet.map(c=>walletItem(c,cart)).join('')+'</div>':
-  '<div class="wallet-stage box">'+walletPocket(cart)+'<div class="wallet-tools">'+allBonuses()+'</div></div>')+
+  '<div class="wallet-stage box">'+walletPocket(cart)+'</div>')+
  section('Merchant loyalty',tag('Once per month'))+
  '<p class="loyal-intro">Each item earns one stamp at its merchant. Mirage tracks credits spent instead. Fill the target and your <b>next</b> purchase there earns double points. Each merchant pays out once, even across different weeks.</p>'+
  '<div class="support">'+Object.keys(merchants).map(m=>merchantPass(cart,m)).join('')+'</div>'+
