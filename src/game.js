@@ -254,10 +254,18 @@ const drawPartners=(seed,poolVersion=currentPoolVersion)=>shuffle(rng(seed,'sign
  .filter(m=>stampVendor(m,{poolVersion})).slice(0,2);
 const partnersFor=s=>s.signaturePartners||classicPartners;
 const partner=(s,m)=>partnersFor(s).includes(m);
+// The picker and its preview share the same ratio. One base share per
+// category, plus three per purchase. No growing ticket array in Endless.
+function promotionOdds(s,boost=-1){
+ const shares=cats.map((_,i)=>1+3*(s.weights[i]+Number(i===boost)));
+ return {shares,total:shares.reduce((sum,n)=>sum+n,0)};
+}
 function forecast(s,i){
  const r=rng(monthSeed(s),'calendar',i,s.roll);
- const pool=cats.flatMap((_,k)=>Array(1+s.weights[k]*3).fill(k));
- return {cat:pick(r,pool),rate:pick(r,[2,3,3,4]),locked:false};
+ const {shares,total}=promotionOdds(s);
+ let ticket=Math.floor(r()*total);
+ const cat=shares.findIndex(n=>(ticket-=n)<0);
+ return {cat,rate:pick(r,[2,3,3,4]),locked:false};
 }
 // A separate shuffle keeps the market identical for a given seed in both modes.
 function starterOffers(seed,unlocks=[]){
@@ -295,7 +303,7 @@ function travel(s,trip,vacation){
   unlocks:[...unlocks],wallet:[...wallet],credits,bonus:{...bonus},rank:{...rank},voucher,
   ...(s.expanded?{expanded:true}:{}),...(vacation?{vacation}:{}),
   completed:[...s.completed,{trip:s.trip,...(s.vacation?{vacation:s.vacation}:{}),points:s.points,credits,log:s.log}],
-  week:1,points:0,raise:0,roll:0,weights:cats.map(()=>0),loyal:{},cart:[],log:[],
+  week:1,points:0,raise:0,roll:0,weights:[...s.weights],influenceCarried:true,loyal:{},cart:[],log:[],
   revealWeek:0,navigatorUsed:false,peek:false};
  next.cal=Array.from({length:WEEKS},(_,i)=>forecast(next,i));
  next.log.push({kind:'Carried balance',week:1,cr:credits,pts:0});
@@ -459,9 +467,9 @@ function calendarAllowed(s,type,i){
  const future=Number.isInteger(i)&&i>=s.week&&i<WEEKS;
  if(type==='reveal')return future&&!visible(s,i);
  if(type==='lock')return future&&visible(s,i)&&reservedWeek(s)<0;
- if(!s.cal.slice(s.week).some(p=>!p.locked))return false;
- if(type==='roll')return s.u.rerolls<2;
- return type==='bias'&&Number.isInteger(i)&&!!cats[i]&&!s.u.influenced;
+ const canRedraw=s.cal.slice(s.week).some(p=>!p.locked);
+ if(type==='roll')return canRedraw&&s.u.rerolls<2;
+ return type==='bias'&&(canRedraw||!!s.campaign)&&Number.isInteger(i)&&!!cats[i]&&!s.u.influenced;
 }
 function navigatorEligible(s,i){
  return has(s,'Navigator')&&!s.navigatorUsed&&calendarAllowed(s,'lock',i);

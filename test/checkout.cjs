@@ -664,8 +664,9 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('cart');assert.match(popup(),/Your cart/);
  input('close');input('item:0');assert.match(popup(),/Hotels · 5 PT\/CR/);input('close');
  input('tab:cal');
- assert.equal((calendar().match(/class="planner-week/g)||[]).length,2);
- assert.match(calendar(),/Mon.*Sun/);assert.doesNotMatch(calendar(),/Week [34]|buycal:/);
+ assert.equal((calendar().match(/class="planner-week/g)||[]).length,4);
+ assert.match(calendar(),/Mon.*Sun/);assert.match(calendar(),/Week 3.*Hidden.*Week 4.*Hidden/);
+ assert.equal((calendar().match(/data-do="buycal:reveal:[23]" disabled/g)||[]).length,2);
  assert.doesNotMatch(calendar(),/buycal:roll|buycal:bias|buycal:lock:2/);
  const hidden=calendar();s.cal[2].cat=(s.cal[2].cat+1)%5;s.cal[2].rate=4;
  assert.equal(calendar(),hidden);
@@ -673,6 +674,12 @@ const samples=vm.runInContext(String.raw`(()=>{
  s.cart=[];input('finish');input('tab:cal');
  assert.match(calendar(),/buycal:roll/);assert.match(calendar(),/buycal:bias:1/);
  assert.match(calendar(),/Hidden weeks redraw now/);
+ assert.equal((calendar().match(/class="promo-secret"/g)||[]).length,2);
+ assert.doesNotMatch(calendar(),/data-do="buycal:reveal:[23]" disabled/);
+ assert.match(calendar(),/20% → 50%/);
+ input('buycal:bias:1');
+ assert.match(popup(),/4 \/ 8 · 50%/);
+ assert.equal((popup().match(/1 \/ 8 · 12.5%/g)||[]).length,4);input('close');
  assert.equal((calendar().match(/Weekly cap/g)||[]).length,1);
  assert.match(cardSheet('Seasonal',s),/Week 2 · 5 PT\/CR on the first 2,000 cr in Airfare/);
  input('buycal:lock:1');input('commitcal:lock:1');assert.doesNotMatch(calendar(),/buycal:lock/);
@@ -695,7 +702,16 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.credits,funds-1500);assert.deepEqual(loadSave(),s);
  assert(!calendar().includes('buycal:reveal:2'));assert(calendar().includes('buycal:reveal:3'));
  assert(!upgradeView().includes('Promotion hidden'));assert(cardTag('Seasonal').includes(cats[s.cal[2].cat]));
+ assert.equal((calendar().match(/class="promo-secret"/g)||[]).length,1);
  s.pins=[1,4];save();s=loadSave();assert(!('pins' in s));
+ // Old saves have trip-local weights. Recover the previous ledger exactly once.
+ s=newRun('CARRY',['Trio'],'cruise','custom',[],true);s.points=5000;end(s);
+ calendarBuy(s,'bias',1);s.phase='done';s.points=TARGET;s=continuePassport(s);
+ delete s.influenceCarried;s.weights=[0,0,0,0,0];s.points=5000;end(s);
+ calendarBuy(s,'bias',3);
+ const frozenWeeks=copy(s.cal);save();s=loadSave();
+ assert.deepEqual(s.weights,[0,1,0,1,0]);assert.deepEqual(s.cal,frozenWeeks);
+ save();assert.deepEqual(loadSave().weights,s.weights);
  s=newRun('PLAN',['Navigator','Signature','Trio']);
  delete s.navigatorUsed;s.points=20000;s.cart=[planned(4,'Signature')];
  s.log.push({kind:'Reserved week 2',week:1,pts:-750,cr:0,fullFee:1000,saved:250,calendar:'lock'},

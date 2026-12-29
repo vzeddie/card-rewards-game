@@ -149,6 +149,15 @@ function readStored(raw){
 function upgradePool(run){
  // Old receipts keep their settled values. Pending items use current scoring.
  if(run?.u){
+  // Earlier Passports only counted influence bought at the current stop.
+  // Recover past purchases once without changing any already drawn weeks.
+  if(run.campaign&&run.completed?.length&&!run.influenceCarried){
+   for(const trip of run.completed)for(const row of trip.log||[]){
+    const i=cats.findIndex(name=>row.kind===name+' influence');
+    if(i>=0)run.weights[i]++;
+   }
+   run.influenceCarried=true;
+  }
   // Active saves can still contain offers from before the starter change.
   for(const c of Object.keys(run.exclusive||{}))if(!cards[c]?.weeklyPT)delete run.exclusive[c];
   run.u.offers=(run.u.offers||[]).filter(c=>weeklyOffer(run,c));
@@ -547,45 +556,53 @@ function calendar(){
  const page='<div class="planner box"><div class="planner-head"><b>'+tripOf(s).name+'</b>'+heading+'</div>'+
   '<div class="day-grid day-labels">'+days.map(day=>'<b>'+day+'</b>').join('')+'</div>'+
   s.cal.map((p,i)=>{
-   if(!visible(s,i))return '';
+   const known=visible(s,i),price=calendarFee(s,'reveal');
    const week=i+1,closed=week<s.week||week===s.week&&s.phase!=='shop',current=week===s.week&&!closed;
    const status=closed?'Closed':current?'This week':week===s.week+1?'Up next':'';
-   const action=calendarAllowed(s,'lock',i)?btn('buycal:lock:'+i,ic('lock')+'Reserve · '+(cost?pts(cost):'Free'),'link',s.points<cost,
+   const action=!known?btn('buycal:reveal:'+i,ic('eye')+'Reveal · '+cr(price),'yellow reveal-promo',
+    !calendarAllowed(s,'reveal',i)||s.credits<price,'Reveal week '+week+' · '+cr(price)):
+    calendarAllowed(s,'lock',i)?btn('buycal:lock:'+i,ic('lock')+'Reserve · '+(cost?pts(cost):'Free'),'link',s.points<cost,
     'Reserve week '+week+(cost?' for '+pts(cost):' for free'))+
     (navigatorEligible(s,i)?btn('plan:'+i,'Change & reserve · Free','mint',false,'Choose promotion for week '+week):''):'';
    return '<div class="planner-week '+(closed?'closed':current?'current':'')+'" data-week="'+i+'">'+
     '<div class="day-grid" aria-hidden="true">'+days.map((_,j)=>'<span>'+(7*i+j+1)+'</span>').join('')+'</div>'+
-    '<div class="planner-band tone-'+p.cat+'"><div class="grow">'+
+    '<div class="planner-band tone-'+(known?p.cat:'hidden')+'"><div class="grow">'+
     '<div class="week-label">Week '+week+(status?' · '+status:'')+'</div>'+
-    '<b>'+categoryMark(p.cat)+cats[p.cat]+' · +'+p.rate+' PT/CR</b></div>'+
+    (known?'<b>'+categoryMark(p.cat)+cats[p.cat]+' · +'+p.rate+' PT/CR</b>':'<b class="promo-secret"><span aria-hidden="true">?</span>Hidden</b>')+'</div>'+
     (p.locked?'<b class="reserved-mark">'+ic('lock')+'Reserved</b>':'')+
     (action?'<div class="plan-actions">'+action+'</div>':'')+'</div></div>';
   }).join('')+'</div>';
- const reveals=s.cal.map((_,i)=>calendarAllowed(s,'reveal',i)?
-  btn('buycal:reveal:'+i,ic('eye')+'Reveal week '+(i+1)+' · '+cr(calendarFee(s,'reveal')),'yellow',s.credits<calendarFee(s,'reveal')):'').join('');
  const note=reserved>=0?'Week '+(reserved+1)+' reserved':s.week===WEEKS?'Final week':'One reservation per month';
  const info='<div class="box gutter col"><h3>'+note+'</h3>'+
   '<p>Weekly cap · '+cr(PROMO_CAP)+' across all cards</p>'+
   (reserved<0&&s.week<WEEKS?small('Reserve to keep a promotion through rerolls.'):'')+
   pivotAction()+(has(s,'Navigator')||s.navigatorUsed?'<b class="row">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</b>':'')+
-  (!buying&&s.week<WEEKS?small('Plan promotions between weeks.'):'')+'</div>';
+  (!buying&&s.week<WEEKS?small('Reveal and reserve between weeks.'):'')+'</div>';
  return section('Promotion calendar',s.phase==='shop'?btn('tab:shop','Back to market','link'):'')+
-  '<div class="plan-layout"><div>'+page+(reveals?'<div class="promo-reveals">'+reveals+'</div>':'')+'</div>'+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
+  '<div class="plan-layout">'+page+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
 }
 function influenceTiming(){
+ if(!s.cal.slice(s.week).some(p=>!p.locked))return 'Starts next trip.';
  const hidden=s.cal.some((p,i)=>i>=s.week&&!p.locked&&!visible(s,i));
  return hidden?'Hidden weeks redraw now. Visible weeks need a reroll.':'Takes effect on reroll.';
 }
+function chance(odds,i){
+ const pct=Math.round(1000*odds.shares[i]/odds.total)/10;
+ return pct===0?'&lt;0.1%':pct===100?'&gt;99.9%':pct+'%';
+}
 function calendarControls(){
- if(!s.cal.slice(s.week).some(p=>!p.locked))return small('No weeks left to reroll.');
- const bag=cats.length+3*s.weights.reduce((a,b)=>a+b,0);
+ const canRedraw=s.cal.slice(s.week).some(p=>!p.locked);
+ if(!canRedraw&&!s.campaign)return small('No weeks left to reroll.');
+ const odds=promotionOdds(s);
  const disabled=(type,i)=>!calendarAllowed(s,type,i)||s.points<calendarFee(s,type);
- return '<div class="box gutter col"><h3>Reroll promotions</h3>'+
+ const reroll=canRedraw?'<div class="box gutter col"><h3>Reroll promotions</h3>'+
   '<p>All unreserved future weeks · Repeats possible</p>'+
-  btn('buycal:roll:0',ic('repeat')+'Reroll · '+pts(calendarFee(s,'roll'))+' ('+(2-s.u.rerolls)+' left)','yellow',disabled('roll'))+'</div>'+
-  '<div class="box gutter col"><h3>Market Influence</h3>'+
-  small(s.u.influenced?'Used · Current odds':pts(calendarFee(s,'bias'))+' · Raise one category’s odds. '+influenceTiming())+
-  cats.map((name,i)=>btn('buycal:bias:'+i,name+'<span>'+Math.round(100*(1+3*s.weights[i])/bag)+'%'+(s.u.influenced?'':' → '+Math.round(100*(4+3*s.weights[i])/(bag+3))+'%')+'</span>','odds',disabled('bias',i))).join('')+'</div>';
+  btn('buycal:roll:0',ic('repeat')+'Reroll · '+pts(calendarFee(s,'roll'))+' ('+(2-s.u.rerolls)+' left)','yellow',disabled('roll'))+'</div>':'';
+ return reroll+'<div class="box gutter col"><h3>Market Influence</h3>'+
+  small(s.u.influenced?'Used · Current odds':pts(calendarFee(s,'bias'))+' · Now → if chosen')+
+  (s.campaign?small('Lasts all trips, including Endless.'):'')+
+  cats.map((name,i)=>btn('buycal:bias:'+i,name+'<span>'+chance(odds,i)+(s.u.influenced?'':' → '+chance(promotionOdds(s,i),i))+'</span>','odds',disabled('bias',i))).join('')+
+  (s.u.influenced?'':small(influenceTiming()))+'</div>';
 }
 function calendarDetail(r){
  if(r.calendar==='reveal')return '';
@@ -762,7 +779,7 @@ function help(){
  (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
  '<h3>Loyalty · Once per vendor each month</h3><p>Most vendors double the next purchase after you fill their stamps or CR goal. Check Wallet for special rewards.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
- '<h3>Between weeks</h3><p>Weeks 3 and 4 stay hidden until they start. Reveal them early with credits. Reserve one visible week per month to protect it from rerolls. Navigator reveals both and reserves one free.</p></div>',btn('close','Got it','big yellow'))
+ '<h3>Between weeks</h3><p>Week 3 and 4 promotions stay hidden until they start. Reveal them early with credits. Reserve one visible week per month to protect it from rerolls. Navigator reveals both and reserves one free.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip='passport',prior){
  const campaign=prior?!!prior.campaign:trip==='passport';
@@ -1015,11 +1032,16 @@ function input(action){
    calendarBuy(s,a,j);close();blip(3);
    say(a==='lock'?'Week '+(j+1)+' reserved':a==='reveal'?'Week '+(j+1)+' revealed':'Calendar updated');break;
   }
-  const den=5+3*s.weights.reduce((a,b)=>a+b,0);
-  const title=a==='reveal'?'Reveal week '+(j+1)+'?':a==='lock'?'Reserve week '+(j+1)+'?':a==='bias'?'Favor '+cats[j]+'?':'Reschedule promotions?';
+  if(a==='bias'){
+   const odds=promotionOdds(s,j);
+   const ratios=cats.map((name,i)=>row(name,odds.shares[i]+' / '+odds.total+' · '+chance(odds,i),i===j?'subtle':'')).join('');
+   confirmAction('Favor '+cats[j]+'?', '<b>New odds per draw</b>'+ratios+
+    small(influenceTiming()+(s.campaign?' Carries through Endless Vacation.':'')),'commitcal:bias:'+j,'Pay '+pts(fee));return;
+  }
+  const title=a==='reveal'?'Reveal week '+(j+1)+'?':a==='lock'?'Reserve week '+(j+1)+'?':'Reschedule promotions?';
   const description=a==='reveal'?'See this promotion early, even after rerolls.':a==='lock'?
    cats[s.cal[j].cat]+' +'+s.cal[j].rate+' PT/CR · Protected from rerolls. Uses your monthly reservation.':
-   a==='bias'?Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. '+influenceTiming():'Redraw all unreserved future weeks. Repeats possible.';
+   'Redraw all unreserved future weeks. Repeats possible.';
   confirmAction(title,'<p>'+description+'</p>','commitcal:'+a+':'+j,fee?'Pay '+(a==='reveal'?cr(fee):pts(fee)):'Reserve free');return;
  }
  case 'end':endModal();return;
