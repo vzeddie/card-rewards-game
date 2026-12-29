@@ -13,7 +13,8 @@ Object.assign(paths,{
  peak:'M2 19 12 4l10 15H2M7 12l3 1 2-3 3 3 2-1',
  crown:'M3 6l5 5 4-7 4 7 5-5-2 11H5zM6 21h12'
 });
-const offerMatches=(state,d,c)=>state.exclusive[c]?.cat===d.cat&&!state.u.offers.includes(c);
+const hasWeeklyOffer=x=>x.wallet.some(c=>weeklyOffer(x,c));
+const offerMatches=(state,d,c)=>weeklyOffer(state,c)?.cat===d.cat&&!state.u.offers.includes(c);
 const offerLine=r=>r.details.some(([key])=>key.includes('exclusive'));
 const offerPosition=(rows,c)=>rows.findIndex(r=>r.card===c&&offerLine(r));
 function offerSeal(c,label=c){
@@ -103,10 +104,15 @@ function weeklyOffers(fromCart=false){
   meter(left,PROMO_CAP)+small(cr(left)+' of '+cr(PROMO_CAP)+' left across all cards')+
   '<p><b>'+tripOf(x).name+'</b> · '+pts(tripOf(x).goal)+' by the end of week 4</p>'+
   (x.voucher?small('Gold voucher ×1.5 · '+x.voucher+' available'):'')+'</div>';
+ function offerRow(c){
+  const offer=weeklyOffer(x,c);
+  if(!offer)return '';
+  const {cat,pts:amount}=offer;
+  const available=x.deals.some(d=>d.cat===cat&&d.stock);
+  const status=s.u.offers.includes(c)?'Earned':u.offers.includes(c)?'On #'+(offerPosition(cart.rows,c)+1)+' in cart':available?'':'Sold out';
+  return '<div class="week-offer">'+row('First '+cats[cat]+' purchase · <b>+'+pts(amount)+'</b>',status?'<b>'+status+'</b>':btn('offer:'+cat,'Show deals','link'))+'</div>';
+ }
  const held=x.wallet.map(c=>{
-  const {cat,pts:amount}=x.exclusive[c],available=x.deals.some(d=>d.cat===cat&&d.stock);
-  const taken=u.offers.includes(c);
-  const status=s.u.offers.includes(c)?'Earned':taken?'On #'+(offerPosition(cart.rows,c)+1)+' in cart':available?'':'Sold out';
   const rule={
    Reserve:'+1,000 CR every payday',
    Trio:'3 PT/CR on groceries & dining · 6,000 PT for 3 categories',
@@ -129,7 +135,7 @@ function weeklyOffers(fromCart=false){
    (c==='Seasonal'?meter(SEASON_CAP-u.season,SEASON_CAP):'')+
    '<p>'+rule+'</p>'+(setup.length?small('Counted · '+setup.join(', ')):'')+
    boostLines(c,x).map(t=>small(t)).join('')+
-   '<div class="week-offer">'+row('First '+cats[cat]+' purchase · <b>+'+pts(amount)+'</b>',status?'<b>'+status+'</b>':btn('offer:'+cat,'Show deals','link'))+'</div></div>';
+   offerRow(c)+'</div>';
  }).join('');
  const shops=runShops(s).map(m=>{
   const {caption,state,count,spent}=merchantStatus(cart,m);
@@ -137,7 +143,8 @@ function weeklyOffers(fromCart=false){
  }).join('');
  dialog('Week '+x.week+' guide',
   (s.cart.length?'<b>Includes '+s.cart.length+' unpaid item'+(s.cart.length===1?'':'s')+' in checkout order.</b>':'')+
-  summary+'<h3>My card offers & effects</h3>'+small('Each first-purchase offer requires its own card. Base rate is 2 PT/CR unless shown.')+
+  summary+'<h3>My cards</h3>'+small('Base rate is 2 PT/CR unless shown.'+
+   (hasWeeklyOffer(x)?' Use the named card to earn its weekly offer.':''))+
   held+'<h3>Merchant loyalty</h3>'+small('One payout per merchant each month. Check Wallet for each vendor’s rules.')+
   '<div>'+shops+'</div>',fromCart?btn('cart','Back to cart','big yellow fit'):btn('close','Back to market','big yellow fit'));
 }

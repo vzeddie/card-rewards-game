@@ -61,6 +61,8 @@ node test/passport.cjs full adaptive 910000 500 5 > full.jsonl
 node test/passport.cjs full adaptive 910000 1 5 trace
 ```
 
+See [weekly offer target trials](test/weekly-offers.md) for the simulation-only `--targets` option, repeat attempts with unlocks and example seeds.
+
 The optional profile `booked` isolates the six Pinnacle cards and Pivot from a Cruise win, excluding other unlocks. Use `returning` to carry earned unlocks from each fresh attempt to a second seed rotated by 197 within the numeric batch. Older strategy and depth diagnostics keep the original ten-card pool.
 
 Arguments are profile, policy, first numeric seed, count, beam width and optional trace. Use the matching profile when replaying. The trace records pay actions in order, upgrade slots numbered from zero, and optional exchanges, holds and redirects. Shops open after weeks 1–3. End week 4 to book or lose.
@@ -115,7 +117,9 @@ Exchange is available once per shopping week, shared across all entry points. Tr
 
 In **Wallet**, hover over or focus a card to lift it. Tap or click to inspect its rules, or choose **Show all cards and bonuses** to compare your entire wallet. On desktop the same pocket is available alongside the market and upgrades.
 
-Open **Week guide** in the market or cart to check the shared weekly promotion, each card’s conditions and first-purchase offer, and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion between weeks, and tracks its own 2,000 CR separately from the shared limit.
+The ten starter cards have no weekly card offers. Five unlocks can earn one bonus on the first matching purchase paid with that card each week. Crown pays 3,000 PT. Keystone, Orbit, Jubilee and Equinox each pay 1,250 PT. The market shows these offers only for cards you carry. Earlier receipts keep any bonuses earned. Unpaid carts use the new rules.
+
+Open **Week guide** in the market or cart to check the shared weekly promotion, your card effects, any eligible offers and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion between weeks, and tracks its own 2,000 CR separately from the shared limit.
 
 The promotion calendar covers four seven-day weeks. Reserve one visible future week per month, either for 1,000 PT or with Navigator’s free category change. The reservation holds its rate and category, even through a reroll. A closed reservation still counts. Existing saves keep any previously reserved weeks.
 

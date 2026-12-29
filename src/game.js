@@ -152,6 +152,12 @@ Object.assign(milestones,{
  Concierge:win('rail'),Compound:win('island'),
  Ambassador:{hint:'Redeem loyalty at three vendors in one destination.',earned:s=>Object.values(s.loyal).filter(l=>l.spent).length>=3}
 });
+// Weekly offers belong to specific unlocks. Keep the original amount for each.
+cards.Crown.weeklyPT=3000;
+for(const c of ['Keystone','Orbit','Jubilee','Equinox'])cards[c].weeklyPT=1250;
+function weeklyOffer(s,c){
+ return cards[c]?.weeklyPT?s.exclusive?.[c]:undefined;
+}
 // One booked destination opens the entire Pinnacle family on the next run.
 const pinnacle=Object.keys(cards).filter(c=>cards[c].family==='Pinnacle');
 const firstBooking={trip:'any',earned:(s,best)=>itinerary.some(k=>best[k]>=trips[k].goal)||booked(s)};
@@ -297,7 +303,12 @@ function startWeek(s){
  if(held)s.deals.unshift({...held,id:100+held.img,stock:1,carried:true});
  // Trio is a monthly offer. Keep its stamps when weekly promotions reset.
  s.u={cap:0,season:0,used:[],marks:s.u?.marks||{},offers:[],summit:false,crown:false,partner:false,companion:false,converted:false,diverse:s.u?.diverse||false,rerolls:0,influenced:false};
- s.exclusive={};shuffle(r,runCards(s.unlocks)).forEach((c,k)=>{s.exclusive[c]={cat:(k+featured+1)%5,pts:['Crown','Companion'].includes(c)?3000:1250}});
+ // Shuffle the same pool so eligible cards keep their original seeded categories.
+ s.exclusive={};
+ shuffle(r,runCards(s.unlocks)).forEach((c,k)=>{
+  const pts=cards[c].weeklyPT;
+  if(pts)s.exclusive[c]={cat:(k+featured+1)%5,pts};
+ });
  const bonusInterest=interest(s),payday=income(s);
  s.credits+=payday;s.phase='shop';s.cart=[];s.log.push({week:s.week,kind:'Payday',cr:payday,pts:0,...(bonusInterest?{interest:bonusInterest}:{})});
  if(has(s,'Navigator'))s.peek=true;
@@ -321,7 +332,8 @@ function transact(s,line){
  if(s.rank[f]&&familyComplete(s,f))add(f+' status · +'+s.rank[f]+'/cr',s.rank[f]*p);
  if(s.bonus[c])add(c+' mod · +'+s.bonus[c]+'/cr',s.bonus[c]*p);
  if(featured&&u.cap<PROMO_CAP){let amt=Math.min(p,PROMO_CAP-u.cap);add(cats[cat]+' week · +'+cal.rate+' on '+money(amt),cal.rate*amt);u.cap+=amt}
- if(s.exclusive[c].cat===cat&&!u.offers.includes(c)){u.offers.push(c);add(c+' exclusive',s.exclusive[c].pts)}
+ const offer=weeklyOffer(s,c);
+ if(offer?.cat===cat&&!u.offers.includes(c)){u.offers.push(c);add(c+' exclusive',offer.pts)}
  if(c==='Trio'&&!u.diverse){
   u.marks[cat]=true;
   if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
