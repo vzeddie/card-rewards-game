@@ -138,17 +138,53 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.match(popup(),/Pick one of three/);assert.match(popup(),/Custom Mode/);
  input('route:tour');
  input('select:Trio');$('seed').value='new-seed';refreshDraft();
- assert.deepEqual(draft.cards,[]);assert.equal(draft.seed,'NEW-SEED');
+ assert.deepEqual(draft.cards,[starterOffers('NEW-SEED')[1]]);assert.equal(draft.seed,'NEW-SEED');
  for(const c of starterOffers('NEW-SEED'))assert($('starter-options').innerHTML.includes(cardTerms(c,undefined,newRun('NEW-SEED'))));
  $('seed').value='DRAFT8';refreshDraft();
  const picks=starterOffers('DRAFT8');
  assert.equal(popup().match(/data-do="select:/g).length,3);
- input('select:Summit');input('start');assert(panel.open);
+ input('select:Summit');assert.deepEqual(draft.cards,[picks[1]]);assert(panel.open);
+ assert.match(popup(),/draft-carousel/);
+ assert.equal((popup().match(/class="orbit-card plain"/g)||[]).length,3);
+ assert.match(popup(),/Previous card/);assert.match(popup(),/Next card/);
+ // Rotate without rebuilding the card nodes. Check the unwrapped path through
+ // 2 -> 0, and ensure a reversal reuses the same objects and seed.
+ {
+  const oldQuery=panel.querySelector;
+  const seats=[0,1,2].map(i=>{
+   const props={'--turn':i-1};
+   return {style:{setProperty(k,v){props[k]=v},getPropertyValue(k){return props[k]}},
+    setAttribute(k,v){this[k]=v}};
+  });
+  const labels=seats.map(()=>({setAttribute(k,v){this[k]=v}})),info=seats.map(()=>({}));
+  const deck={dataset:{front:1},querySelectorAll(q){return q==='.orbit-card'?seats:q==='.orbit-tab'?labels:info}};
+  const start={};
+  panel.querySelector=q=>q==='.draft-carousel'?deck:q==='[data-do="start"]'?start:oldQuery(q);
+  const first=copy(s);
+  for(const [step,position] of [[1,2],[1,0],[1,1],[-1,0],[-1,2],[1,0]]){
+   input('spin:'+step);
+   assert.equal(Number(deck.dataset.front),position);
+   assert.equal(start.textContent,'Start with '+picks[position]);
+   assert.deepEqual(draft.cards,[picks[position]]);
+   for(const [i,node] of seats.entries()){
+    assert.equal(wrapCard(node.style.getPropertyValue('--turn')),wrapCard(i-position));
+    assert.equal(node['aria-pressed'],i===position);
+    assert.equal(labels[i]['aria-pressed'],i===position);
+    assert.equal(info[i].hidden,i!==position);
+   }
+  }
+  assert.deepEqual(s,first);
+  panel.querySelector=oldQuery;
+ }
  input('select:'+picks[1]);input('select:Trio');input('start');
  assert.deepEqual(s.wallet,['Trio']);assert.equal(s.credits,5000);
  assert.equal(s.mode,'draft');assert.equal(s.trip,'tour');assert.equal(s.seed,'DRAFT8');
  const firstMonth=copy(s);
- input('new');input('select:Trio');input('close');assert.deepEqual(s,firstMonth);
+ const savedBefore=localStorage.getItem(storage);
+ input('new');assert.match(popup(),/Abandon this run/);assert.doesNotMatch(popup(),/starter-options/);
+ input('close');assert.deepEqual(s,firstMonth);assert.equal(localStorage.getItem(storage),savedBefore);
+ input('new');input('abandon:passport');assert.match(popup(),/draft-carousel/);
+ input('select:Trio');input('close');assert.deepEqual(s,firstMonth);assert.equal(localStorage.getItem(storage),savedBefore);
  input('item:4');input('choose:Trio');input('add');input('cart');input('pay');
  input('finish');
  const shopHTML=app.innerHTML;
@@ -161,10 +197,17 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert(shopHTML.indexOf('data-do="upgrade:4"')<shopHTML.indexOf('Week 2 budget'));
  assert(shopHTML.indexOf('Week 2 budget')<shopHTML.indexOf('Start Week 2'));
  const beforeInspect=copy(s);
+ input('new');assert.match(popup(),/Abandon this run/);input('close');assert.deepEqual(s,beforeInspect);
+ input('destination:tour');assert.match(popup(),/abandon:tour/);input('close');assert.deepEqual(s,beforeInspect);
  input('inspect-upgrade:1');assert(popup().includes(cardSheet(upgrades(s)[1].c,s)));input('close');
  assert.deepEqual(s,beforeInspect);
  assert(canReveal(s));assert.match(shopHTML,/One free reveal each week/);
- const free=copy(s);input('reveal');input('reveal');
+ assert.equal((shopHTML.match(/data-upgrade="2"/g)||[]).length,1);
+ assert.match(shopHTML,/shop-carousel/);assert.match(shopHTML,/mystery-face/);
+ const free=copy(s);input('focus-card:2');assert.deepEqual(s,free);
+ assert.equal(shopFront,2);input('reveal');input('reveal');
+ assert.doesNotMatch(app.innerHTML,/mystery-face/);
+ assert(app.innerHTML.includes(carouselFace(upgrades(s)[2].c)));
  assert.deepEqual(s,{...free,revealWeek:1});assert.match(app.innerHTML,/Revealed this week/);
  assert(!app.innerHTML.includes('data-do="reveal"'));
  assert(app.innerHTML.indexOf('data-do="upgrade:2"')<app.innerHTML.indexOf('Other upgrades'));
@@ -188,7 +231,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert(app.innerHTML.includes('Week 2 budget · '+cr(s.credits+income(s))));
  assert.equal(s.week,1);input('skip');input('next');assert.equal(s.week,2);
  assert.equal(s.phase,'shop');assert(!canReveal(s));
- input('new');input('mode:custom');assert.match(popup(),/Choose any three/);
+ input('new');input('abandon:passport');input('mode:custom');assert.match(popup(),/Choose any three/);
  for(const c of s.starters)input('select:'+c);
  for(const c of ['Trio','Signature','Exchange'])input('select:'+c);
  input('start');assert.equal(s.mode,'custom');assert.deepEqual(s.starters,['Trio','Signature','Exchange']);
@@ -196,7 +239,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('replay');assert.deepEqual(s.starters,['Trio','Signature','Exchange']);
  delete s.revealWeek;delete s.mode;save();s=loadSave();assert.equal(s.mode,'custom');assert.equal(s.revealWeek,0);
  // A seed preview, partner hearts, payment math and the Week guide must agree.
- input('new');input('mode:custom');$('seed').value='SIG22';refreshDraft();
+ input('new');input('abandon:passport');input('mode:custom');$('seed').value='SIG22';refreshDraft();
  assert($('starter-options').innerHTML.includes('4 PT per CR at Noodle Club & Byte Shop'));
  input('start');
  assert.deepEqual(s.signaturePartners,['Noodle','Byte']);
@@ -286,9 +329,9 @@ const samples=vm.runInContext(String.raw`(()=>{
  s=starterSave;input('tab:shop');
  assert.match(feeReminder(preview(s)),/600 cr/);
  input('tab:index');for(const c of names)assert(app.innerHTML.includes(cardTerms(c,undefined,null)));input('index-back');
- input('new');input('mode:custom');for(const c of names)assert(popup().includes(cardTerms(c,undefined,newRun(draft.seed))));input('close');
+ input('new');input('abandon:passport');input('mode:custom');for(const c of names)assert(popup().includes(cardTerms(c,undefined,newRun(draft.seed))));input('close');
  for(const c of s.wallet)assert(showWallet().includes(cardSheet(c,s)));
- for(const offer of upgrades(s).filter(o=>o.c))assert(upgradeView().includes(cardSheet(offer.c,s)));
+ for(const offer of upgrades(s).filter(o=>o.c))assert(upgradeView().includes(cardTerms(offer.c,s))&&upgradeView().includes(carouselFace(offer.c)));
  input('item:4');noChoice();input('choose:Signature');input('add');
  input('item:5');noChoice();input('choose:Signature');input('add');
  assert.match($('notice').textContent,/Added .*Signature · 2 items · Loyalty ×2/);
@@ -765,7 +808,8 @@ function checkPaper(cart){
 }
 {
  let calls=0;
- context.target={animate(){calls++},querySelector(){return this}};
+ context.target={animate(){calls++}};
+ elements.app.querySelector=selector=>selector==='.shop-carousel .tag'?context.target:null;
  context.window.matchMedia=()=>({matches:true});
  const accents='pressMark(target);inkStamp(target);turnOffer(target);';
  vm.runInContext(accents,context);

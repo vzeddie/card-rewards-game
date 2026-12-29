@@ -766,22 +766,6 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .upgrade-offers .cardset{grid-template-columns:repeat(3,minmax(0,1fr))}
 .upgrade-offers .shopcard{min-width:0;gap:10px;padding:12px}
 .upgrade-offers .shopcard p{font-size:14px}
-.upgrade-offers .card-terms{font-size:14px;padding:10px;line-height:1.35}
-.upgrade-offers .card-rate{font-size:15px}
-.upgrade-offers .card-perk{margin-top:5px;padding-top:5px}
-.upgrade-offers .plastic{padding:10px 12px}
-.upgrade-offers .plastic>b{font-size:22px}
-.upgrade-offers .shopcard>.tag{position:static;align-self:flex-start}
-.compact-offer{display:none}
-.mystery-slot{min-width:0;min-height:260px;border:2px dashed #79788a;border-radius:15px;flex-direction:column;gap:10px;position:relative;isolation:isolate;background:repeating-linear-gradient(135deg,#eeedf3 0 8px,#e7e6ee 8px 10px);box-shadow:0 3px #c1bfce;padding:18px 12px}
-.mystery-slot:before{content:"";position:absolute;inset:6px;border:1px solid #c2c1cf;border-radius:10px;pointer-events:none}
-.mystery-slot b{font-size:18px}
-.mystery-slot small{font-size:14px;color:#4d4b66;font-weight:500}
-.mystery-mark{display:grid;place-items:center;width:58px;height:58px;border:2px solid #6c6a80;box-shadow:0 3px #6c6a80;border-radius:50%;background:white;color:#57546c;font-size:34px}
-.mystery-slot:disabled{opacity:1;color:var(--muted);background:#f0eff4;box-shadow:none}
-.mystery-slot:disabled .mystery-mark{box-shadow:none;background:transparent}
-.mystery-slot:enabled:is(:hover,:focus-visible){border-color:var(--violet);background:#ece8ff}
-.mystery-slot:enabled:is(:hover,:focus-visible) .mystery-mark{background:var(--yellow);color:var(--ink)}
 .shop-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:18px 0 0}
 .shop-summary h3{font-size:20px}
 .shop-summary small{margin-top:4px}
@@ -793,9 +777,6 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 @media(max-width:790px){
  .upgrade-offers .cardset{gap:8px}
  .upgrade-offers .shopcard{padding:9px}
- .upgrade-offers .plastic .token{display:none}
- .upgrade-offers .plastic>b{font-size:19px;grid-column:1/-1}
- .upgrade-offers .plastic{padding:8px}
 }
 @media(max-width:680px){
  .upgrade-intro p{font-size:15px}
@@ -803,19 +784,7 @@ strong.card-mention,.card-word.lettering{font-weight:700}
  .upgrade-intro .promo{flex-wrap:wrap;gap:2px}
  .upgrade-intro .promo b{flex-basis:100%}
  .upgrade-intro .link{min-height:32px}
- .upgrade-offers .cardset:not(.perk-set) .shopcard{padding:9px 4px 5px;gap:6px}
- .upgrade-offers .card-sheet,.upgrade-offers .cardset:not(.perk-set) p{display:none}
- .compact-offer{flex:1;display:flex;flex-direction:column;justify-content:flex-start;width:100%;padding:0;font-size:clamp(12px,3.6vw,16px)}
- .compact-offer .cardicon{display:inline-flex;width:42px;height:28px}
- .compact-offer small,.mystery-slot small{font-size:13px;line-height:1.25}
- .compact-offer>span:last-child{margin-top:auto;color:var(--violet);text-decoration:underline;font-size:13px}
- .upgrade-offers .shopcard>.tag{font-size:11px;text-align:center;padding:2px;align-self:stretch}
- .upgrade-offers .cardset:not(.perk-set) .big,.upgrade-offers .purchased{padding:5px 1px;font-size:13px;white-space:normal;line-height:1.3;gap:2px;min-height:46px}
  .upgrade-offers .purchased .ic{display:none}
- .mystery-slot{min-height:210px;padding:12px 8px}
- .mystery-slot b{font-size:15px}
- .mystery-slot:before{inset:3px}
- .mystery-mark{width:38px;height:38px;font-size:23px}
  .upgrade-offers .perk-set{grid-template-columns:minmax(0,1fr);gap:12px}
  .perk-set .shopcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,33%);gap:6px 10px;align-items:center;padding:12px}
  .perk-set .shopcard p{grid-column:1}
@@ -825,8 +794,6 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 }
 @media(max-width:360px){
  .upgrade-offers .cardset{gap:5px}
- .compact-offer small,.mystery-slot small{font-size:12px}
- .upgrade-offers .cardset:not(.perk-set) .big,.upgrade-offers .purchased{font-size:12px}
 }
 .purchased{display:flex;align-items:center;justify-content:center;gap:8px;background:#def7eb;color:#155343;border-radius:12px;padding:13px;font-weight:700}
 
@@ -1744,7 +1711,6 @@ button.week-loyal>span:last-child{margin-left:auto}
  .effects .punches .filled:last-of-type{animation:post-effect .3s .12s backwards}
  @keyframes deal-confirm{0%{transform:translateY(3px) scale(.96)}45%{transform:translateY(-2px) scale(1.03)}100%{transform:none}}
  [data-do=add]:enabled{animation:deal-confirm .28s ease-out}
- .mystery-slot:active:not(:disabled) .mystery-mark{transform:rotate(9deg) scale(.86)}
  @keyframes post-effect{
   from{transform:translateY(6px) scale(.8);opacity:.45}
   60%{transform:translateY(-2px) scale(1.06);opacity:1}
@@ -1754,6 +1720,136 @@ button.week-loyal>span:last-child{margin-left:auto}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .shelf-pick:hover:not(:active) .photo>*{transform:scale(1.075)}
  .shelf-pick:hover:not(:active) .shelf-price{transform:translateY(-2px)}
+}
+
+/* A single card counter for the draft and each between-week visit. */
+#panel:has(.draft-screen){width:min(770px,96vw);max-height:95dvh}
+#panel:has(.draft-screen) .dfoot{padding-block:10px max(13px,env(safe-area-inset-bottom))}
+#panel:has(.draft-screen) .dfoot .big{flex:2}
+#panel:has(.draft-screen)>.gutter{padding-block:12px}
+.draft-screen{gap:10px}
+.draft-screen h3{font-size:21px}
+.draft-screen>small{font-size:12px;text-align:center}
+.run-settings{padding:0 12px;background:var(--tint);border-radius:10px;overflow-wrap:anywhere}
+.run-settings summary{padding:10px 0;font-weight:700;font-size:14px;cursor:pointer;color:#44377a}
+.run-settings>.col{padding-bottom:14px}
+.run-settings input{width:100%;min-width:0}
+.carousel{min-width:0;container-type:inline-size;overflow:hidden;background:white;
+ border:var(--border);border-radius:16px;box-shadow:0 3px var(--ink);isolation:isolate}
+.orbit-window{position:relative;display:grid;align-items:center;height:clamp(178px,33cqw,278px);
+ overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+ background:radial-gradient(ellipse at 50% 108%,#a390ff 0%,#554398 35%,transparent 71%),
+ radial-gradient(ellipse at 50% 16%,#564996,#2d265d 60%,#191739);
+ border-bottom:var(--border)}
+.orbit-window:before,.orbit-window:after{content:"";position:absolute;pointer-events:none}
+.orbit-window:before{inset:0;background:radial-gradient(#fff5 1px,transparent 1.5px) 50% 0/10px 10px;
+ mask-image:linear-gradient(110deg,black,transparent 36%,transparent 64%,black)}
+.orbit-window:after{width:77%;height:28%;bottom:5%;left:11.5%;border:1px solid #ffdf9780;
+ border-radius:50%;box-shadow:0 0 0 7px #dccaff18,inset 0 0 0 5px #dccaff12;
+ background:radial-gradient(ellipse at center,#140e4299 12%,transparent 67%)}
+.orbit-track{position:relative;z-index:1;height:100%;display:grid;place-items:center;
+ perspective:150cqw;transform-style:preserve-3d;--radius:48cqw}
+.carousel .orbit-track .orbit-card{
+ grid-area:1/1;position:relative;display:block;width:min(40cqw,342px);aspect-ratio:1.6;
+ transform:translateZ(calc(-1 * var(--radius))) rotateY(calc(var(--turn) * 120deg))
+ translateZ(var(--radius)) rotateY(calc(var(--turn) * -120deg)) rotateY(calc(var(--side) * -21deg))
+ translateY(calc(var(--side) * var(--side) * -6%)) rotateZ(calc(var(--side) * 6deg));
+ transition:transform .56s cubic-bezier(.24,.75,.22,1);
+ border-radius:6% / 10%;box-shadow:none;background:none;filter:none;outline-offset:5px;
+ color:white;font-weight:400;padding:0;cursor:pointer}
+.orbit-window .orbit-card:is(:hover,:active):not(:disabled){filter:none;box-shadow:none}
+.orbit-card:focus-visible{outline-color:var(--yellow)}
+.floating-card{display:block;position:relative;height:100%;width:100%;border-radius:inherit;pointer-events:none;
+ filter:drop-shadow(0 12px 7px #130b3999);transition:filter .36s}
+.orbit-card[aria-pressed=false] .floating-card{filter:brightness(.76) saturate(.85) drop-shadow(0 9px 7px #100c32aa)}
+.orbit-card[aria-pressed=false]:is(:hover,:focus-visible) .floating-card{filter:brightness(.97) drop-shadow(0 9px 6px #0f092b77)}
+.orbit-card .plastic{width:100%;height:100%;min-height:0;gap:1px;text-align:left;padding:6% 7%;
+ border:1.5px solid #ffffffb8;border-radius:inherit;box-shadow:inset 0 1px 1px #ffffff70,inset 0 -3px 1px #1c12413b,0 3px #171238;
+ text-shadow:0 1px 2px #14103280;background-color:var(--color)}
+.orbit-card .plastic:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+ background:linear-gradient(112deg,transparent 28%,#fff1 34%,#fff5 41%,#fff1 43%,transparent 50%);
+ background-size:260% 100%;background-position:68% 0}
+.orbit-card .plastic .sticker{font-size:clamp(12px,1.85cqw,16px)}
+.orbit-card .plastic .ic,.orbit-card .plastic .sigheart{width:clamp(24px,4cqw,36px);height:auto}
+.orbit-card .plastic>b{font-size:clamp(22px,4.05cqw,36px);white-space:nowrap;display:block}
+.orbit-card .plastic .token{display:block;width:15%;height:auto;aspect-ratio:1.34;border:1px solid #7e5418;
+ background:linear-gradient(90deg,transparent 31%,#996733 32% 34%,transparent 35% 65%,#996733 66% 68%,transparent 69%),
+ linear-gradient(transparent 30%,#996733 31% 33%,transparent 34% 66%,#996733 67% 69%,transparent 70%),
+ linear-gradient(132deg,#ffe084,#fff3c7 42%,#e6a532 78%,#fada87);position:relative}
+.orbit-card .token:after{content:"";position:absolute;inset:22% 25%;background:#ffe7a0;border:1px solid #976226;border-radius:4px}
+.orbit-card .chip-row{gap:4%}
+.orbit-card .chip-row .ic{width:9%;color:#fffc}
+.orbit-card .mystery-face{display:grid;place-items:center;
+ background:repeating-linear-gradient(130deg,#fff1 0 2px,transparent 2px 9px),linear-gradient(130deg,#868b9c,#48495a)}
+.orbit-card .mystery-face:after{content:"";position:absolute;inset:6%;border:2px dashed #fff9;border-radius:10px}
+.orbit-card .mystery-face>b{font:900 clamp(60px,13cqw,108px)/1 DM,sans-serif;color:white;text-shadow:0 4px #303048}
+.owned-mark{position:absolute;top:42%;right:7%;transform:rotate(-7deg);background:#c5ffdd;
+ color:#15573e;border:2px dashed;border-radius:6px;padding:4px 8px;font-weight:700}
+.turn-arrow{position:absolute;z-index:2;top:calc(50% - 23px);width:46px;height:46px;
+ border-radius:50%;background:#fffbeb;padding:0;box-shadow:0 3px #141129}
+.turn-arrow .ic{stroke-width:3}
+.turn-arrow.turn-left{left:2%}
+.turn-arrow.turn-right{right:2%}
+.orbit-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#f4f2ff;border-bottom:1px solid var(--line)}
+.orbit-tabs .orbit-tab{display:flex;flex-wrap:wrap;align-content:center;min-height:44px;gap:2px 8px;
+ border-radius:0;min-width:0;font-size:16px;padding:7px 3px;color:#4a4565}
+.orbit-tabs .orbit-tab+.orbit-tab{border-left:1px solid var(--line)}
+.orbit-tabs .orbit-tab[aria-pressed=true]{color:var(--ink);background:#fff3b4;box-shadow:inset 0 -4px #ecb22c}
+.orbit-tab small{color:inherit;font-size:13px}
+.orbit-tab:focus-visible{outline-offset:-4px}
+.orbit-details{display:grid;grid-template-columns:minmax(0,1fr)}
+.orbit-info{display:flex;grid-area:1/1;gap:12px;align-items:center;padding:13px 18px;min-width:0}
+.orbit-info[hidden]{visibility:hidden;pointer-events:none;display:flex}
+.orbit-info .card-terms{padding:0;gap:3px;line-height:1.32;font-size:15px}
+.orbit-info .card-rate{font-size:16px}
+.orbit-info .card-perk{margin:0;padding:0;border:0}
+.orbit-info .tag{margin-bottom:6px}
+.orbit-action{display:grid;gap:6px;text-align:center}
+.orbit-action .big,.orbit-action .purchased{min-width:158px}
+.orbit-action small{font-size:12px}
+.orbit-info .big:disabled{opacity:.85;background:var(--tint)}
+@container (max-width:540px){
+ .orbit-window{height:clamp(158px,49cqw,235px)}
+ .orbit-track{--radius:58cqw;perspective:170cqw}
+ .carousel .orbit-track .orbit-card{width:59cqw}
+ .orbit-card .plastic>b{font-size:6cqw}
+ .orbit-card .plastic .sticker{font-size:3.2cqw}
+ .orbit-card .plastic .ic,.orbit-card .plastic .sigheart{width:6.6cqw}
+ .orbit-card .chip-row .ic{width:10%}
+ .orbit-card .mystery-face>b{font-size:18cqw}
+ .turn-arrow{width:42px;height:42px;top:auto;bottom:8%}
+ .turn-arrow.turn-left{left:1.2%}
+ .turn-arrow.turn-right{right:1.2%}
+ .orbit-tabs .orbit-tab{font-size:clamp(12px,3.9cqw,16px);flex-direction:column;flex-wrap:nowrap}
+ .orbit-tab small{font-size:12px}
+ .orbit-info{flex-direction:column;align-items:stretch;gap:8px;padding:12px}
+ .orbit-info .grow{flex:auto}
+ .orbit-info .card-terms,.orbit-info .card-rate{font-size:14px}
+ .orbit-action{gap:5px}
+ .owned-mark{font-size:12px;padding:3px}
+}
+@media(max-width:520px){
+ #panel:has(.draft-screen)>.gutter{padding:10px}
+ #panel:has(.draft-screen) .dfoot .big{font-size:14px}
+ .draft-screen>small{font-size:11px}
+ .draft-screen h3{font-size:18px}
+ .draft-modes button{min-height:41px;font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .orbit-card .floating-card{animation:card-float 7.8s ease-in-out infinite}
+ .orbit-card .plastic:before{animation:foil-light 7.8s ease-in-out infinite}
+ .orbit-card:nth-child(2) .floating-card,.orbit-card:nth-child(2) .plastic:before{animation-delay:-2.1s}
+ .orbit-card:nth-child(3) .floating-card,.orbit-card:nth-child(3) .plastic:before{animation-delay:-4.7s}
+ .orbit-info:not([hidden]) .card-terms{animation:terms-in .26s ease-out}
+ @keyframes card-float{
+  0%,100%{transform:perspective(800px) translateY(2%) rotateX(4deg) rotateY(-10deg) rotateZ(-1deg)}
+  50%{transform:perspective(800px) translateY(-2%) rotateX(-5deg) rotateY(10deg) rotateZ(1deg)}
+ }
+ @keyframes foil-light{0%,100%{background-position:99% 0}50%{background-position:2% 0}}
+ @keyframes terms-in{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+ .carousel .orbit-card,.floating-card{transition:none}
 }
 </style>
 <!-- Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
@@ -3663,7 +3759,7 @@ function calendarDetail(r){
  return saved===base/4?small('Navigator · 25% off · saved '+pts(saved))+small('Regular fee '+pts(base)):'';
 }
 function ledger(){
- return section('Run ledger',btn('new','New run'))+(s.completed||[]).map(d=>
+ return section('Run ledger',btn('new','New Game (5 Trips)'))+(s.completed||[]).map(d=>
   '<details class="box gutter"><summary>'+tripOf(d).name+' · '+pts(d.points)+'</summary>'+monthLedger(d.log,4)+'</details>').join('')+
   (s.campaign?section(tripOf(s).name):'')+monthLedger(s.log,s.week);
 }
@@ -3705,10 +3801,6 @@ function endModal(){
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
  '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Unspent credits roll over. This week’s stock and deals expire. Buy any upgrades you can afford or save for next week.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
 }
-function revealSlot(){
- return btn('reveal','<span class="mystery-mark" aria-hidden="true">?</span><b>Reveal card</b>'+
-  small('One free reveal each week')+small('4,000 PT to buy'),'mystery-slot',!canReveal(s));
-}
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
  const locked=upgradeTargets(s,u.t)?.length===0;
@@ -3717,18 +3809,11 @@ function upgradeButton(u,i){
  const cost=u.unit==='credits'?cr(u.fee-(trade?SALE_PRICE:0)):pts(u.fee);
  return btn('upgrade:'+i,label+' · '+cost,'yellow big',locked||!affordable);
 }
-function cardOffer(u,i){
- const compact=btn('inspect-upgrade:'+i,chipcard(u.c)+'<b>'+u.c+'</b>'+small(cardTag(u.c))+
-  '<span>Details</span>','plain compact-offer',false,'View '+u.c+' details');
- return '<article class="shopcard box col" data-upgrade="'+i+'">'+(i===2?tag('Revealed this week','minty'):'')+
-  cardSheet(u.c,s)+compact+(walletFull(s)&&!u.sold?small('Includes '+cr(SALE_PRICE)+' trade-in'):'')+
-  upgradeButton(u,i)+'</article>';
-}
 function upgradeView(){
  const week=s.week+1,next=s.cal[week-1],offers=upgrades(s);
  // The reveal inserts a card before the perks. Keep the original offer indices.
  const count=offers.filter(u=>u.c).length;
- const cardsRow=offers.slice(0,count).map(cardOffer).join('')+(count===2?revealSlot():'');
+ const cardsRow=shopCarousel(offers.slice(0,count));
  const perks=offers.slice(count).map((u,i)=>perkTile(u,count+i)).join('');
  return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
   '<p>Choose your upgrades for the next week</p>'+
@@ -3737,7 +3822,7 @@ function upgradeView(){
   conciergeButton()+(canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
   '<div class="layout upgrade-layout"><div class="upgrade-offers">'+
-  '<div class="cardset" role="group" aria-label="Card offers">'+cardsRow+'</div>'+
+  cardsRow+
   '<div class="cardset perk-set" role="group" aria-label="Other upgrades">'+perks+'</div></div>'+
   '<aside class="right box">'+walletMini()+'</aside></div>'+
   '<div class="shop-summary box gutter"><div aria-live="polite">'+
@@ -3797,11 +3882,11 @@ function recap(){
  '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':s.vacation?'Vacation '+s.vacation+' ended':s.campaign?'Passport run ended':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
  '<p>'+(won?pts(s.points-tripOf(s).goal)+' above goal.'+(nextStop(s)?' All points reset at the next stop.':''):pts(tripOf(s).goal-s.points)+' short of the trip.')+'</p>'+connection()+'<h3>Net points per week</h3><div class="plots">'+nets.map((n,i)=>'<div class="plot">Week '+(i+1)+'<div><div style="width:'+Math.max(0,n)/Math.max(1,...nets)*100+'%"></div></div><b>'+money(n)+'</b></div>').join('')+'</div>'+
  (best?'<details class="details ticket"><summary>Best purchase · '+best.kind+' · +'+pts(best.pts)+'</summary>'+breakdown(best)+'</details>':'')+
- btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry',s.campaign?'Restart passport':'Replay seed','grow big')+btn('new','New run',nextStop(s)?'grow big':'grow big yellow')+'</div></div></div>'
+ btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry',s.campaign?'Restart passport':'Replay seed','grow big')+btn('new','New Game (5 Trips)',nextStop(s)?'grow big':'grow big yellow')+'</div></div></div>'
 }
 function welcomePage(){
  return '<main class="page"><div class="hero"><div class="objective"><h1 class="brand">'+wordmark+'</h1><p>Pick a trip and build your wallet.</p></div></div>'+
-   '<div class="row gutter">'+btn('new','New run','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
+   '<div class="row gutter">'+btn('new','New Game (5 Trips)','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
  cancelCardDrag();
@@ -3819,7 +3904,7 @@ function render(top=false){
  let page=tab==='shop'?market(preview(s)):tab==='cal'?calendar():tab==='wallet'?showWallet():tab==='receipt'?ledger():tab==='gift'?upgradeView():recap();
  app.innerHTML=header+'<main class="page">'+(vacationDemo?'<div class="vacation-strip">Playtest · Separate save · Simulated start</div>':'')+unlockNotice()+(tab==='shop'?hero():'')+
  (s.phase!=='shop'&&tab!=='done'&&tab!=='gift'?'<div style="margin-bottom:18px">'+btn('tab:shop',s.phase==='done'?'Run results':'Return to upgrades','yellow')+'</div>':'')+page+
- '<div class="foot"><span>Swipe &amp; Scheme · '+(s.mode==='draft'?'Draft':'Custom')+' · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
+ '<div class="foot"><span>Swipe &amp; Scheme · '+(s.mode==='draft'?'Draft':'Custom')+' · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New Game (5 Trips)','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
  markCurrencies(app);if(top)window.scrollTo(0,0)
 }
 function help(){
@@ -3845,10 +3930,11 @@ function starterButtons(){
  const custom=draft.mode==='custom';
  if(!custom&&!draft.seed)return small('Enter a seed or tap Randomize to deal three cards.');
  const opening=draft.seed?{week:1,signaturePartners:draft.seed===draft.classicSeed?classicPartners:drawPartners(draft.seed),cal:[forecast({seed:draft.seed,weights:cats.map(()=>0),roll:0},0)],u:{season:0}}:null;
- return (custom?runCards(draft.pool):starterOffers(draft.seed,draft.pool)).map(c=>{
+ if(!custom)return openingCarousel(opening);
+ return runCards(draft.pool).map(c=>{
   const picked=draft.cards.includes(c);
   return btn('select:'+c,chipcard(c)+'<div class="grow">'+cardName(c,true)+cardTerms(c,undefined,opening)+'</div>'+
-   ic(picked?'check':'plus'),'payopt '+(picked?'active':''),custom&&!picked&&draft.cards.length===3);
+   ic(picked?'check':'plus'),'payopt '+(picked?'active':''),!picked&&draft.cards.length===3);
  }).join('');
 }
 function refreshDraft(){
@@ -3857,26 +3943,32 @@ function refreshDraft(){
  if(!custom)draft.cards=[];
  const choices=$('starter-options');
  choices.innerHTML=starterButtons();markCurrencies(choices);
- panel.querySelector('[data-do="start"]').disabled=!draft.seed||!custom||draft.cards.length!==3;
+ const summary=panel.querySelector('.run-settings summary');
+ if(summary)summary.textContent=(draft.campaign?'Passport · 5 trips':trips[draft.trip].name)+' · Seed '+(draft.seed||'—');
+ setStartButton();
 }
 document.addEventListener('input',e=>{if(e.target.id==='seed')refreshDraft()});
 function newDialog(reset=false,keep=false){
  if(reset)return setupWallet();
  const {mode,seed,cards:chosen}=draft,custom=mode==='custom';
- const config='<div class="draft-modes">'+btn('mode:draft','Wallet draft',custom?'':'mint',!custom)+btn('mode:custom','Custom Mode',custom?'mint':'',custom)+'</div>'+
+ const modeSwitch='<div class="draft-modes">'+btn('mode:draft','Wallet draft',custom?'':'mint',!custom)+btn('mode:custom','Custom Mode',custom?'mint':'',custom)+'</div>';
+ const settings='<details class="run-settings"'+(custom||!draft.campaign?' open':'')+'><summary>'+
+  (draft.campaign?'Passport · 5 trips':trips[draft.trip].name)+' · Seed '+(seed||'—')+'</summary><div class="col">'+
   draftRoutes()+row('<b>Run seed</b>',btn('random',ic('repeat')+'Randomize','link'))+
-  '<input aria-label="Run seed" id="seed" autocomplete="off" maxlength="18" value="'+seed+'">';
+  '<input aria-label="Run seed" id="seed" autocomplete="off" maxlength="18" value="'+seed+'"></div></details>';
  const title=custom?'Choose any three · '+chosen.length+'/3':'Pick one of three';
- const hint=custom?'Tap a selected card to free a slot.':'Start with one card. Buy more cards or upgrades between weeks.';
- const replace=s.needsWallet?'':'<small>Starting a run replaces your current run.</small>';
- dialog('<span class="brand draft-brand">'+wordmark+'</span>',row(small(devBuild?'New run · Developer save':'New run'),btn('index:draft',ic('index')+'Index','link'))+config+row('<h3>'+title+'</h3>',custom?btn('shuffle','Deal three','link'):'')+
-  small(hint)+'<div id="starter-options" class="col">'+starterButtons()+'</div>'+replace,
-  btn('close','Cancel')+btn('start',draft.campaign?'Start passport':'Start month','yellow big',chosen.length!==(custom?3:1)),keep);
+ const choices=starterButtons();
+ dialog('<span class="brand draft-brand">'+wordmark+'</span>',
+  '<div class="draft-screen col">'+row('<h3>'+title+'</h3>',btn('index:draft',ic('index')+'Index','link'))+
+  (custom?modeSwitch+settings+row(small('Tap a selected card to free a slot.'),btn('shuffle','Deal three','link')):'')+
+  '<div id="starter-options" class="col">'+choices+'</div>'+
+  (custom?'':settings+modeSwitch)+(devBuild?small('Developer save'):'')+'</div>',
+  btn('close','Cancel')+btn('start',custom?(draft.campaign?'Start passport':'Start month'):'Start with '+(draft.cards[0]||'a card'),'yellow big',!seed||draft.cards.length!==(custom?3:1)),keep);
 }
 let walletExpanded=false;
 function goto(t,expanded=false){close();walletExpanded=expanded;tab=t;filter='All';save();render(true)}
 function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New Game (5 Trips)')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
 }
 function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
@@ -3901,11 +3993,26 @@ function input(action){
  case 'sound':muted=!muted;try{localStorage.setItem(storage+'-mute',muted?'1':'0')}catch{}blip();showMenu();return;
  case 'recent':pastRuns();return;
  case 'passport':passport();return;
- case 'destination':setupWallet(a);return;
+ case 'destination':requestRun(a);return;
  case 'route':draft.seed=currentSeed();draft.campaign=a==='passport';draft.trip=draft.campaign?'cruise':a;newDialog(false,true);return;
- case 'practice':setupWallet(recent[i].trip||'cruise',recent[i]);return;
+ case 'practice':requestRun(recent[i].trip||'cruise',recent[i]);return;
  case 'random':$('seed').value=freshSeed();refreshDraft();return;
- case 'new':setupWallet();return;
+ case 'new':requestRun();return;
+ case 'abandon':
+  if(!panel.open)return;
+  if(a==='history')setupWallet(recent[b].trip||'cruise',recent[b]);
+  else setupWallet(a);
+  return;
+ case 'spin':spinCarousel(i);return;
+ case 'seat':turnCarousel(i);return;
+ case 'focus-card':{
+  const deck=activeCarousel();
+  if(deck?.dataset&&Number(deck.dataset.front)===i&&deck.classList.contains('shop-carousel')){
+   if(i===2&&canReveal(s))input('reveal');
+   else input('inspect-upgrade:'+i);
+  }else turnCarousel(i);
+  return;
+ }
  case 'mode':
   draft.seed=currentSeed();draft.mode=a;draft.cards=a==='custom'?s.starters.filter(c=>runCards(draft.pool).includes(c)):[];newDialog();return;
  case 'shuffle':draft.seed=currentSeed();draft.cards=shuffle(Math.random,runCards(draft.pool)).slice(0,3);newDialog(false,true);return;
@@ -3913,7 +4020,8 @@ function input(action){
   draft.seed=currentSeed();
   if(draft.mode==='draft'){
    if(!draft.seed||!starterOffers(draft.seed,draft.pool).includes(a))return;
-   draft.cards=[a];
+   turnCarousel(starterOffers(draft.seed,draft.pool).indexOf(a));
+   return;
   }else if(draft.cards.includes(a))draft.cards=draft.cards.filter(c=>c!==a);
   else if(draft.cards.length<3&&runCards(draft.pool).includes(a))draft.cards.push(a);
   newDialog(false,true);
@@ -4049,14 +4157,13 @@ function input(action){
  case 'hold':
   if(inGuide||!panel.open||s.phase!=='upgrade'||!has(s,'Concierge'))return;
   holdDeal(s,a==='none'?null:i);close();break;
- case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();return;
+ case 'finish':shopFront=1;end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();return;
  case 'reveal':{
   if(inGuide||!canReveal(s))return;
-  revealCard(s);save();render();
-  const revealed=app.querySelector('[data-upgrade="2"]');
-  revealed?.scrollIntoView?.({block:'nearest'});
-  revealed?.querySelector?.('button:not(:disabled):not(.compact-offer)')?.focus?.({preventScroll:true});
-  turnOffer(revealed);
+  revealCard(s);shopFront=2;save();render();
+  const revealed=app.querySelector('.shop-carousel [data-seat="2"]');
+  revealed?.focus?.({preventScroll:true});
+  turnOffer(revealed?.querySelector?.('.floating-card'));
   say('Revealed '+upgrades(s)[2].c);return;
  }
  case 'inspect-upgrade':{
@@ -4431,12 +4538,12 @@ function turnOffer(card){
   {transform:'perspective(800px) rotateY(8deg) scale(1.03)',filter:'brightness(1.16)',offset:.63},
   {transform:'perspective(800px) rotateY(0) scale(1)',filter:'brightness(1)'}
  ],{duration:470,easing:'ease-out'});
- inkStamp(card.querySelector('.tag'),190);
+ inkStamp(app.querySelector('.shop-carousel .tag'),190);
 }
 function dealWeek(){
  if(!canAnimate())return;
  pressMark(app.querySelector('.bank .metric'));
- const selector=s.phase==='upgrade'?'.upgrade-offers .cardset:first-child > *':'.shelf-item';
+ const selector=s.phase==='upgrade'?'.shop-carousel, .perk-set > *':'.shelf-item';
  app.querySelectorAll?.(selector)?.forEach((card,i)=>{
   if(i<8)card.animate?.([
    {transform:'translateY(15px) rotate(-2deg)',opacity:.3},
@@ -4465,6 +4572,150 @@ function purchaseFeedback(action,key,arg){
   if(key==='bias')pressMark(app.querySelector('[data-do="buycal:bias:'+arg+'"]'));
  }else if(action==='redirect')pressMark(app.querySelector('.weekly-banner'));
 }
+
+// Opening hand and weekly shop share a three-position turntable. Keep the
+// rotation off the run object. A spin is never a purchase or a reveal.
+const wrapCard=n=>((n%3)+3)%3;
+const cardOffset=(i,front)=>wrapCard(i-front+1)-1;
+let shopFront=1;
+Object.assign(paths,{
+ left:'M15 4l-8 8 8 8',right:'M9 4l8 8-8 8',
+ waves:'M5 10q2 2 0 4M9 7q4 5 0 10M13 4q6 8 0 16M17 2q7 10 0 20'
+});
+
+function requestRun(path='passport',prior){
+ const active=!s.needsWallet&&(s.phase!=='done'||nextStop(s)||canExtend(s));
+ if(!active)return setupWallet(path,prior);
+ // Keep the requested route on the button so a cancelled prompt can't leak
+ // a previous seed or selection into a later draft.
+ const target=prior?'history:'+recent.indexOf(prior):path;
+ dialog('Abandon this run?',
+  '<div class="ticket col">'+row('<b>'+tripOf(s).name+'</b>','Week '+s.week+' / 4')+
+  row(pts(s.points),cr(s.credits))+'</div>'+
+  '<p>Starting a new game replaces this run. Your unlocks and records stay.</p>',
+  btn('close','Keep playing','big')+btn('abandon:'+target,'Abandon run','pink big'));
+ panel.querySelector('.dfoot button')?.focus?.({preventScroll:true});
+}
+
+function carouselFace(c){
+ if(!c)return '<div class="plastic mystery-face"><b>?</b></div>';
+ const family=cards[c].family;
+ return '<div class="plastic face-'+family+'" style="--color:'+color(c)+'">'+
+  row('<span class="sticker">'+lettering(family,family)+'</span>',c==='Signature'?heart:ic(cardMarks[c]))+
+  '<div class="row chip-row"><div class="token"></div>'+ic('waves')+'</div>'+
+  '<b>'+cardName(c)+'</b></div>';
+}
+
+// Signed, unbounded angles keep the back card travelling behind the other
+// two even when crossing from the last card to the first or reversing fast.
+function carousel(kind,entries,front){
+ const shop=kind==='shop';
+ const move=(step,icon,label)=>btn('spin:'+step,ic(icon),'turn-arrow turn-'+icon,false,label+' card');
+ const faces=entries.map(({c,sold},i)=>{
+  const offset=cardOffset(i,front);
+  return '<button type="button" class="orbit-card plain" data-seat="'+i+'" style="--turn:'+offset+';--side:'+offset+
+   '" data-do="'+(shop?'focus-card:'+i:'select:'+c)+'" aria-pressed="'+(offset===0)+'" aria-label="'+
+   (c?c+(sold?' · Purchased':''):'Mystery card')+'">'+
+   '<div class="floating-card" aria-hidden="true">'+carouselFace(c)+(sold?'<span class="owned-mark">Purchased</span>':'')+'</div></button>';
+ }).join('');
+ const tabs=entries.map(({c,price,sold},i)=>
+  '<button type="button" class="plain orbit-tab" data-do="seat:'+i+'" aria-pressed="'+(i===front)+'">'+
+   (c?cardName(c):'<b>?</b>')+(shop?small(sold?'Purchased':price||'Free reveal'):'')+'</button>').join('');
+ const panels=entries.map((entry,i)=>'<div class="orbit-info"'+(shop&&entry.c?' data-upgrade="'+i+'"':'')+
+  (i===front?'':' hidden')+'>'+entry.info+'</div>').join('');
+ return '<section class="carousel '+kind+'-carousel" data-front="'+front+'" aria-roledescription="carousel" aria-label="'+
+  (shop?'Card offers':'Starting cards')+'"><div class="orbit-window"><div class="orbit-track">'+faces+'</div>'+
+  move(-1,'left','Previous')+move(1,'right','Next')+'</div>'+
+  '<div class="orbit-tabs">'+tabs+'</div><div class="orbit-details" aria-live="polite" aria-atomic="true">'+panels+'</div></section>';
+}
+
+function openingCarousel(opening){
+ const choices=starterOffers(draft.seed,draft.pool);
+ const front=choices.includes(draft.cards[0])?choices.indexOf(draft.cards[0]):1;
+ draft.cards=[choices[front]];
+ return carousel('draft',choices.map(c=>({c,info:cardTerms(c,undefined,opening)})),front);
+}
+
+function shopCarousel(offers){
+ const entries=offers.map((u,i)=>{
+  const trade=walletFull(s)&&!u.sold;
+  const price=u.unit==='credits'?cr(u.fee-(trade?SALE_PRICE:0)):pts(u.fee);
+  const info='<div class="grow">'+(i===2?tag('Revealed this week','minty'):'')+cardTerms(u.c,s)+'</div>'+
+   '<div class="orbit-action">'+upgradeButton(u,i)+(trade?small('Includes '+cr(SALE_PRICE)+' trade-in'):'')+'</div>';
+  return {c:u.c,sold:u.sold,price,info};
+ });
+ if(entries.length===2)entries.push({info:'<div class="grow"><b>One free reveal each week</b>'+
+  small(pts(POINT_CARD_PRICE)+' to buy')+'</div>'+btn('reveal',ic('eye')+'Reveal card','mint big',!canReveal(s))});
+ return carousel('shop',entries,shopFront);
+}
+
+function activeCarousel(){
+ return panel.open?panel.querySelector('.draft-carousel'):tab==='gift'&&s.phase==='upgrade'?app.querySelector('.shop-carousel'):null;
+}
+function turnCarousel(idx){
+ const deck=activeCarousel();
+ if(!Number.isInteger(idx))return;
+ const next=wrapCard(idx);
+ if(panel.open&&draft?.mode==='draft'&&draft.seed){
+  draft.cards=[starterOffers(draft.seed,draft.pool)[next]];
+  setStartButton();
+ }else if(!panel.open&&s.phase==='upgrade'&&tab==='gift')shopFront=next;
+ else return;
+ if(!deck?.dataset)return;
+ const step=cardOffset(next,Number(deck.dataset.front));
+ if(!step)return;
+ deck.dataset.front=next;
+ deck.querySelectorAll('.orbit-card').forEach((node,i)=>{
+  node.style.setProperty('--turn',Number(node.style.getPropertyValue('--turn'))-step);
+  node.style.setProperty('--side',cardOffset(i,next));
+  node.setAttribute('aria-pressed',i===next);
+ });
+ deck.querySelectorAll('.orbit-tab').forEach((node,i)=>node.setAttribute('aria-pressed',i===next));
+ deck.querySelectorAll('.orbit-info').forEach((node,i)=>{node.hidden=i!==next});
+ blip(1,.055);
+}
+function spinCarousel(delta){
+ const deck=activeCarousel();
+ if(deck?.dataset)turnCarousel(Number(deck.dataset.front)+delta);
+}
+function setStartButton(){
+ const start=panel.querySelector('[data-do="start"]');
+ if(!start)return;
+ const custom=draft.mode==='custom';
+ start.disabled=!draft.seed||draft.cards.length!==(custom?3:1);
+ start.textContent=custom||!draft.cards.length?(draft.campaign?'Start passport':'Start month'):'Start with '+draft.cards[0];
+}
+
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ if(e.target.closest('input,textarea,select,[contenteditable]')||!activeCarousel())return;
+ e.preventDefault();
+ spinCarousel(e.key==='ArrowLeft'?-1:1);
+});
+
+// Only capture horizontal gestures. Vertical panning stays native. A swipe
+// ending on a card must never activate that card (especially a free reveal).
+let swipe=null,ignoreOrbitClick=false;
+document.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ ignoreOrbitClick=false;
+ const stage=e.target.closest('.orbit-window');
+ swipe=stage&&!e.target.closest('.turn-arrow')?{stage,id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+});
+document.addEventListener('pointercancel',()=>{swipe=null});
+document.addEventListener('pointerup',e=>{
+ if(!swipe||swipe.id!==e.pointerId)return;
+ const {stage,x,y}=swipe;swipe=null;
+ const dx=e.clientX-x;
+ if(!stage.isConnected||Math.abs(dx)<32||Math.abs(dx)<Math.abs(e.clientY-y)*1.3)return;
+ ignoreOrbitClick=true;
+ spinCarousel(dx<0?1:-1);
+});
+document.addEventListener('click',e=>{
+ if(ignoreOrbitClick&&e.detail&&e.target.closest('.orbit-window')){
+  ignoreOrbitClick=false;e.preventDefault();e.stopImmediatePropagation();
+ }
+},true);
 
 // Local passport. Scores belong to a destination and never buy power.
 const tripKey=storage+'-passport',routes=Object.keys(trips);

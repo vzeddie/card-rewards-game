@@ -149,12 +149,12 @@ function turnOffer(card){
   {transform:'perspective(800px) rotateY(8deg) scale(1.03)',filter:'brightness(1.16)',offset:.63},
   {transform:'perspective(800px) rotateY(0) scale(1)',filter:'brightness(1)'}
  ],{duration:470,easing:'ease-out'});
- inkStamp(card.querySelector('.tag'),190);
+ inkStamp(app.querySelector('.shop-carousel .tag'),190);
 }
 function dealWeek(){
  if(!canAnimate())return;
  pressMark(app.querySelector('.bank .metric'));
- const selector=s.phase==='upgrade'?'.upgrade-offers .cardset:first-child > *':'.shelf-item';
+ const selector=s.phase==='upgrade'?'.shop-carousel, .perk-set > *':'.shelf-item';
  app.querySelectorAll?.(selector)?.forEach((card,i)=>{
   if(i<8)card.animate?.([
    {transform:'translateY(15px) rotate(-2deg)',opacity:.3},
