@@ -713,6 +713,7 @@ function welcomePage(){
    '<div class="row gutter">'+btn('new','New Game (5 Trips)','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
+ finishFlight?.();
  cancelCardDrag();
  if(tab==='index'){
   app.innerHTML=collectionIndex();markCurrencies(app);if(top)window.scrollTo(0,0);return;
@@ -798,7 +799,7 @@ function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
- let [k,a,b]=action.split(':'),i=Number(a);
+ let [k,a,b]=action.split(':'),i=Number(a),acquired;
  if(['add','choose','voucher'].includes(k)){
   if(!queued||!panel.open)return;
   const state=inGuide?practiceModel(guide).s:s;
@@ -860,7 +861,14 @@ function input(action){
  }
  case 'start':{
   const seed=currentSeed()||freshSeed();
-  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){newRewards=[];s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);if(seed===draft.classicSeed)delete s.signaturePartners;goto('shop');dealWeek()}return;
+  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){
+   const c=draft.cards[0],origin=draft.mode==='draft'&&cardOrigin(panel,c);
+   newRewards=[];
+   s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);
+   if(seed===draft.classicSeed)delete s.signaturePartners;
+   goto('shop');dealWeek();pocketCard(c,origin);
+  }
+  return;
  }
  case 'tab':if(a==='index')openIndex();else goto(a);return;
  case 'index':if(!inGuide)openIndex(a==='draft');return;
@@ -1006,6 +1014,7 @@ function input(action){
   if(!u||u.sold||!canAffordUpgrade(s,u))return;
   const targets=upgradeTargets(s,u.t),target=targets?b:undefined;
   if(targets&&!targets.includes(target))return;
+  if(u.c)acquired={card:u.c,origin:cardOrigin(app,u.c)};
   buyUpgrade(s,i,target);blip(3,.14);close();
   if(u.t==='expand'){
    save();render();blip(6,.20,.23);
@@ -1021,6 +1030,7 @@ function input(action){
  }
  save();render();
  purchaseFeedback(k,a,b);
+ if(acquired)pocketCard(acquired.card,acquired.origin);
 }
 document.addEventListener('click',e=>{
  if(ignoreDragClick&&e.detail){ignoreDragClick=false;return}

@@ -1145,10 +1145,7 @@ dialog .passport-strip{margin:0;gap:4px}
 .paid .card-reader:before{background:white;box-shadow:0 0 18px 7px #47ffdb}
 #rewardArt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
 #rewardArt>*{grid-area:1/1}
-#rewardArt .offer-seal{font-size:16px;padding:6px 12px;animation:cross-in .55s both}
-#rewardArt .offer-seal>.ic{width:19px;height:19px}
-.gold-rip,.promo-swipe,.stamp-split{display:flex;gap:9px;align-items:center;padding:7px 13px;font-size:17px;font-weight:700;background:#fff2ad;border:2px dashed #302754;border-radius:11px;color:var(--ink);box-shadow:0 0 0 2px white,0 4px 0 2px #161334}
-.promo-swipe{background:#f5e8ff;animation:cross-in .62s both}
+.gold-rip,.stamp-split{display:flex;gap:9px;align-items:center;padding:7px 13px;font-size:17px;font-weight:700;background:#fff2ad;border:2px dashed #302754;border-radius:11px;color:var(--ink);box-shadow:0 0 0 2px white,0 4px 0 2px #161334}
 .gold-rip{background:linear-gradient(110deg,#ffcb32,#fff7bd,#ffe061);animation:cash-voucher .78s both}
 .stamp-split{background:#eafff4;animation:split-pass var(--beat) both;clip-path:polygon(-5% -15%,58% -15%,45% 40%,57% 60%,46% 120%,-5% 120%)}
 .stamp-split+.stamp-split{--half:1;clip-path:polygon(58% -15%,105% -15%,105% 120%,46% 120%,57% 60%,45% 40%)}
@@ -1195,7 +1192,6 @@ dialog .passport-strip{margin:0;gap:4px}
  0%,42%{transform:none;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
  100%{transform:translateY(354%)}
 }
-@keyframes cross-in{0%{transform:translateX(-140%) rotate(-5deg)}22%,84%{transform:rotate(-4deg)}100%{transform:translateX(120%);opacity:0}}
 @keyframes cash-voucher{0%{transform:scale(.4);opacity:0}20%,67%{transform:rotate(5deg);opacity:1}100%{transform:rotate(8deg) scale(1.4);opacity:0}}
 @keyframes split-pass{0%{transform:scale(.5);opacity:0}18%,30%{transform:rotate(-4deg);opacity:1}52%{transform:translate(calc(var(--half,-1)*47%),-20%) rotate(calc(var(--half,-1)*16deg));opacity:1}100%{transform:translate(calc(var(--half,-1)*85%),95%) rotate(calc(var(--half,-1)*40deg));opacity:0}}
 /* The ticket contracts before the split. The score lands on the tear. */
@@ -1488,6 +1484,41 @@ dialog .passport-strip{margin:0;gap:4px}
 }
 @keyframes center-bifold{from{transform:translateX(22%) scale(.9)}to{transform:none}}
 @keyframes six-glow{50%{box-shadow:0 0 15px 4px #ffe57a;background:#61418b}}
+
+/* One delta per beat. Gold leaves the wallet, violet and mint feed the PT counter. */
+#rewardArt .payout-slip{
+ display:flex;align-items:center;gap:.4em;white-space:nowrap;padding:.28em .68em;
+ font-size:clamp(15px,min(4.4vw,2.7dvh),25px);line-height:1.1;font-weight:800;
+ border:2px solid #21143f;border-radius:.55em;box-shadow:0 .17em #21143f,0 0 .8em #dfbdff88;
+ color:#311959;background:#e2ccff;animation:base-pop var(--beat) both
+}
+.payout-slip b{font-size:1.15em}
+#rewardArt .payout-slip :is(.glyph,.ic){width:1.25em;height:1.25em}
+#rewardArt .spend-slip{background:#ffe572;color:#552807;animation-name:cash-drop}
+#rewardArt .extra-slip{background:#a4ffdd;color:#133d3a;animation-name:bonus-snap}
+#hitBadge.baserate{background:#a4ffdd;text-shadow:none}
+[data-beat=base] #hitBadge.baserate{background:#e2ccff}
+#chainRoll b:not(.power-token,.base-token){background:#a4ffdd;color:#133d3a}
+@keyframes cash-drop{
+ 0%{transform:translate(-40%,-95%) rotate(-14deg) scale(.6);opacity:0}
+ 25%,73%{transform:translate(-20%,-22%) rotate(-5deg);opacity:1}
+ 100%{transform:translate(25%,35%) scale(.5);opacity:0}
+}
+@keyframes base-pop{
+ 0%{transform:translateY(-60%) scale(.6);opacity:0}
+ 21%{transform:scale(1.12) rotate(-4deg)}
+ 35%,80%{transform:rotate(-3deg);opacity:1}
+ 100%{transform:translateY(58%) scale(.7);opacity:0}
+}
+@keyframes bonus-snap{
+ 0%{transform:translateX(85%) rotate(14deg) scale(.65);opacity:0}
+ 18%{transform:translateX(-5%) rotate(3deg) scale(1.12);opacity:1}
+ 32%,78%{transform:rotate(2deg);opacity:1}
+ 100%{transform:translateY(60%) scale(.72);opacity:0}
+}
+@media(max-height:560px){
+ #rewardArt .payout-slip{font-size:14px;transform-origin:center;scale:.9}
+}
 
 /* Leave room for the art and the first two rows of choices. */
 main:has(.marketplace){padding-top:12px}
@@ -1855,6 +1886,16 @@ button.week-loyal>span:last-child{margin-left:auto}
 @media(prefers-reduced-motion:reduce){
  .carousel .orbit-track .orbit-card,.floating-card,.orbit-card .plastic:not(.mystery-face)>b:before{transition:none}
 }
+
+.card-route{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.travel-wallet{position:absolute;right:0;top:0;width:min(82vw,310px);filter:drop-shadow(0 10px 18px #170d3359)}
+.travel-wallet.bifold{width:min(96vw,480px);right:2vw}
+.flying-plastic{position:absolute;top:0;left:0;aspect-ratio:1.6;transform-origin:0 0;
+ border-radius:6% / 10%;container-type:inline-size;filter:drop-shadow(1px 10px 8px #130b3959);font-weight:400}
+.flying-plastic .plastic{display:flex;min-height:0}
+.flying-plastic .plastic .sticker{font-size:4.6cqw}
+.flying-plastic .plastic .ic,.flying-plastic .plastic .sigheart{width:10cqw}
+.flying-plastic .plastic>b{font-size:10cqw}
 </style>
 <!-- Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 
@@ -3893,6 +3934,7 @@ function welcomePage(){
    '<div class="row gutter">'+btn('new','New Game (5 Trips)','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
+ finishFlight?.();
  cancelCardDrag();
  if(tab==='index'){
   app.innerHTML=collectionIndex();markCurrencies(app);if(top)window.scrollTo(0,0);return;
@@ -3978,7 +4020,7 @@ function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
- let [k,a,b]=action.split(':'),i=Number(a);
+ let [k,a,b]=action.split(':'),i=Number(a),acquired;
  if(['add','choose','voucher'].includes(k)){
   if(!queued||!panel.open)return;
   const state=inGuide?practiceModel(guide).s:s;
@@ -4040,7 +4082,14 @@ function input(action){
  }
  case 'start':{
   const seed=currentSeed()||freshSeed();
-  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){newRewards=[];s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);if(seed===draft.classicSeed)delete s.signaturePartners;goto('shop');dealWeek()}return;
+  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){
+   const c=draft.cards[0],origin=draft.mode==='draft'&&cardOrigin(panel,c);
+   newRewards=[];
+   s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);
+   if(seed===draft.classicSeed)delete s.signaturePartners;
+   goto('shop');dealWeek();pocketCard(c,origin);
+  }
+  return;
  }
  case 'tab':if(a==='index')openIndex();else goto(a);return;
  case 'index':if(!inGuide)openIndex(a==='draft');return;
@@ -4186,6 +4235,7 @@ function input(action){
   if(!u||u.sold||!canAffordUpgrade(s,u))return;
   const targets=upgradeTargets(s,u.t),target=targets?b:undefined;
   if(targets&&!targets.includes(target))return;
+  if(u.c)acquired={card:u.c,origin:cardOrigin(app,u.c)};
   buyUpgrade(s,i,target);blip(3,.14);close();
   if(u.t==='expand'){
    save();render();blip(6,.20,.23);
@@ -4201,6 +4251,7 @@ function input(action){
  }
  save();render();
  purchaseFeedback(k,a,b);
+ if(acquired)pocketCard(acquired.card,acquired.origin);
 }
 document.addEventListener('click',e=>{
  if(ignoreDragClick&&e.detail){ignoreDragClick=false;return}
@@ -4562,7 +4613,6 @@ function purchaseFeedback(action,key,arg){
   const offer=upgrades(s)[Number(key)];
   inkStamp(app.querySelector('[data-upgrade="'+key+'"] .purchased'));
   pressMark(app.querySelector('.bank .metric:'+(offer.unit==='credits'?'first':'last')+'-child'));
-  if(offer.c)pressMark(app.querySelector('.wallet-slot[data-do="card:'+offer.c+'"]'),150);
   if(offer.t==='raise')pressMark(app.querySelector('.shop-summary h3'),150);
  }else if(action==='confirm-sale'||action==='convert'){
   pressMark(app.querySelector('.bank .metric'));
@@ -4720,6 +4770,101 @@ document.addEventListener('click',e=>{
   ignoreOrbitClick=false;e.preventDefault();e.stopImmediatePropagation();
  }
 },true);
+
+// Capture the chosen face before the dialog closes or the shop is rebuilt.
+// Only committed acquisitions call this. A spin or a reveal never moves a card.
+function cardOrigin(root,c){
+ if(!canAnimate())return;
+ const face=root.querySelector('.orbit-card[aria-pressed="true"][aria-label="'+c+'"] .plastic');
+ const rect=face?.getBoundingClientRect?.();
+ if(rect?.width)return rect;
+}
+
+let finishFlight=null;
+function pocketCard(c,origin){
+ if(!origin)return;
+ const selector='.wallet-slot[data-do="card:'+c+'"]';
+ let slot=app.querySelector(selector);
+ if(!slot?.animate)return;
+ finishFlight?.();
+ const w=window.innerWidth,h=window.innerHeight;
+ const route=document.createElement('div');
+ route.className='card-route';
+ route.setAttribute('aria-hidden','true');
+ route.inert=true;
+ document.body.append(route);
+ let dest=slot.getBoundingClientRect(),tray;
+ // When the sidebar is hidden or below the fold, briefly bring the same
+ // wallet into view. Measure the matching sleeve, including the sixth slot.
+ if(!dest.width||dest.top<85||dest.bottom>h-24){
+  tray=slot.closest('.wallet-display').cloneNode(true);
+  tray.classList.add('travel-wallet');
+  tray.querySelector('.wallet-notes').remove();
+  tray.querySelector('.wallet-actions').remove();
+  route.append(tray);
+  slot=tray.querySelector(selector);
+  dest=slot.getBoundingClientRect();
+  tray.style.top=Math.min(h-dest.bottom-28,Math.max(0,h*.63-dest.top))+'px';
+  dest=slot.getBoundingClientRect();
+ }
+ const face=slot.querySelector('.pocket-face');
+ const flyer=document.createElement('div');
+ flyer.className='orbit-card flying-plastic';
+ flyer.innerHTML=carouselFace(c);
+ route.append(flyer);
+ // Fly in viewport coordinates, then hand the final slide to the real card
+ // so the leather lip masks it at precisely the same height as its neighbors.
+ const width=dest.width,height=width/1.6;
+ const sx=Math.max(6,Math.min(w-origin.width-6,origin.left));
+ const sy=Math.max(8,Math.min(h-origin.height-8,origin.top));
+ const lift=Math.min(height-dest.height,Math.max(10,dest.top-8));
+ const aim=dest.top-lift,sign=dest.left+width/2>=sx+origin.width/2?1:-1;
+ const scale=origin.width/width;
+ const pose=(x,y,z,angle)=>'translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+z+')';
+ flyer.style.width=width+'px';
+ flyer.style.setProperty('--side',0);
+ const effects=[];
+ const move=(el,frames,duration,delay=0)=>{
+  const motion=el.animate(frames,{duration,delay,fill:'both'});
+  effects.push(motion);
+  return motion;
+ };
+ const retreat=tray&&move(tray,[
+  {transform:'translateY(65%)',opacity:0,easing:'ease-out'},
+  {transform:'none',opacity:1,offset:.34},{transform:'none',opacity:1,offset:.83,easing:'ease-in'},
+  {transform:'translateY(45%)',opacity:0}
+ ],1350);
+ const source=app.querySelector('.shop-carousel .orbit-card[aria-pressed="true"] .floating-card');
+ if(source)move(source,[{opacity:0},{opacity:0,offset:.63},{opacity:1}],920);
+ move(flyer,[
+  {transform:pose(sx,sy,scale,0),easing:'ease-out'},
+  {transform:pose(sx-.03*origin.width,Math.max(4,sy-32),scale*1.06,-6*sign),offset:.2,easing:'cubic-bezier(.38,0,.16,1)'},
+  {transform:pose(dest.left,aim,1,0),offset:.77,opacity:1,easing:'ease-in'},
+  {transform:pose(dest.left,aim+lift*.22,1,0),opacity:0}
+ ],780);
+ const faceHeight=face.offsetHeight;
+ move(face,[
+  {opacity:0,height:faceHeight+lift+'px',transform:'translateY(-'+lift+'px)',easing:'ease-in'},
+  {opacity:1,height:faceHeight+lift*.78+'px',transform:'translateY(-'+lift*.78+'px)',offset:.37,easing:'cubic-bezier(.5,.05,.28,1)'},
+  {opacity:1,height:faceHeight+'px',transform:'translateY(2px)',offset:.85},{opacity:1,transform:'none'}
+ ],400,600);
+ const landing=move(slot,[{boxShadow:'0 0 0 0 #ffe781'},{boxShadow:'0 0 0 7px #ffe78100'}],280,935);
+ const scrollY=window.scrollY;
+ const scrolled=()=>{if(window.scrollY!==scrollY)clear()};
+ const clear=()=>{
+  if(finishFlight!==clear)return;
+  finishFlight=null;
+  for(const motion of effects)motion.cancel();
+  route.remove();
+  window.removeEventListener('resize',clear);
+  window.removeEventListener('scroll',scrolled);
+ };
+ finishFlight=clear;
+ window.addEventListener('resize',clear);
+ window.addEventListener('scroll',scrolled);
+ const last=retreat||landing;
+ last.onfinish=last.oncancel=clear;
+}
 
 // Local passport. Scores belong to a destination and never buy power.
 const tripKey=storage+'-passport',routes=Object.keys(trips);
@@ -5303,24 +5448,39 @@ function cartAdded(cart,origin){
 // Playback consumes an already committed receipt. Skipping cannot pay twice.
 const settlement=$('settlement');
 let checkoutPlaying=null;
+// A boosted rate is stored as one line plus any remaining spend at 2 PT/CR.
+// Re-express that subtotal as base on all spend and only the earned uplift.
+// Never re-run conditions against the already advanced wallet or cap counters.
 function checkoutSteps(r){
- let total=0;
- return r.details.map(([k,value],i)=>{
-  const factor=typeof value==='string'?Number(value.slice(1)):0;
-  const rate=!i?Number(k.match(/([\d.]+)×/)?.[1]):0;
+ const spend=-r.cr,baseRate=2;
+ const remainder=r.details[1]?.[0].startsWith('Remaining credits');
+ const subtotal=r.details[0][1]+(remainder?r.details[1][1]:0);
+ const base=spend*baseRate,extra=subtotal-base;
+ const steps=[{kind:'base',before:0,total:base,factor:1,rate:baseRate,label:'Base · '+cr(spend)}];
+ if(extra>0){
+  const eligible=spend-(remainder?r.details[1][1]/baseRate:0);
+  const reason=r.card==='Signature'?'Partner':r.card;
+  steps.push({kind:'card',before:base,total:subtotal,factor:1,rate:extra/eligible,label:reason+' · '+cr(eligible)});
+ }
+ let total=subtotal;
+ for(const [k,value] of r.details.slice(remainder?2:1)){
+  const factor=typeof value==='string'?Number(value.slice(1)):1;
   const before=total;
-  total=factor?Math.round(total*factor):total+value;
-  const label=rewardLabel(r,k,value);
-  const kind=i===0?'base':k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
+  total=factor>1?Math.round(total*factor):total+value;
+  const kind=k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
    k.includes('Crown sequence')?'crown':k.includes('three categories')?'trio':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
-  return {before,total,rate,factor:factor||1,kind,
-   label:i===0?(r.details[1]?.[0].startsWith('Remaining credits')?label:label.split(' · ')[0]+' · '+rate+' pts/cr'):factor?label:
-   (k.includes('three categories')?'Trio bonus':kind==='promo'?cats[merchants[r.shop].cat]+' week':kind==='offer'?r.card+' offer':label.split(' · ')[0])+' +'+pts(value)};
- });
+  const promo=k.match(/week · \+(\d+) on ([0-9,]+)/);
+  const rate=promo?Number(promo[1]):k.includes('/cr')?value/spend:0;
+  const label=rewardLabel(r,k,value);
+  const reason=kind==='trio'?'Trio · 3 categories':kind==='offer'?r.card+' offer':
+   promo?cats[merchants[r.shop].cat]+' week · '+promo[2]+' cr':factor>1?label:label.split(' · ')[0];
+  steps.push({before,total,rate,factor,kind,label:reason});
+ }
+ return steps;
 }
 // Each beat has its own reading time. Long carts may speed up ordinary
 // purchases, but a multiplier always gets its own reveal and hold.
-const fillHold=580,trioHold=620,ripDuration=520;
+const fillHold=580,rewardHold=620,ripDuration=520;
 function paymentBeats(r,length,crossing=false){
  const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
  const pace=big?1:Math.max(.65,Math.min(1,4/length));
@@ -5336,7 +5496,7 @@ function paymentBeats(r,length,crossing=false){
    step.strike+=Math.round(step.ms*.30);
    step.shake=Math.min(18,6+4*combo);
   }else{
-   step.ms=step.kind==='trio'?trioHold:(big?510:steps.length===1?350:390)*pace;
+   step.ms=steps.length===1?350*pace:Math.max(460,(big?690:rewardHold)*pace);
   }
   duration+=step.ms;
  }
@@ -5465,10 +5625,13 @@ function rewardArt(r,hit){
   const pass=merchantSign(r.shop)+punches(r.shop,merchants[r.shop].goal);
   return [0,1].map(()=>'<div class="stamp-split">'+pass+'</div>').join('');
  }
- if(hit.kind==='trio')return offerSeal('Trio','3/3 categories');
+ if(hit.factor===1){
+  const isBase=hit.kind==='base';
+  const icon=hit.kind==='promo'?ic('tag'):hit.kind==='offer'||hit.kind==='card'||hit.kind==='trio'?ic(cardMarks[r.card]):star;
+  return '<div class="payout-slip '+(isBase?'base-slip':'extra-slip')+'">'+icon+
+   (isBase?'Base':'Bonus')+' <b>+'+money(hit.total-hit.before)+' PT</b></div>';
+ }
  if(hit.kind==='voucher')return '<div class="gold-rip">'+ic('gift')+' Gold voucher</div>';
- if(hit.kind==='promo')return '<div class="promo-swipe">'+ic('tag')+cats[merchants[r.shop].cat]+' week</div>';
- if(hit.kind==='offer')return offerSeal(r.card,'Weekly offer');
  if(hit.kind==='crown')return '<div class="gold-rip">'+ic('crown')+' Crown</div>';
  return '';
 }
@@ -5546,9 +5709,12 @@ function playBeat(r,hit,level,pace){
  const deck=$('swipeCard'),badge=$('hitBadge'),stage=$('paystage'),multi=hit.factor>1;
  const number=$('hitValue');
  $('hitReason').textContent=hit.label;
- if(!multi)$('rewardArt').innerHTML=rewardArt(r,hit);
+ if(!multi){
+  stage.style.setProperty('--beat',Math.max(hit.ms,460)+'ms');
+  $('rewardArt').innerHTML=rewardArt(r,hit);
+ }
  stage.classList.remove('charging');
- badge.textContent=multi?'×'+hit.factor:hit.rate?hit.rate+' PT/CR':'+';
+ badge.textContent=multi?'×'+hit.factor:hit.rate?(hit.kind==='base'?'':'+')+hit.rate+' PT/CR':'';
  badge.classList.toggle('baserate',!!hit.rate);
  badge.dataset.echo=badge.textContent;
  stage.dataset.beat=hit.kind;
@@ -5564,7 +5730,7 @@ function playBeat(r,hit,level,pace){
   stage.classList.add('impact');
   kick(hit.shake,hit.combo);
   paymentSound(hit.combo);
- }else if(hit.kind==='trio'||hit.total-hit.before>=10000)kick(3);
+ }else if(hit.kind==='trio'||hit.kind==='card'||hit.total-hit.before>=10000)kick(3);
  if(multi)burst('sparks',10+hit.combo*6,Math.max(.62,hit.ms/875));
  else burst('sparks',Math.min(24,Math.ceil(level*2.5)),pace);
  if(!multi&&hit.kind!=='base')blip(Math.min(10,Math.round(level*1.4)),.09);
@@ -5601,7 +5767,8 @@ function runSwipe(play){
  swipe.innerHTML=plastic(r.card)+'<div class="card-reader"><i></i><b>›››</b></div>';
  stage.className='paystage'+(big?' high':'');
  stage.dataset.beat='start';stage.style.setProperty('--power',0);
- $('hitBadge').textContent='';$('rewardArt').replaceChildren();
+ $('hitBadge').textContent='';
+ $('rewardArt').innerHTML='<div class="payout-slip spend-slip" style="--beat:'+steps[0].at+'ms">'+coin+'−'+money(-r.cr)+' CR</div>';
  number.textContent='';total.textContent=pts(play.credit);
  $('hitReason').textContent=merchName(r.shop);
  $('printPass').hidden=true;
@@ -5635,6 +5802,7 @@ function runSwipe(play){
     const token=document.createElement('b');
     token.textContent=hit.factor>1?'×'+hit.factor:(last?'+':'')+money(hit.total-hit.before);
     if(hit.factor>1)token.className='power-token';
+    else if(!last)token.className='base-token';
     chain.append(token);
    }
   }

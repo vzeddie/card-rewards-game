@@ -169,7 +169,6 @@ function purchaseFeedback(action,key,arg){
   const offer=upgrades(s)[Number(key)];
   inkStamp(app.querySelector('[data-upgrade="'+key+'"] .purchased'));
   pressMark(app.querySelector('.bank .metric:'+(offer.unit==='credits'?'first':'last')+'-child'));
-  if(offer.c)pressMark(app.querySelector('.wallet-slot[data-do="card:'+offer.c+'"]'),150);
   if(offer.t==='raise')pressMark(app.querySelector('.shop-summary h3'),150);
  }else if(action==='confirm-sale'||action==='convert'){
   pressMark(app.querySelector('.bank .metric'));

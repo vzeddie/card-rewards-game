@@ -1,24 +1,39 @@
 // Playback consumes an already committed receipt. Skipping cannot pay twice.
 const settlement=$('settlement');
 let checkoutPlaying=null;
+// A boosted rate is stored as one line plus any remaining spend at 2 PT/CR.
+// Re-express that subtotal as base on all spend and only the earned uplift.
+// Never re-run conditions against the already advanced wallet or cap counters.
 function checkoutSteps(r){
- let total=0;
- return r.details.map(([k,value],i)=>{
-  const factor=typeof value==='string'?Number(value.slice(1)):0;
-  const rate=!i?Number(k.match(/([\d.]+)×/)?.[1]):0;
+ const spend=-r.cr,baseRate=2;
+ const remainder=r.details[1]?.[0].startsWith('Remaining credits');
+ const subtotal=r.details[0][1]+(remainder?r.details[1][1]:0);
+ const base=spend*baseRate,extra=subtotal-base;
+ const steps=[{kind:'base',before:0,total:base,factor:1,rate:baseRate,label:'Base · '+cr(spend)}];
+ if(extra>0){
+  const eligible=spend-(remainder?r.details[1][1]/baseRate:0);
+  const reason=r.card==='Signature'?'Partner':r.card;
+  steps.push({kind:'card',before:base,total:subtotal,factor:1,rate:extra/eligible,label:reason+' · '+cr(eligible)});
+ }
+ let total=subtotal;
+ for(const [k,value] of r.details.slice(remainder?2:1)){
+  const factor=typeof value==='string'?Number(value.slice(1)):1;
   const before=total;
-  total=factor?Math.round(total*factor):total+value;
-  const label=rewardLabel(r,k,value);
-  const kind=i===0?'base':k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
+  total=factor>1?Math.round(total*factor):total+value;
+  const kind=k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
    k.includes('Crown sequence')?'crown':k.includes('three categories')?'trio':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
-  return {before,total,rate,factor:factor||1,kind,
-   label:i===0?(r.details[1]?.[0].startsWith('Remaining credits')?label:label.split(' · ')[0]+' · '+rate+' pts/cr'):factor?label:
-   (k.includes('three categories')?'Trio bonus':kind==='promo'?cats[merchants[r.shop].cat]+' week':kind==='offer'?r.card+' offer':label.split(' · ')[0])+' +'+pts(value)};
- });
+  const promo=k.match(/week · \+(\d+) on ([0-9,]+)/);
+  const rate=promo?Number(promo[1]):k.includes('/cr')?value/spend:0;
+  const label=rewardLabel(r,k,value);
+  const reason=kind==='trio'?'Trio · 3 categories':kind==='offer'?r.card+' offer':
+   promo?cats[merchants[r.shop].cat]+' week · '+promo[2]+' cr':factor>1?label:label.split(' · ')[0];
+  steps.push({before,total,rate,factor,kind,label:reason});
+ }
+ return steps;
 }
 // Each beat has its own reading time. Long carts may speed up ordinary
 // purchases, but a multiplier always gets its own reveal and hold.
-const fillHold=580,trioHold=620,ripDuration=520;
+const fillHold=580,rewardHold=620,ripDuration=520;
 function paymentBeats(r,length,crossing=false){
  const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
  const pace=big?1:Math.max(.65,Math.min(1,4/length));
@@ -34,7 +49,7 @@ function paymentBeats(r,length,crossing=false){
    step.strike+=Math.round(step.ms*.30);
    step.shake=Math.min(18,6+4*combo);
   }else{
-   step.ms=step.kind==='trio'?trioHold:(big?510:steps.length===1?350:390)*pace;
+   step.ms=steps.length===1?350*pace:Math.max(460,(big?690:rewardHold)*pace);
   }
   duration+=step.ms;
  }
@@ -163,10 +178,13 @@ function rewardArt(r,hit){
   const pass=merchantSign(r.shop)+punches(r.shop,merchants[r.shop].goal);
   return [0,1].map(()=>'<div class="stamp-split">'+pass+'</div>').join('');
  }
- if(hit.kind==='trio')return offerSeal('Trio','3/3 categories');
+ if(hit.factor===1){
+  const isBase=hit.kind==='base';
+  const icon=hit.kind==='promo'?ic('tag'):hit.kind==='offer'||hit.kind==='card'||hit.kind==='trio'?ic(cardMarks[r.card]):star;
+  return '<div class="payout-slip '+(isBase?'base-slip':'extra-slip')+'">'+icon+
+   (isBase?'Base':'Bonus')+' <b>+'+money(hit.total-hit.before)+' PT</b></div>';
+ }
  if(hit.kind==='voucher')return '<div class="gold-rip">'+ic('gift')+' Gold voucher</div>';
- if(hit.kind==='promo')return '<div class="promo-swipe">'+ic('tag')+cats[merchants[r.shop].cat]+' week</div>';
- if(hit.kind==='offer')return offerSeal(r.card,'Weekly offer');
  if(hit.kind==='crown')return '<div class="gold-rip">'+ic('crown')+' Crown</div>';
  return '';
 }
@@ -244,9 +262,12 @@ function playBeat(r,hit,level,pace){
  const deck=$('swipeCard'),badge=$('hitBadge'),stage=$('paystage'),multi=hit.factor>1;
  const number=$('hitValue');
  $('hitReason').textContent=hit.label;
- if(!multi)$('rewardArt').innerHTML=rewardArt(r,hit);
+ if(!multi){
+  stage.style.setProperty('--beat',Math.max(hit.ms,460)+'ms');
+  $('rewardArt').innerHTML=rewardArt(r,hit);
+ }
  stage.classList.remove('charging');
- badge.textContent=multi?'×'+hit.factor:hit.rate?hit.rate+' PT/CR':'+';
+ badge.textContent=multi?'×'+hit.factor:hit.rate?(hit.kind==='base'?'':'+')+hit.rate+' PT/CR':'';
  badge.classList.toggle('baserate',!!hit.rate);
  badge.dataset.echo=badge.textContent;
  stage.dataset.beat=hit.kind;
@@ -262,7 +283,7 @@ function playBeat(r,hit,level,pace){
   stage.classList.add('impact');
   kick(hit.shake,hit.combo);
   paymentSound(hit.combo);
- }else if(hit.kind==='trio'||hit.total-hit.before>=10000)kick(3);
+ }else if(hit.kind==='trio'||hit.kind==='card'||hit.total-hit.before>=10000)kick(3);
  if(multi)burst('sparks',10+hit.combo*6,Math.max(.62,hit.ms/875));
  else burst('sparks',Math.min(24,Math.ceil(level*2.5)),pace);
  if(!multi&&hit.kind!=='base')blip(Math.min(10,Math.round(level*1.4)),.09);
@@ -299,7 +320,8 @@ function runSwipe(play){
  swipe.innerHTML=plastic(r.card)+'<div class="card-reader"><i></i><b>›››</b></div>';
  stage.className='paystage'+(big?' high':'');
  stage.dataset.beat='start';stage.style.setProperty('--power',0);
- $('hitBadge').textContent='';$('rewardArt').replaceChildren();
+ $('hitBadge').textContent='';
+ $('rewardArt').innerHTML='<div class="payout-slip spend-slip" style="--beat:'+steps[0].at+'ms">'+coin+'−'+money(-r.cr)+' CR</div>';
  number.textContent='';total.textContent=pts(play.credit);
  $('hitReason').textContent=merchName(r.shop);
  $('printPass').hidden=true;
@@ -333,6 +355,7 @@ function runSwipe(play){
     const token=document.createElement('b');
     token.textContent=hit.factor>1?'×'+hit.factor:(last?'+':'')+money(hit.total-hit.before);
     if(hit.factor>1)token.className='power-token';
+    else if(!last)token.className='base-token';
     chain.append(token);
    }
   }

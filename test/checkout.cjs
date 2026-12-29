@@ -645,7 +645,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  basket([[5,T],[14,T],[7,S],[1,P],[1,T],[0,S]],44250);
  upgrade('raise');upgrade('voucher');
  const jackpot=basket([[7,P,true]],83400);
- assert.deepEqual(checkoutSteps(jackpot.rows[0]).map(h=>h.total),[19800,27800,55600,83400]);
+ assert.deepEqual(checkoutSteps(jackpot.rows[0]).map(h=>h.total),[6600,19800,27800,55600,83400]);
  assert.equal(checkoutTrip(jackpot,false).crossing,-1);
  const covered=basket([[5,S],[2,T],[0,S]],16400);
  assert.equal(checkoutTrip(covered,false).crossing,2);
@@ -657,10 +657,26 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert(popup().includes("Funded"));
  assert.equal(s.points,175950);input('finish');
  assert(s.phase==='done'&&app.innerHTML.includes('Booked'));
+ // Only 300 of 1,000 CR qualify for Seasonal here. The weekly promotion
+ // has its own remaining cap of 200. Both boosts apply to the entire item.
+ const capped=newRun('CARD-FLIGHT',['Seasonal','Navigator']);
+ const deal=capped.deals[0];
+ deal.price=1000;capped.cal[0]={cat:deal.cat,rate:4};
+ capped.rank.Solstice=1;capped.bonus.Seasonal=1;
+ capped.u.season=1700;capped.u.cap=1800;
+ const partialRow=transact(capped,{id:deal.id,card:'Seasonal'});
+ const steps=checkoutSteps(partialRow);
+ assert.deepEqual(steps.map(h=>[h.kind,h.rate,h.total-h.before]),[
+  ['base',2,2000],['card',3,900],['bonus',1,1000],['bonus',1,1000],['promo',4,800]
+ ]);
+ assert.equal(steps.at(-1).total,partialRow.pts);
+ assert.match(steps[1].label,/300 cr/);assert.match(steps.at(-1).label,/200 cr/);
+ assert.match(rewardArt(partialRow,steps[0]),/base-slip.*2,000 PT/);
+ assert.match(rewardArt(partialRow,steps[1]),/extra-slip.*900 PT/);
  // Cross-check playback stages against the scorer, including stacked multipliers.
  let samples=0;
- for(const card of names){
-  const t=newRun('EXAMPLE',familyMembers[cards[card].family]);
+ for(const card of allNames){
+  const t=newRun('EXAMPLE',[card,...familyMembers[cards[card].family].filter(c=>c!==card)].slice(0,5),'cruise','custom',rewardIds);
   t.credits=100000;t.voucher=40;
   t.u.used=['Signature','Trio'];
   t.bonus[card]=1;t.rank[cards[card].family]=1;
@@ -668,6 +684,11 @@ const samples=vm.runInContext(String.raw`(()=>{
    t.loyal[d.shop]={count:merchants[d.shop].goal,spent:false};
    const r=transact(t,{id:d.id,card,v:true}),stages=checkoutSteps(r);
    assert.equal(stages.at(-1).total,r.pts);
+   assert.equal(stages[0].total,-2*r.cr);
+   stages.forEach((step,i)=>{
+    assert.equal(step.before,i?stages[i-1].total:0);
+    assert(Number.isFinite(step.rate)&&step.total>step.before);
+   });
    assert.equal(stages.at(-1).factor,1.5);
    const beats=paymentBeats(r,10);
    assert.equal(beats.steps.at(-1).kind,'voucher');
@@ -733,6 +754,14 @@ function checkPaper(cart){
   const beat=run('paymentBeats(cart.rows['+i+'],2,'+crossing+')');
   const tick=ms=>frame(clock+ms);
   tick(0);assert(!slip.cut);assert(nodes.paying.innerHTML.includes(row.kind));
+  assert.match(nodes.rewardArt.innerHTML,/spend-slip/);
+  for(const hit of beat.steps){
+   tick(hit.strike);
+   if(hit.factor===1){
+    assert(nodes.rewardArt.innerHTML.includes(hit.kind==='base'?'base-slip':'extra-slip'));
+    assert(nodes.rewardArt.innerHTML.includes('+'+(hit.total-hit.before).toLocaleString('en-US')+' PT'));
+   }
+  }
   tick(beat.bankAt-1);assert.equal(nodes.hitValue.textContent,'+'+row.pts.toLocaleString('en-US'));
   assert(!slip.cut);assert(!slip.points.textContent);
   tick(beat.bankAt);assert.equal(slip.points.textContent,nodes.hitValue.textContent+' pts');
@@ -819,3 +848,50 @@ function checkPaper(cart){
  assert.equal(calls,4);
 }
 console.log('Cart feedback, flight cleanup and reduced motion passed');
+
+// The sidebar and the temporary mobile wallet must both land at the selected
+// card's actual sleeve. Simulate an offscreen slot and an expanded wallet.
+{
+ const motions=[],routes=[],listeners=new Map();
+ const piece=kind=>({
+  style:{setProperty(){}},classList:{add(){}},setAttribute(){},append(){},offsetHeight:60,
+  animate(frames,options){
+   const effect={kind,frames,options,cancel(){this.cancelled=true}};
+   motions.push(effect);return effect;
+  },
+  remove(){this.removed=true}
+ });
+ let hidden=false,reduced=false;
+ const tray=piece('tray'),pocket=piece('pocket'),mobile=piece('mobile');
+ const slot=piece('slot');
+ const key='.wallet-slot[data-do="card:Signature"]';
+ const source={getBoundingClientRect:()=>({left:180,top:150,width:300,height:190})};
+ const root={...element,querySelector:q=>q===key?slot:q.includes('aria-label="Signature"')?source:null};
+ slot.closest=()=>({cloneNode:()=>tray});
+ slot.getBoundingClientRect=()=>({width:hidden?0:160,height:37,top:450,bottom:487,left:750});
+ slot.querySelector=mobile.querySelector=()=>pocket;
+ mobile.getBoundingClientRect=()=>({width:125,height:37,top:50+parseFloat(tray.style.top||0),bottom:87,left:195});
+ tray.querySelector=q=>q===key?mobile:piece('notes');
+ const screen={...document,getElementById:id=>id==='app'?root:elements[id],
+  createElement:()=>piece('flight'),body:{append(el){routes.push(el)}}};
+ const page=vm.createContext({document:screen,window:{...window,innerHeight:800,innerWidth:1000,
+  addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k),matchMedia:()=>({matches:reduced})},
+  localStorage:{getItem:()=>null,setItem(){}},NodeFilter:{},setTimeout(){},clearTimeout(){}});
+ vm.runInContext(code,page);
+ const launch=()=>vm.runInContext("pocketCard('Signature',cardOrigin(app,'Signature'))",page);
+ launch();
+ assert(motions[0].frames[0].transform.includes('translate(180px,150px)'));
+ assert(motions[0].frames[2].transform.includes('translate(750px,387px)'));
+ assert.equal(motions[1].kind,'pocket');
+ assert.equal(motions[1].frames[0].opacity,0);
+ assert.equal(motions[1].frames.at(-1).transform,'none');
+ motions.at(-1).onfinish();
+ assert(routes[0].removed&&motions.every(m=>m.cancelled));
+ hidden=true;motions.length=0;launch();
+ assert.equal(motions[0].kind,'tray');
+ assert(motions[1].frames[2].transform.includes('translate(195px,'));
+ listeners.get('resize')();
+ assert(routes[1].removed&&motions.every(m=>m.cancelled));
+ reduced=true;launch();assert.equal(routes.length,2);
+}
+console.log('Card flight, pocket masking, mobile fallback and cancellation passed');
