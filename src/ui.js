@@ -73,8 +73,8 @@ const thumb=id=>'<span class="thumb">'+spr(id%100)+'</span>';
 function boostLines(c,x){
  if(!x)return [];
  const f=cards[c].family,lines=[];
- if(x.bonus[c])lines.push('+'+x.bonus[c]+' PT per CR from your card boost');
- if(x.rank[f]&&familyComplete(x,f))lines.push('+'+x.rank[f]+' PT per CR from '+f+' status');
+ if(x.bonus[c])lines.push('+'+x.bonus[c]+' PT/CR · Card boost');
+ if(x.rank[f]&&familyComplete(x,f))lines.push('+'+x.rank[f]+' PT/CR · '+f+' status');
  return lines;
 }
 // Between weeks the upcoming promotion is the one a new card can earn.
@@ -91,14 +91,14 @@ function cardTag(c,x=s){
 }
 function seasonalTerms(x){
  const {week,category}=seasonalWeek(x);
- return {rate:'Week '+week+' · 5 PT per CR on the first '+cr(SEASON_CAP)+' in '+category,
-  effects:['2 PT per CR on all other spending.']};
+ return {rate:'Week '+week+' · 5 PT/CR on the first '+cr(SEASON_CAP)+' in '+category,
+  effects:cards.Seasonal.effects};
 }
 // One block per rule lets long effects wrap independently on a phone.
 function cardTerms(c,x,context=x||s){
  const {rate:base,effects}=c==='Seasonal'&&context?seasonalTerms(context):cards[c];
  const rate=c==='Vault'&&context?.expanded?base.replace('a full wallet','all six slots filled'):
-  c==='Signature'&&context?'4 PT per CR at '+partnerNames(context):base;
+  c==='Signature'&&context?'4 PT/CR at '+partnerNames(context):base;
  return '<span class="card-terms"><span class="card-rate">'+rate+'</span>'+
   effects.map(t=>'<span class="card-perk">'+t+'</span>').join('')+
   boostLines(c,x).map(t=>'<span class="card-perk good">'+t+'</span>').join('')+'</span>';
@@ -235,7 +235,7 @@ function blip(i=0,d=.07,delay=0){
 // Skip brand lettering. Reserve and Exchange are also verbs in action labels.
 const cardWords=new RegExp('\\b('+allNames.join('|')+')\\b','g');
 function labelParts(text){
- const amounts=/([+−-]?\d[\d,]*(?:\.\d+)?k?\s+)?\b(cr|credits?(?!\s+cards?\b)|pts?|points?)\b/gi;
+ const amounts=/([+−-]?\d[\d,]*(?:\.\d+)?k?\+?\s+)?\b(cr|credits?(?!\s+cards?\b)|pts?|points?)\b/gi;
  const parts=[];
  for(const a of text.matchAll(amounts)){
   parts.push({at:a.index,text:a[0],cls:'unit '+(a[2].toLowerCase().startsWith('c')?'credits':'points')});
@@ -292,9 +292,8 @@ function walletStatus(c,cart,compact=false){
  const x=cart.next;
  const held=!s.u.offers.includes(c)&&x.u.offers.includes(c);
  const offer=held?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c,x);
- const showProgress=c==='Seasonal'?compact||seasonalWeek(x).left<SEASON_CAP:
-  x.phase!=='upgrade'||['Navigator','Trio','Reserve'].includes(c);
- return '<div class="card-status">'+(showProgress?cardProgress(c,x):'')+(offer?small(offer):'')+'</div>';
+ const progress=cardProgress(c,x,!compact);
+ return progress||offer?'<div class="card-status">'+progress+(offer?small(offer):'')+'</div>':'';
 }
 function walletItem(c,cart){
  return btn('card:'+c,cardSheet(c,s)+walletStatus(c,cart),'walletitem box');
@@ -479,29 +478,49 @@ function exclusive(c,x=s){
  const a=weeklyOffer(x,c);
  if(!a)return '';
  if(x.phase==='upgrade')return 'Weekly offer · +'+money(a.pts)+' PT available in week '+(x.week+1);
- return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on your first purchase in '+cats[a.cat]+' this week'
+ return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on this card’s first purchase in '+cats[a.cat]+' this week';
 }
-function cardProgress(c,x=s){
+// The rule already appears on the card. Only report changing information.
+function cardProgress(c,x=s,withTerms=false){
  if(c==='Seasonal'){
   const {left}=seasonalWeek(x);
+  if(withTerms&&left===SEASON_CAP)return '';
   return left?cr(left)+' left':'Weekly limit reached';
  }
  const u=x.u;
  if(c==='Compound')return cr(interest(x))+' projected interest';
  if(c==='Overdraft')return cr(spendingPower(x))+' available incl. credit';
- if(c==='Concierge')return x.heldDeal!=null?'Item held':'Choose between weeks';
- if(c==='Ambassador')return 'Shared stamps active';
+ if(c==='Concierge'){
+  const held=findDeal(x,x.heldDeal);
+  return held?'Held · '+held.title:'';
+ }
+ if(c==='Ambassador')return '';
  if(c==='Pivot'){
   if(x.phase==='upgrade')return 'Ready next week';
   if(u.pivot)return 'Used this week';
   if(x.phase==='done'||x.log.some(r=>r.week===x.week&&r.card))return 'First purchase paid';
   return canPivot(x)?'Ready':'Empty cart first';
  }
+ if(c==='Reserve')return 'Payday · '+cr(income(x));
+ if(c==='Navigator')return navigatorStatus(x);
+ if(c==='Trio')return u.diverse?'Monthly bonus used':Object.keys(u.marks).length+' / 3 categories this month';
+ // Weekly counters still belong to the previous week in the upgrade shop.
+ if(x.phase!=='shop')return '';
  if(specialRates[c]){
   const available=x.deals.filter(d=>d.stock&&d.price<=spendingPower(x)&&specialRates[c](x,d,loyalty(x,d.shop),d.cat===x.cal[x.week-1].cat)>2);
-  return x.phase==='shop'?available.length+' eligible deal'+(available.length===1?'':'s'):cards[c].tag;
+  return available.length+' eligible deal'+(available.length===1?'':'s');
  }
- return ({Reserve:cr(income(x))+' per week',Trio:u.diverse?'Monthly bonus used':Object.keys(u.marks).length+' / 3 categories this month',Signature:u.partner?'Extra stamp used':'Extra stamp ready',Companion:u.companion?'Multiplier used':'Multiplier ready',Navigator:navigatorStatus(x),Summit:u.summit?'Big purchase used':'6 pts/cr ready',Crown:u.crown?'Sequence used':Math.min(2,u.used.length)+' / 2 setup cards used'})[c]||(u.converted?'Exchanged this week':cr(Math.round(value(x)))+' per exchange');
+ if(c==='Crown'){
+  if(u.crown)return 'Sequence used';
+  if(u.used.length>=2)return 'Ready';
+  return u.used.length+' / 2 setup cards'+(u.used.length?' · '+u.used[0]:'');
+ }
+ if(c==='Exchange'||c==='Dividend'){
+  if(u.converted)return 'Exchanged this week';
+  if(c==='Dividend')return cr(Math.round(value(x)))+' per exchange';
+  return has(x,'Dividend')?cr(Math.round(value(x)))+' with Dividend':'';
+ }
+ return ({Signature:u.partner?'Extra stamp used':'Extra stamp ready',Companion:u.companion?'Multiplier used':'Ready',Summit:u.summit?'Big purchase used':'Ready'})[c]||'';
 }
 function missingFamily(f){
  const available=runCards(s.unlocks).filter(c=>cards[c].family===f);
@@ -524,7 +543,7 @@ function navigatorStatus(x){
  if(x.navigatorUsed)return 'Used this month';
  if(reservedWeek(x)>=0)return 'Reservation used on week '+(reservedWeek(x)+1);
  if(!has(x,'Navigator'))return 'Requires Navigator in your wallet';
- return x.cal.some((_,i)=>navigatorEligible(x,i))?'Choose a future promotion · 1 use left':'No future unreserved weeks';
+ return x.cal.some((_,i)=>navigatorEligible(x,i))?'1 use left':'No future unreserved weeks';
 }
 function navigatorPicker(i){
  const p=s.cal[i];
