@@ -103,7 +103,7 @@ Redeem loyalty at Orchard, Noodle Club, Evergreen, Cloudline or Byte Shop to ope
 
 **New Game (5 Trips)** asks before replacing an active run. You can cancel at the prompt or close the new game screen. Your old save stays intact until you start with a new wallet.
 
-Use the arrows, left and right keys, a horizontal swipe or a background card to turn the carousel. The center card is your choice. Open the seed row for a specific seed or a single trip. In the weekly shop, turn to the gray question mark and choose **Reveal card**. Revealing is free once per shop. Buying the revealed card is separate. Reduced motion keeps navigation instant.
+Use the arrows, left and right keys, a horizontal swipe or a background card to turn the carousel. The center card is your choice. Confirm a starter or a weekly card purchase to see it slide into your wallet. On narrow screens the wallet appears briefly to catch it. Open the seed row for a specific seed or a single trip. In the weekly shop, turn to the gray question mark and choose **Reveal card**. Revealing is free once per shop. Buying the revealed card is separate. Reduced motion keeps navigation instant.
 
 Choose one of three cards on any trip. The seed fixes the draft, while the market uses its own random stream. Custom Mode lets you choose three unlocked cards. Older three-card drafts replay in Custom Mode.
 
@@ -136,6 +136,8 @@ Open **Week guide** in the market or cart to check the shared weekly promotion, 
 The promotion calendar covers four seven-day weeks. Reserve one visible future week per month, either for 1,000 PT or with Navigator’s free category change. The reservation holds its rate and category, even through a reroll. A closed reservation still counts. Existing saves keep any previously reserved weeks.
 
 After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and increases the selected category’s odds for future draws. Hidden weeks redraw immediately. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
+
+The gold swipe shows the credits spent. The purple base award covers the whole purchase at 2 PT/CR. Mint bonuses show the extra points earned on qualifying spend, followed by any multipliers. For example, spending 1,000 CR at a Signature partner earns 2,000 base PT and 2,000 partner PT before other effects.
 
 Checkout keeps the receipt item in view during the swipe, holds the final score for an extra 1.2 seconds, then prints the points as they enter the trip meter. The paper tears away before the next swipe. Hold the mouse button or press and hold on the checkout panel for 3× speed. On a keyboard, hold Space on the speed control. Release to resume normal speed. Skip and reduced motion take you straight to the receipt. The shop no longer tracks bookmarks.
 

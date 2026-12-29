@@ -97,10 +97,7 @@
 .paid .card-reader:before{background:white;box-shadow:0 0 18px 7px #47ffdb}
 #rewardArt{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
 #rewardArt>*{grid-area:1/1}
-#rewardArt .offer-seal{font-size:16px;padding:6px 12px;animation:cross-in .55s both}
-#rewardArt .offer-seal>.ic{width:19px;height:19px}
-.gold-rip,.promo-swipe,.stamp-split{display:flex;gap:9px;align-items:center;padding:7px 13px;font-size:17px;font-weight:700;background:#fff2ad;border:2px dashed #302754;border-radius:11px;color:var(--ink);box-shadow:0 0 0 2px white,0 4px 0 2px #161334}
-.promo-swipe{background:#f5e8ff;animation:cross-in .62s both}
+.gold-rip,.stamp-split{display:flex;gap:9px;align-items:center;padding:7px 13px;font-size:17px;font-weight:700;background:#fff2ad;border:2px dashed #302754;border-radius:11px;color:var(--ink);box-shadow:0 0 0 2px white,0 4px 0 2px #161334}
 .gold-rip{background:linear-gradient(110deg,#ffcb32,#fff7bd,#ffe061);animation:cash-voucher .78s both}
 .stamp-split{background:#eafff4;animation:split-pass var(--beat) both;clip-path:polygon(-5% -15%,58% -15%,45% 40%,57% 60%,46% 120%,-5% 120%)}
 .stamp-split+.stamp-split{--half:1;clip-path:polygon(58% -15%,105% -15%,105% 120%,46% 120%,57% 60%,45% 40%)}
@@ -147,7 +144,6 @@
  0%,42%{transform:none;animation-timing-function:cubic-bezier(.55,0,.9,.55)}
  100%{transform:translateY(354%)}
 }
-@keyframes cross-in{0%{transform:translateX(-140%) rotate(-5deg)}22%,84%{transform:rotate(-4deg)}100%{transform:translateX(120%);opacity:0}}
 @keyframes cash-voucher{0%{transform:scale(.4);opacity:0}20%,67%{transform:rotate(5deg);opacity:1}100%{transform:rotate(8deg) scale(1.4);opacity:0}}
 @keyframes split-pass{0%{transform:scale(.5);opacity:0}18%,30%{transform:rotate(-4deg);opacity:1}52%{transform:translate(calc(var(--half,-1)*47%),-20%) rotate(calc(var(--half,-1)*16deg));opacity:1}100%{transform:translate(calc(var(--half,-1)*85%),95%) rotate(calc(var(--half,-1)*40deg));opacity:0}}
 /* The ticket contracts before the split. The score lands on the tear. */
@@ -440,3 +436,38 @@
 }
 @keyframes center-bifold{from{transform:translateX(22%) scale(.9)}to{transform:none}}
 @keyframes six-glow{50%{box-shadow:0 0 15px 4px #ffe57a;background:#61418b}}
+
+/* One delta per beat. Gold leaves the wallet, violet and mint feed the PT counter. */
+#rewardArt .payout-slip{
+ display:flex;align-items:center;gap:.4em;white-space:nowrap;padding:.28em .68em;
+ font-size:clamp(15px,min(4.4vw,2.7dvh),25px);line-height:1.1;font-weight:800;
+ border:2px solid #21143f;border-radius:.55em;box-shadow:0 .17em #21143f,0 0 .8em #dfbdff88;
+ color:#311959;background:#e2ccff;animation:base-pop var(--beat) both
+}
+.payout-slip b{font-size:1.15em}
+#rewardArt .payout-slip :is(.glyph,.ic){width:1.25em;height:1.25em}
+#rewardArt .spend-slip{background:#ffe572;color:#552807;animation-name:cash-drop}
+#rewardArt .extra-slip{background:#a4ffdd;color:#133d3a;animation-name:bonus-snap}
+#hitBadge.baserate{background:#a4ffdd;text-shadow:none}
+[data-beat=base] #hitBadge.baserate{background:#e2ccff}
+#chainRoll b:not(.power-token,.base-token){background:#a4ffdd;color:#133d3a}
+@keyframes cash-drop{
+ 0%{transform:translate(-40%,-95%) rotate(-14deg) scale(.6);opacity:0}
+ 25%,73%{transform:translate(-20%,-22%) rotate(-5deg);opacity:1}
+ 100%{transform:translate(25%,35%) scale(.5);opacity:0}
+}
+@keyframes base-pop{
+ 0%{transform:translateY(-60%) scale(.6);opacity:0}
+ 21%{transform:scale(1.12) rotate(-4deg)}
+ 35%,80%{transform:rotate(-3deg);opacity:1}
+ 100%{transform:translateY(58%) scale(.7);opacity:0}
+}
+@keyframes bonus-snap{
+ 0%{transform:translateX(85%) rotate(14deg) scale(.65);opacity:0}
+ 18%{transform:translateX(-5%) rotate(3deg) scale(1.12);opacity:1}
+ 32%,78%{transform:rotate(2deg);opacity:1}
+ 100%{transform:translateY(60%) scale(.72);opacity:0}
+}
+@media(max-height:560px){
+ #rewardArt .payout-slip{font-size:14px;transform-origin:center;scale:.9}
+}

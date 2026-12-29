@@ -141,3 +141,98 @@ document.addEventListener('click',e=>{
   ignoreOrbitClick=false;e.preventDefault();e.stopImmediatePropagation();
  }
 },true);
+
+// Capture the chosen face before the dialog closes or the shop is rebuilt.
+// Only committed acquisitions call this. A spin or a reveal never moves a card.
+function cardOrigin(root,c){
+ if(!canAnimate())return;
+ const face=root.querySelector('.orbit-card[aria-pressed="true"][aria-label="'+c+'"] .plastic');
+ const rect=face?.getBoundingClientRect?.();
+ if(rect?.width)return rect;
+}
+
+let finishFlight=null;
+function pocketCard(c,origin){
+ if(!origin)return;
+ const selector='.wallet-slot[data-do="card:'+c+'"]';
+ let slot=app.querySelector(selector);
+ if(!slot?.animate)return;
+ finishFlight?.();
+ const w=window.innerWidth,h=window.innerHeight;
+ const route=document.createElement('div');
+ route.className='card-route';
+ route.setAttribute('aria-hidden','true');
+ route.inert=true;
+ document.body.append(route);
+ let dest=slot.getBoundingClientRect(),tray;
+ // When the sidebar is hidden or below the fold, briefly bring the same
+ // wallet into view. Measure the matching sleeve, including the sixth slot.
+ if(!dest.width||dest.top<85||dest.bottom>h-24){
+  tray=slot.closest('.wallet-display').cloneNode(true);
+  tray.classList.add('travel-wallet');
+  tray.querySelector('.wallet-notes').remove();
+  tray.querySelector('.wallet-actions').remove();
+  route.append(tray);
+  slot=tray.querySelector(selector);
+  dest=slot.getBoundingClientRect();
+  tray.style.top=Math.min(h-dest.bottom-28,Math.max(0,h*.63-dest.top))+'px';
+  dest=slot.getBoundingClientRect();
+ }
+ const face=slot.querySelector('.pocket-face');
+ const flyer=document.createElement('div');
+ flyer.className='orbit-card flying-plastic';
+ flyer.innerHTML=carouselFace(c);
+ route.append(flyer);
+ // Fly in viewport coordinates, then hand the final slide to the real card
+ // so the leather lip masks it at precisely the same height as its neighbors.
+ const width=dest.width,height=width/1.6;
+ const sx=Math.max(6,Math.min(w-origin.width-6,origin.left));
+ const sy=Math.max(8,Math.min(h-origin.height-8,origin.top));
+ const lift=Math.min(height-dest.height,Math.max(10,dest.top-8));
+ const aim=dest.top-lift,sign=dest.left+width/2>=sx+origin.width/2?1:-1;
+ const scale=origin.width/width;
+ const pose=(x,y,z,angle)=>'translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+z+')';
+ flyer.style.width=width+'px';
+ flyer.style.setProperty('--side',0);
+ const effects=[];
+ const move=(el,frames,duration,delay=0)=>{
+  const motion=el.animate(frames,{duration,delay,fill:'both'});
+  effects.push(motion);
+  return motion;
+ };
+ const retreat=tray&&move(tray,[
+  {transform:'translateY(65%)',opacity:0,easing:'ease-out'},
+  {transform:'none',opacity:1,offset:.34},{transform:'none',opacity:1,offset:.83,easing:'ease-in'},
+  {transform:'translateY(45%)',opacity:0}
+ ],1350);
+ const source=app.querySelector('.shop-carousel .orbit-card[aria-pressed="true"] .floating-card');
+ if(source)move(source,[{opacity:0},{opacity:0,offset:.63},{opacity:1}],920);
+ move(flyer,[
+  {transform:pose(sx,sy,scale,0),easing:'ease-out'},
+  {transform:pose(sx-.03*origin.width,Math.max(4,sy-32),scale*1.06,-6*sign),offset:.2,easing:'cubic-bezier(.38,0,.16,1)'},
+  {transform:pose(dest.left,aim,1,0),offset:.77,opacity:1,easing:'ease-in'},
+  {transform:pose(dest.left,aim+lift*.22,1,0),opacity:0}
+ ],780);
+ const faceHeight=face.offsetHeight;
+ move(face,[
+  {opacity:0,height:faceHeight+lift+'px',transform:'translateY(-'+lift+'px)',easing:'ease-in'},
+  {opacity:1,height:faceHeight+lift*.78+'px',transform:'translateY(-'+lift*.78+'px)',offset:.37,easing:'cubic-bezier(.5,.05,.28,1)'},
+  {opacity:1,height:faceHeight+'px',transform:'translateY(2px)',offset:.85},{opacity:1,transform:'none'}
+ ],400,600);
+ const landing=move(slot,[{boxShadow:'0 0 0 0 #ffe781'},{boxShadow:'0 0 0 7px #ffe78100'}],280,935);
+ const scrollY=window.scrollY;
+ const scrolled=()=>{if(window.scrollY!==scrollY)clear()};
+ const clear=()=>{
+  if(finishFlight!==clear)return;
+  finishFlight=null;
+  for(const motion of effects)motion.cancel();
+  route.remove();
+  window.removeEventListener('resize',clear);
+  window.removeEventListener('scroll',scrolled);
+ };
+ finishFlight=clear;
+ window.addEventListener('resize',clear);
+ window.addEventListener('scroll',scrolled);
+ const last=retreat||landing;
+ last.onfinish=last.oncancel=clear;
+}
