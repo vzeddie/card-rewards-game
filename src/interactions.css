@@ -402,8 +402,13 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .tone-2{--wash:#ede6ff;--strip:#7550d3}
 .tone-3{--wash:#dff0ff;--strip:#2d79b3}
 .tone-4{--wash:#ffe4ed;--strip:#bf386b}
-.promo-reveals{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0 0}
-.promo-reveals button{flex:1 1 188px;min-height:46px}
+.planner-band.tone-hidden{--wash:#efedfc;--strip:#847ca9;background:repeating-linear-gradient(-45deg,transparent 0 8px,#786ab40a 8px 12px),var(--wash)}
+.planner-band.tone-hidden .grow{flex:1 0 88px}
+.promo-secret{display:flex;align-items:center;gap:6px;color:#5b547a}
+.promo-secret span{display:grid;place-items:center;background:#dcd7f7;color:#433c72;border:1px dashed currentColor;width:23px;height:23px;border-radius:6px}
+.plan-actions .reveal-promo{min-height:40px;padding:6px 9px;gap:5px;white-space:nowrap}
+.plan-actions .reveal-promo:disabled{opacity:1;filter:none;box-shadow:none;background:#e0ddef;color:#575273;border-color:#aaa4c5}
+.reveal-promo:disabled .credits{background:transparent;color:inherit}
 .planner-band{position:relative}
 .reserved-mark{display:inline-flex;gap:5px;align-items:center;border-radius:7px;padding:5px 9px;background:var(--ink);color:#ffe076;font-size:14px}
 .reserve-seal{position:absolute;inset:0;z-index:1;border-radius:inherit;display:grid;place-items:center;pointer-events:none;background:#211d4359;animation:reserve-fade 1.1s both}

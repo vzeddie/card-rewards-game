@@ -725,6 +725,34 @@ check('Only a booked intermediate destination can continue. Passport history rec
  eq(markets.size,5);
  const solo=newRun('ONE');solo.phase='done';solo.points=TARGET;assert.throws(()=>continuePassport(solo));
 });
+check('Market Influence persists through the Passport and Endless with the same draw ratios',()=>{
+ const fresh=()=>newRun('WEIGHTS',['Trio'],'cruise','custom',[],true);
+ let x=fresh();
+ const expected=[0,0,0,0,0];
+ for(let stop=1;stop<=12;stop++){
+  eq(x.weights,expected);assert(!x.u.influenced);
+  const shares=expected.map(n=>1+3*n);
+  const pool=shares.flatMap((n,i)=>Array(n).fill(i));
+  eq(promotionOdds(x),{shares,total:pool.length});
+  // Compare against the original seeded ticket pool, including the next rate draw.
+  for(let i=0;i<4;i++){
+   const r=rng(monthSeed(x),'calendar',i,0);
+   eq(x.cal[i],{cat:pick(r,pool),rate:pick(r,[2,3,3,4]),locked:false});
+  }
+  end(x);x.points=5000;
+  const choice=stop%3,shown=promotionOdds(x,choice);
+  calendarBuy(x,'bias',choice);expected[choice]++;
+  eq(promotionOdds(x),shown);eq(x.points,3500);
+  assert.throws(()=>calendarBuy(x,'bias',choice));
+  x.week=4;x.phase='done';x.points=tripOf(x).goal;
+  x=nextStop(x)?continuePassport(x):continueVacation(x);
+ }
+ eq(fresh().weights,[0,0,0,0,0]);
+ const y=fresh();y.week=3;end(y);y.points=5000;calendarBuy(y,'reveal',3);calendarBuy(y,'lock',3);
+ const locked=copy(y.cal);
+ assert.throws(()=>calendarBuy(y,'roll'));calendarBuy(y,'bias',0);
+ eq(y.cal,locked);eq(y.weights,[1,0,0,0,0]);
+});
 check('Checkpoint carries upgrades, vouchers and signed balance. Calendar, loyalty, raises and effects restart.',()=>{
  const x=newRun('TRANSFER',['Trio','Navigator','Reserve'],'cruise','custom',rewardIds,true);
  Object.assign(x,{credits:930,points:TARGET+1000,raise:1500,bonus:{Trio:1},rank:{Foundation:2},week:4,
@@ -732,7 +760,7 @@ check('Checkpoint carries upgrades, vouchers and signed balance. Calendar, loyal
  x.weights[2]=3;x.cal[3].locked=true;x.u.diverse=true;x.u.converted=true;
  const y=continuePassport(x);
  eq(y.credits,6930);eq(y.raise,0);eq(y.bonus,x.bonus);eq(y.rank,x.rank);eq(y.voucher,2);
- eq(y.wallet,x.wallet);eq(y.starters,x.starters);eq(y.loyal,{});eq(y.weights,[0,0,0,0,0]);
+ eq(y.wallet,x.wallet);eq(y.starters,x.starters);eq(y.loyal,{});eq(y.weights,[0,0,3,0,0]);assert.notEqual(x.weights,y.weights);
  eq(y.revealWeek,0);eq(reservedWeek(y),-1);assert(!y.u.converted&&!y.u.diverse&&!y.navigatorUsed&&y.peek);
  x.credits=-1750;eq(continuePassport(x).credits,4250);
 });

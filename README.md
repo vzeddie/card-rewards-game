@@ -16,7 +16,7 @@ Scoring is the same on every trip, including Endless Vacation. The destination s
 
 Passport and Single trip use the same goals. Unfinished months use the current targets. Completed months and recent results keep their original targets.
 
-Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Signature partners and unused vouchers travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
+Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Market Influence, Signature partners and unused vouchers travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
 
 ### Travel scenery
 
@@ -159,11 +159,11 @@ Payment cards show the applicable base rate. Select one to see any split rate, a
 
 Open **Week guide** in the market or cart to check the shared weekly promotion, your card effects, any eligible offers and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion only when visible, and tracks its own 2,000 CR separately from the shared limit.
 
-The calendar starts with weeks 1 and 2. Weeks 3 and 4 appear when they start. Between weeks, **Plan promotions** lets you reveal either week early. Each reveal costs 500 CR on the cruise, 1,000 at the resort, 1,500 on World Tour, 2,000 on Luxury Rail and 2,500 on Private Island or any Endless Vacation. A revealed week stays visible through rerolls. The free weekly card reveal is separate.
+The calendar shows all four weeks. The promotions for weeks 3 and 4 stay hidden until those weeks start. Between weeks, use **Reveal** in either row to see its promotion early. Each reveal costs 500 CR on the cruise, 1,000 at the resort, 1,500 on World Tour, 2,000 on Luxury Rail and 2,500 on Private Island or any Endless Vacation. A revealed week stays visible through rerolls. The free weekly card reveal is separate.
 
 Between weeks, **Reserve** protects one visible future promotion per month from rerolls for 1,000 PT. Navigator reveals all four weeks and makes the reservation free, with the option to change the category while keeping the rate. Both choices use the same reservation, even after the reserved week ends.
 
-After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and increases the selected category’s odds for future draws. Hidden weeks redraw immediately. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
+After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and lasts through every stop and Endless Vacation. Each category starts with one share. Each purchase adds three shares to the chosen category. After one Dining purchase, Dining has 4 of 8 shares (50%) and each other category has 1 of 8 (12.5%). These are per-draw chances. Hidden promotions redraw immediately. Visible ones keep their current result until rerolled. A new run resets all shares. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
 
 The gold swipe shows the credits spent. The purple base award covers the whole purchase at 2 PT/CR. Mint bonuses show the extra points earned on qualifying spend, followed by any multipliers. For example, spending 1,000 CR at a Signature partner earns 2,000 base PT and 2,000 partner PT before other effects.
 
