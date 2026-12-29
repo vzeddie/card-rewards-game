@@ -47,7 +47,11 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert(offerEffect(practiceOffers(practiceModel(guide).s)[0])===cardTerms('Trio'));
  const previousWin=upgradePool({trip:'resort',phase:'done',points:190000,campaign:true});
  assert.equal(nextStop(previousWin),'tour');
- assert.equal(tripOf(upgradePool({trip:'resort',phase:'shop'})).goal,300000);
+ assert.equal(tripOf(upgradePool({trip:'resort',phase:'shop'})).goal,245000);
+ assert.equal(tripOf(upgradePool({trip:'cruise',phase:'done'})).goal,150000);
+ assert.equal(tripOf(upgradePool({trip:'cruise',phase:'shop'})).goal,140000);
+ assert.equal(tripOf(upgradePool({trip:'vacation',vacation:6,phase:'done',finishedGoal:600000})).goal,600000);
+ assert.equal(tripOf(upgradePool({trip:'vacation',vacation:6,phase:'shop'})).goal,460000);
  assert.equal(tripOf(upgradePool({trip:'island',totals:[]})).goal,250000);
  assert(!booked(upgradePool({...previousWin,finishedGoal:300000})));
  const pending=newRun('OLDVIP',['Trio'],'island');
@@ -104,7 +108,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(threshold.crossing,1);
  checkPaper({...receipt,next:{...receipt.next,points:80500}});
  assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:108000}},true).crossing,-1);
- assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:150000}},false).crossing,1);
+ assert.equal(checkoutTrip({...receipt,next:{...receipt.next,points:140000}},false).crossing,1);
  assert.match(app.innerHTML,/×2 Evergreen/);assert.match(app.innerHTML,/paid-card/);
  const fill=paymentBeats(receipt.rows[0],2);
  for(const row of receipt.rows)for(const size of [1,10]){
@@ -447,7 +451,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('tab:shop');assert.match(app.innerHTML,/Week guide/);
  assert.doesNotMatch(app.innerHTML,/pin:|filter:Saved|Bookmark/);
  input('offers');
- for(const part of ['Week 1 guide',unspent+' of 2,000 cr left','5 PT/CR on Hotels','Double points ready','345,000 pts by the end of week 4','2,000 cr left at 5 PT/CR','1 / 2 setup cards'])assert(popup().includes(part),part);
+ for(const part of ['Week 1 guide',unspent+' of 2,000 cr left','5 PT/CR on Hotels','Double points ready','295,000 pts by the end of week 4','2,000 cr left at 5 PT/CR','1 / 2 setup cards'])assert(popup().includes(part),part);
  assert.doesNotMatch(popup(),/undefined|NaN|Switch from/);
  input('close');input('cart');input('offers:cart');assert.match(popup(),/Back to cart/);
  input('cart');assert.match(popup(),/Your cart/);
@@ -562,8 +566,8 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.deepEqual(checkoutSteps(jackpot.rows[0]).map(h=>h.total),[19800,27800,55600,83400]);
  assert.equal(checkoutTrip(jackpot,false).crossing,-1);
  const covered=basket([[5,S],[2,T],[0,S]],16400);
- assert.equal(checkoutTrip(covered,false).crossing,-1);
- assert(!popup().includes('Funded'));
+ assert.equal(checkoutTrip(covered,false).crossing,2);
+ assert(popup().includes('Funded'));
  upgrade('voucher');
  assert.equal(s.points,137100);
  const last=basket([[5,P,true],[13,T],[3,T],[1,T]],38850);
