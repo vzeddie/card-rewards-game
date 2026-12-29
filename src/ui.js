@@ -45,8 +45,8 @@ const basket=symbol('<path d="M2 12h28l-4 16H6Z" fill="#b3a3fa"/><path d="M6 20h
 const btn=(a,t,cl='',disabled=false,label='')=>'<button type="button" class="'+cl+'" data-do="'+a+'" '+(disabled?'disabled ':'')+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>';
 const row=(a,b,cl='')=>'<div class="spread '+cl+'"><div>'+a+'</div><div>'+b+'</div></div>';
 const small=t=>'<small>'+t+'</small>',tag=(t,cl='')=>'<span class="tag '+cl+'">'+t+'</span>';
-const pts=n=>money(n)+' pts',cr=n=>money(n)+' cr',color=c=>inks[c];
-const chipcard=c=>'<i aria-hidden="true" class="cardicon" style="--color:'+color(c)+'">'+ic(cardMarks[c])+'</i>';
+const pts=n=>money(n)+' pts',cr=n=>money(n||0)+' cr',color=c=>inks[c];
+const chipcard=c=>'<i aria-hidden="true" class="cardicon" style="--color:'+color(c)+'">'+emblem(c)+'</i>';
 const paidCard=c=>'<span class="paid-card">'+chipcard(c)+cardName(c)+'</span>';
 art.push('#cef8a0','#ffdf91','#ffa99a','#ffdda7','#9deaf4','#bde5ff','#c6baff','#7eeaf7','#afa8ee','#afffea');
 // Catalog IDs 16–37 use four columns and six rows, in order.
@@ -316,7 +316,7 @@ function walletPocket(cart,mini=false){
   return '<div class="wallet-sleeve">'+
   '<button type="button" class="wallet-slot" data-do="card:'+c+'" aria-label="Inspect '+c+' bonuses">'+
    '<span class="pocket-face plastic face-'+cards[c].family+'" style="--color:'+color(c)+'">'+
-    '<span class="pocket-title"><i class="token"></i>'+cardName(c)+ic(cardMarks[c])+'</span>'+
+    '<span class="pocket-title"><i class="token"></i>'+cardName(c)+emblem(c)+'</span>'+
     '<span class="pocket-rate">'+cardTag(c,x)+'</span></span></button></div>';
  }
  const slots=Array.from({length:5},(_,i)=>sleeve(i)).join('');
@@ -469,7 +469,7 @@ function stockLabel(n){
 }
 function plastic(c,teaser=true,x=s){
  let f=cards[c].family;
- return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(cardMarks[c])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c,x)):'')+'</div>'
+ return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>','')+emblem(c)+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c,x)):'')+'</div>'
 }
 function exclusive(c,x=s){
  const a=weeklyOffer(x,c);
@@ -532,9 +532,9 @@ function showWallet(){
   '<div class="walletgrid">'+s.wallet.map(c=>walletItem(c,cart)).join('')+'</div>':
   '<div class="wallet-stage box">'+walletPocket(cart)+'</div>')+
  section('Merchant loyalty',tag('Once per vendor each month'))+
- '<p class="loyal-intro">1 stamp per item · Tap a vendor in the market for details.</p>'+
+ '<p class="loyal-intro">1 stamp per purchase · Tap a vendor in the market for details.</p>'+
  '<div class="support">'+loyaltyShops(s).map(m=>merchantPass(cart,m)).join('')+'</div>'+
- section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
+ section('Perks & terms')+perkStrip(after)+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+(s.poolVersion<5?row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':'')):'')+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
 }
 function navigatorStatus(x){
  if(x.navigatorUsed)return 'Free reservation used';
@@ -656,12 +656,14 @@ function receipt(x){
 function endModal(){
  if(s.cart.length){cartDialog();return}
  const history=s.log.filter(r=>r.week===s.week),items=history.filter(r=>r.card);
- const last=s.week===4;
+ const last=s.week===4,bonus=weekReward(s),final=s.points+bonus.pts;
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
- '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Credits carry over. Stock expires.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
+ (bonus.pts?row('Opportunity','+'+pts(bonus.pts)):'')+(bonus.cr?row('Capitalism','+'+cr(bonus.cr)):'')+
+ '<p class="subtle">'+(last?(final>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-final)+' short. Ending this week will close the run.'):'Credits carry over. Stock expires.')+'</p>','finish',last?(final>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
 }
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
+ if(pocketFull(s,u.t))return btn('pocket-help','Full · 2/2');
  const locked=upgradeTargets(s,u.t)?.length===0;
  const trade=u.c&&walletFull(s),affordable=canAffordUpgrade(s,u);
  const label=locked?(u.t==='rank'?'Need a pair':'All boosted'):!affordable?'Need':trade?'Trade':'Buy';
@@ -683,7 +685,7 @@ function upgradeView(){
   conciergeButton()+(canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
   '<div class="layout upgrade-layout"><div class="upgrade-offers">'+
-  cardsRow+
+  cardsRow+perkStrip(s)+
   '<div class="cardset perk-set" role="group" aria-label="Other upgrades">'+perks+'</div></div>'+
   '<aside class="right box">'+walletMini()+'</aside></div>'+
   '<div class="shop-summary box gutter"><div aria-live="polite">'+
@@ -727,7 +729,7 @@ function upgradeDialog(i,target){
   (next.points!==s.points?row('Trip balance after',pts(next.points)):'')+
   (next.credits!==s.credits?row('Credits left',cr(next.credits)):'')+
   (changedBudget?row('Week '+(s.week+1)+' budget',cr(next.credits+income(next))):'')+'</div>':'';
- dialog(u.title,(u.c?cardSheet(u.c,s):'')+(u.desc&&!trade?'<p>'+u.desc+'</p>':'')+
+ dialog(u.title,(u.c?cardSheet(u.c,s):perkArt(u.t))+(u.desc&&!trade?'<p>'+u.desc+'</p>':'')+
   (choices?upgradePicker(i,u,choices,target):'')+summary,
   btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),u.c&&choices?'Confirm trade':'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
  if(picking){
@@ -773,9 +775,10 @@ function render(top=false){
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
  '<h3>Build your wallet</h3><p>Start with 1 of 3 cards, or pick 3 in Custom Mode. Between weeks, reveal one card free and buy it for 4,000 PT. Tap or drag to sell for '+cr(SALE_PRICE)+'. Trades give the same credit. Keep at least one card. After World Tour, Wallet Expansion can add a sixth slot for 20,000 PT.</p>'+
- '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 starts at '+pts(vacationTrip(6).goal)+'. Each new goal increases by 20,000 PT more than the last increase.</p>'+
+ '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and saved perks carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 starts at '+pts(vacationTrip(6).goal)+'. Each new goal increases by 20,000 PT more than the last increase.</p>'+
  '<h3>Upgrade your cards</h3><p>Card boost · +1 PT/CR once per card per run.<br>Family status · +1 PT/CR on every card in a family while you hold 2+.</p>'+
- '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
+ '<h3>Perks</h3><p>Three random offers between weeks. Hold two single-use perks across trips. Tap one to inspect or discard. Week perks activate automatically next week.</p>'+
+ '<h3>Choose a card</h3><p>Tap a deal, then a card. Double Dip lets two cards earn on one purchase. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Weekly promotion</h3><p>Add the promo rate to your card rate. All cards share the first '+cr(PROMO_CAP)+' spent in the featured category each week.</p>'+
  (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
  '<h3>Loyalty · Once per vendor each month</h3><p>Most vendors double the next purchase after you fill their stamps or CR goal. Check Wallet for special rewards.</p>'+
@@ -836,10 +839,14 @@ function showMenu(keep=false){
 // Full payment and Quick Add reserve the same stock and play the same feedback.
 function commitPayment(payment,pos,origin){
   let lines=s.cart.slice();
-  if(pos===-1)lines.push(payment);
+  if(pos===-1){
+   lines.push(payment);
+   if(payment.pair)lines.push({id:payment.id,free:true,card:queued.copy,v:false});
+  }
   else if(lines[pos]?.id===payment.id)lines[pos]=payment;
   else return;
-  const cart=preview(s,lines);
+  let cart;
+  try{cart=preview(s,lines)}catch{say('Check your stock, perks and credits.');return}
   s.cart=lines;close();render();save();
   if(pos===-1){cartAdded(cart,origin);stockFeedback(cart)}
   else{blip(2);cartDialog();pressMark(panel.querySelector('[data-do="edit:'+pos+'"]'))}
@@ -850,7 +857,7 @@ function input(action){
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
  let [k,a,b]=action.split(':'),i=Number(a),acquired;
- if(['add','choose','voucher'].includes(k)){
+ if(['add','choose','voucher','toggle-perk','perk-card'].includes(k)){
   if(!queued||!panel.open)return;
   const state=inGuide?practiceModel(guide).s:s;
   if(inGuide?!['shop','cart'].includes(guide.stage):locked())return;
@@ -961,11 +968,17 @@ function input(action){
   sellCard(s,a);close();blip(3,.14);say('Sold '+a+' · +'+cr(SALE_PRICE));break;
  case 'item':dealModal(i);return;
  case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
- case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);blip(1,.045);return;
+ case 'perk':case 'discard':case 'apply-perk':case 'drop-perk':case 'use-perk':perkAction(k,a,b);return;
+ case 'pocket-help':say('Tap a saved perk to discard it.');return;
+ case 'toggle-perk':case 'perk-card':perkPayment(k,a,b);return;
+ case 'choose':
+  if(queued.dip===a)queued.dip=queued.card||s.wallet.find(c=>c!==a);
+  queued.card=a;dealModal(queued.id,queued.i,true);blip(1,.045);return;
  case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);pressMark(panel.querySelector('[data-do="voucher"]'));return;
  case 'add':{
   let {id,card,v,i:pos}=queued;
   const payment={id,card,v};
+  for(const t of ['free','fake','pair','scale','dip'])if(queued[t])payment[t]=queued[t];
   if(!card)return;
   if(inGuide){learn('add',id+'.'+pos+'.'+card);return}
   commitPayment(payment,pos,pos===-1?addOrigin():null);
@@ -975,7 +988,7 @@ function input(action){
  case 'sidebar-remove':{
   if(inGuide||tab!=='shop'||locked()||panel.open||b!==undefined||!s.cart[i]||String(i)!==a)return;
   const cart=withoutLine(s,a);
-  if(!cart){say('Remove a later item first. This purchase funds it.');return}
+  if(!cart){say('Remove the dependent purchase first.');return}
   const list=app.querySelector('.basketlist'),top=list?.scrollTop||0;
   const keyboard=document.activeElement?.matches('.sidebar-remove:focus-visible');
   const name=findDeal(s,s.cart[i].id).title;
@@ -993,12 +1006,17 @@ function input(action){
   if(inGuide||b!==undefined)return;
   const arg=k==='undo-last'?String(s.cart.length-1):a;
   const cart=withoutLine(s,arg);
-  if(!cart)return;
+  if(!cart){say('Remove the dependent purchase first.');return}
   s.cart=cart;save();render();cartDialog(true);
   focusAfterRemoval(panel,arg,cart.length);return;
  }
- case 'pay':{
-  if(!s.cart.length||locked())return;
+ case 'pay':
+ case 'pay-anyway':{
+  if(!s.cart.length||locked()||k==='pay-anyway'&&!panel.open)return;
+  if(k==='pay'&&activePerk(s,'opportunity')&&!s.u.missed&&preview(s).next.u.missed){
+   dialog('Give up Opportunity?',perkArt('opportunity')+'<p>Paying for items outside '+cats[s.cal[s.week-1].cat]+' cancels this week’s ×1.5 bonus.</p>',
+    btn('cart','Review cart')+btn('pay-anyway','Pay anyway','yellow big'));return;
+  }
   const x=checkout(s);s=x.next;save();render();playCheckout(x,()=>receipt(x));return
  }
  case 'exchange':{
@@ -1064,7 +1082,13 @@ function input(action){
  case 'hold':
   if(inGuide||!panel.open||s.phase!=='upgrade'||!has(s,'Concierge'))return;
   holdDeal(s,a==='none'?null:i);close();break;
- case 'finish':shopFront=1;end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();return;
+ case 'finish':{
+  if(s.phase!=='shop'||s.cart.length)return;
+  const bonus=weekReward(s);
+  shopFront=1;end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();
+  if(bonus.pts||bonus.cr)say([bonus.pts?'Opportunity +'+pts(bonus.pts):'',bonus.cr?'Capitalism +'+cr(bonus.cr):''].filter(Boolean).join(' · '));
+  return;
+ }
  case 'reveal':{
   if(inGuide||!canReveal(s))return;
   revealCard(s);shopFront=2;save();render();

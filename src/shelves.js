@@ -69,7 +69,7 @@ function market(x){
  const tools='<div class="shelf-tools">'+btn('offers',ic('index')+'Week guide','plain')+
   (has(s,'Signature')?btn('card:Signature',heart+'<span>Partners</span>','plain partner-key',false,'Signature partners earn 4 PT/CR'):'')+
   sort+viewControl()+btn('end','End week '+s.week,'mobileonly mint')+'</div>';
- return '<div class="layout marketplace"><div class="grow">'+promo+tools+shelfTabs()+firstRunTip('market')+
+ return '<div class="layout marketplace"><div class="grow">'+promo+perkStrip(x.next)+tools+shelfTabs()+firstRunTip('market')+
   (show.length?'<div class="shelves '+layout+'" role="region" aria-label="Weekly deals">'+show.map(d=>product(d,x)).join('')+'</div>':
    '<div class="box empty"><h3>No deals in this category</h3></div>')+'</div>'+side(x)+'</div>';
 }
@@ -85,15 +85,14 @@ function browseShelf(control){
 
 // Keep full conditions in the purchase confirmation.
 function perkTile(u,i){
- const [mark,benefit]={
-  raise:['growth','+1,500 CR/payday · This trip'],
-  rank:['gem','+1 PT/CR · Hold 2+ in family'],
-  mod:['plus','+1 PT/CR · One card'],
-  voucher:['ticket','×1.5 · One purchase'],
-  expand:['wallet','+1 slot · This run']
+ const benefit=perkDefs[u.t]?.short||{
+  raise:'+1,500 CR/payday',rank:'+1 PT/CR · Hold 2+ in family',
+  mod:'+1 PT/CR · One card',voucher:'×1.5 · One purchase',expand:'+1 wallet slot'
  }[u.t];
- return '<article data-upgrade="'+i+'" class="shopcard box col perk-'+u.t+(u.t==='expand'?' expansion-deal':'')+'">'+
-  '<h3 class="row"><span class="perk-icon">'+ic(mark)+'</span>'+(u.t==='expand'?'Rare · ':'')+u.title+'</h3>'+
+ const rare=u.weight===2||u.t==='expand';
+ const duration=u.week?'Next week':u.t==='raise'?'This trip':['expand','mod','rank'].includes(u.t)?'This run':'Single use';
+ return '<article data-upgrade="'+i+'" class="shopcard box col perk-'+u.t+(rare?' rare-perk':'')+(u.t==='expand'?' expansion-deal':'')+'">'+
+  '<h3 class="row">'+perkArt(u.t)+'<span>'+small((rare?'Rare · ':'')+duration)+u.title+'</span></h3>'+
   '<p class="grow">'+benefit+'</p>'+upgradeButton(u,i)+'</article>';
 }
 

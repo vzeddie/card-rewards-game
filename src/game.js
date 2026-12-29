@@ -143,7 +143,7 @@ unlockCard('Equinox','Solstice',5,'6× promo switch',6,'in the promoted category
 unlockCard('Crest','Pinnacle',0,'4× last in stock',4,'on the last unit of an item',(_,d)=>d.stock===1);
 unlockCard('Vista','Pinnacle',0,'4× midrange',4,'on purchases of 1,500–2,499 CR',(_,d)=>d.price>=1500&&d.price<2500);
 unlockCard('Vault','Pinnacle',0,'4× full wallet',4,'on purchases of 1,000+ CR with a full wallet',(s,d)=>walletFull(s)&&d.price>=1000);
-unlockCard('Zenith','Pinnacle',0,'7× big finale',7,'on 2,500+ CR purchases leaving under 500 CR',(s,d)=>d.price>=2500&&s.credits-d.price<500);
+unlockCard('Zenith','Pinnacle',0,'7× big finale',7,'on 2,500+ CR purchases leaving under 500 CR',(s,d)=>d.price>=2500&&s.credits-(d.charge??d.price)<500);
 Object.assign(cards,{
  Overdraft:def('Cycle','2,000 CR credit line','2 PT/CR','Shop down to −2,000 CR. Debt carries over to payday.'),
  Concierge:def('Solstice','Hold an item','2 PT/CR','Between weeks, hold 1 unsold item at its current price.'),
@@ -207,6 +207,61 @@ function redirectPromo(s,cat){
  p.cat=cat;s.u.pivot=true;
 }
 
+// Consumables are pocketed until use. Week perks go straight to the next payday.
+const perkDefs={
+ bogo:{title:'BOGO',fee:1200,short:'Buy one, get one · 0 CR',desc:'Buy two identical items. Choose a card for the free copy. It can add stamps but earns no points or spend.'},
+ scale:{title:'Economies of Scale',fee:1500,short:'Buy all stock · 10% off',desc:'Buy every remaining copy (2+) as one purchase for 90% of the total. One charge, one stamp. Warehouse counts each unit.'},
+ another:{title:'Another',fee:1800,short:'Reset a used vendor reward',desc:'Restart one redeemed loyalty program from zero. Any active VIP benefit there ends.'},
+ fake:{title:'Counterfeit',fee:4000,weight:2,short:'Pay half · Earn in full',desc:'Pay 50% for one item. Score and build vendor spending at full price.'},
+ capitalism:{title:'Capitalism',fee:2500,week:true,short:'Finish under 100 CR · 20% back',desc:'End next week with 0–99 CR. Get 20% of credits spent on items back. Debt does not qualify.'},
+ opportunity:{title:'Opportunity',fee:3500,week:true,short:'Promo category only · ×1.5',desc:'Next week, buy only from the promoted category across all checkouts. Collect 50% extra purchase points at week end.'},
+ restock:{title:'Restock',fee:1500,short:'Refill one item',desc:'Restore one item to its opening stock this week, even if sold out.'},
+ dip:{title:'Double Dip',fee:5000,weight:2,short:'Two cards · One charge',desc:'Earn both cards’ rates and effects on one item. Promotions and vendor rewards apply once.'},
+ spree:{title:'Shopping Spree',fee:3000,week:true,short:'+0.25× per new category',desc:'Next week, chain distinct categories across checkouts. ×1 → ×1.25 → ×1.5 → ×1.75 → ×2. A repeat restarts the chain.'}
+};
+const pocketCount=s=>(s.voucher||0)+(s.pocket?.length||0);
+const pocketFull=(s,t)=>s.poolVersion>=5&&(t==='voucher'||(perkDefs[t]&&!perkDefs[t].week))&&pocketCount(s)>=2;
+function spendPerk(s,t){
+ if(t==='voucher'&&s.voucher){s.voucher--;return}
+ const i=s.pocket?.indexOf(t)??-1;
+ if(i<0)throw Error('Missing perk');
+ s.pocket.splice(i,1);
+}
+function usePerk(s,t,target){
+ if(s.practice||s.cart.length||!['shop','upgrade'].includes(s.phase))throw Error('Empty your cart first');
+ if(target===undefined){spendPerk(s,t);return}
+ if(s.phase!=='shop')throw Error('Not shopping');
+ const d=findDeal(s,target);
+ if(t==='restock'&&d&&d.stock<d.initial){
+  spendPerk(s,t);d.stock=d.initial;
+ }else if(t==='another'&&s.loyal[target]?.spent){
+  spendPerk(s,t);delete s.loyal[target];
+ }else throw Error('Unavailable target');
+ s.log.push({week:s.week,kind:perkDefs[t].title+' · '+(d?.title||target),cr:0,pts:0});
+}
+function perkDraw(s,choices){
+ const r=rng(monthSeed(s),'perks',s.week);
+ const pool=choices.concat(Object.entries(perkDefs).map(([t,o])=>({t,...o,unit:'points'})));
+ const draw=[];
+ while(draw.length<3){
+  const u=pick(r,pool.flatMap(o=>Array(o.weight||6).fill(o)));
+  draw.push(u);pool.splice(pool.indexOf(u),1);
+ }
+ return draw;
+}
+const activePerk=(s,t)=>!!s.u.active?.includes(t);
+function weekReward(s){
+ const pts=activePerk(s,'opportunity')&&!s.u.missed?Math.round((s.u.earned||0)*.5):0;
+ const cr=activePerk(s,'capitalism')&&s.credits>=0&&s.credits<100?Math.floor((s.u.spent||0)/5):0;
+ return {pts,cr};
+}
+// A quote separates the real charge from spend used for card and vendor effects.
+function chargeFor(d,line){
+ const qty=line.scale?d.stock:1;
+ const price=line.free?0:line.scale?Math.round(d.price*qty*.9):d.price;
+ return {qty,price,charge:line.fake?Math.ceil(price/2):price};
+}
+
 function upgradeTargets(s,t){
  if(t==='mod')return s.wallet.filter(c=>!s.bonus[c]);
  if(t==='rank')return s.wallet.filter(c=>familyComplete(s,cards[c].family));
@@ -218,7 +273,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=4;
+const currentPoolVersion=5;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){
@@ -231,7 +286,7 @@ const loyaltyFactor=m=>merchants[m].multiplier||2;
 function earnsLoyalty(s,d,l){
  const a=loyaltyRule(d.shop,s);
  if(l.spent||a.plain)return false;
- if(a.bulk)return (l.units?.[d.img]||0)+1>=a.goal;
+ if(a.bulk)return (l.units?.[d.img]||0)+(d.qty||1)>=a.goal;
  if(a.flyer)return !l.weeks?.includes(s.week)&&l.count+1>=a.goal;
  if(a.cashback||a.vipRate)return l.count+d.price>=a.goal;
  return l.count>=a.goal;
@@ -300,7 +355,7 @@ function continuePassport(s){
 function travel(s,trip,vacation){
  const {seed,mode,starters,signaturePartners,unlocks,wallet,credits,bonus,rank,voucher}=s;
  const next={v:1,poolVersion:s.poolVersion,campaign:true,trip,seed,mode,starters:[...starters],signaturePartners:[...signaturePartners],
-  unlocks:[...unlocks],wallet:[...wallet],credits,bonus:{...bonus},rank:{...rank},voucher,
+  unlocks:[...unlocks],wallet:[...wallet],credits,bonus:{...bonus},rank:{...rank},voucher,...(s.pocket?{pocket:[...s.pocket]}:{}),
   ...(s.expanded?{expanded:true}:{}),...(vacation?{vacation}:{}),
   completed:[...s.completed,{trip:s.trip,...(s.vacation?{vacation:s.vacation}:{}),points:s.points,credits,log:s.log}],
   week:1,points:0,raise:0,roll:0,weights:[...s.weights],influenceCarried:true,loyal:{},cart:[],log:[],
@@ -343,6 +398,11 @@ function startWeek(s){
  // Trio is a monthly offer. Keep its stamps when weekly promotions reset.
  s.u={cap:0,season:0,used:[],marks:s.u?.marks||{},offers:[],summit:false,crown:false,partner:false,companion:false,converted:false,diverse:s.u?.diverse||false,rerolls:0,influenced:false};
  // Shuffle the same pool so eligible cards keep their original seeded categories.
+ if(s.poolVersion>=5){
+  for(const d of s.deals)d.initial=d.stock;
+  if(s.nextPerks?.length)s.u.active=s.nextPerks;
+  delete s.nextPerks;
+ }
  s.exclusive={};
  shuffle(r,runCards(s.unlocks)).forEach((c,k)=>{
   const pts=cards[c].weeklyPT;
@@ -355,35 +415,54 @@ function startWeek(s){
 const findDeal=(s,id)=>s.deals.find(d=>d.id===id);
 function loyalty(s,m){return s.loyal[m]||{count:0,spent:false}}
 function transact(s,line){
- const d=findDeal(s,line.id),c=line.card,u=s.u,cal=s.cal[s.week-1];
- if(!d||!has(s,c)||d.stock<1||d.price>spendingPower(s)||s.phase!=='shop'||(line.v&&s.voucher<1))throw Error('Unavailable purchase');
- const {cat,price:p,shop}=d, m=loyaltyRule(shop,s),l=loyalty(s,shop),featured=cat===cal.cat, f=cards[c].family;
+ const item=findDeal(s,line.id),c=line.card,u=s.u,cal=s.cal[s.week-1];
+ if(!item||!has(s,c)||item.stock<1||s.phase!=='shop'||(line.v&&s.voucher<1))throw Error('Unavailable purchase');
+ const {qty,price:p,charge}=chargeFor(item,line);
+ const applied=['scale','fake','dip'].filter(t=>line[t]);
+ if(line.free)applied.push('bogo');
+ if(charge>spendingPower(s))throw Error('Unavailable purchase');
+ if(applied.some(t=>!s.pocket?.includes(t))||
+    (line.free&&(u.bogoReady!==item.id||line.pair||line.v||applied.length>1))||
+    (line.pair&&(line.scale||line.fake||item.stock<2||!s.pocket?.includes('bogo')))||
+    (line.scale&&(qty<2||qty!==line.scale||line.fake))||
+    (line.dip&&(!has(s,line.dip)||line.dip===c)))throw Error('Invalid perk combination');
+ for(const t of applied)spendPerk(s,t);
+ delete u.bogoReady;
+ if(line.pair)u.bogoReady=item.id;
+ const d=applied.length?{...item,price:p,charge,qty,stock:qty>1?1:item.stock}:item;
+ const {cat,shop}=d,m=loyaltyRule(shop,s),l=loyalty(s,shop),featured=cat===cal.cat;
+ const paying=line.dip?[c,line.dip]:[c];
  let details=[],sum=0;
  const add=(text,n)=>{sum+=n;details.push([text,n])},mult=(text,k)=>{sum=Math.round(sum*k);details.push([text,'×'+k])};
- let rate=specialRates[c]?.(s,d,l,featured)??2,part=p;
- if(c==='Trio'&&cat<=1)rate=3;
- if(c==='Signature'&&partner(s,shop))rate=4;
- if(c==='Seasonal'&&featured&&u.season<SEASON_CAP){rate=5;part=Math.min(SEASON_CAP-u.season,p);u.season+=part}
- if(c==='Summit'&&p>=2500&&!u.summit){rate=6;part=Math.min(4000,p);u.summit=true}
- add(c+' · '+rate+'× on '+money(part),rate*part);
- if(part<p)add('Remaining credits · 2×',2*(p-part));
- if(s.rank[f]&&familyComplete(s,f))add(f+' status · +'+s.rank[f]+'/cr',s.rank[f]*p);
- if(s.bonus[c])add(c+' mod · +'+s.bonus[c]+'/cr',s.bonus[c]*p);
- if(m.vipRate&&l.spent)add(shop+' VIP · +'+m.vipRate+'/cr',m.vipRate*p);
- if(featured&&u.cap<PROMO_CAP){let amt=Math.min(p,PROMO_CAP-u.cap);add(cats[cat]+' week · +'+cal.rate+' on '+money(amt),cal.rate*amt);u.cap+=amt}
- const offer=weeklyOffer(s,c);
- if(offer?.cat===cat&&!u.offers.includes(c)){u.offers.push(c);add(c+' exclusive',offer.pts)}
- if(c==='Trio'&&!u.diverse){
-  u.marks[cat]=true;
-  if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
+ if(line.free)add('BOGO · Free item',0);
+ else for(const c of paying){
+  const f=cards[c].family;
+  let rate=specialRates[c]?.(s,d,l,featured)??2,part=p;
+  if(c==='Trio'&&cat<=1)rate=3;
+  if(c==='Signature'&&partner(s,shop))rate=4;
+  if(c==='Seasonal'&&featured&&u.season<SEASON_CAP){rate=5;part=Math.min(SEASON_CAP-u.season,p);u.season+=part}
+  if(c==='Summit'&&p>=2500&&!u.summit){rate=6;part=Math.min(4000,p);u.summit=true}
+  add(c+' · '+rate+'× on '+money(part),rate*part);
+  if(part<p)add('Remaining credits · 2×',2*(p-part));
+  if(s.rank[f]&&familyComplete(s,f))add(f+' status · +'+s.rank[f]+'/cr',s.rank[f]*p);
+  if(s.bonus[c])add(c+' mod · +'+s.bonus[c]+'/cr',s.bonus[c]*p);
+  if(c===line.card&&m.vipRate&&l.spent)add(shop+' VIP · +'+m.vipRate+'/cr',m.vipRate*p);
+  if(c===line.card&&featured&&u.cap<PROMO_CAP){let amt=Math.min(p,PROMO_CAP-u.cap);add(cats[cat]+' week · +'+cal.rate+' on '+money(amt),cal.rate*amt);u.cap+=amt}
+  const offer=weeklyOffer(s,c);
+  if(offer?.cat===cat&&!u.offers.includes(c)){u.offers.push(c);add(c+' exclusive',offer.pts)}
+  if(c==='Trio'&&!u.diverse){
+   u.marks[cat]=true;
+   if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
+  }
  }
  u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id};
  let note='',usedExtra=false,cashback=0,vip=false;
- if(!m.plain&&!l.spent){
+ // A zero-credit copy can fill a punch card without wasting a ready multiplier.
+ if(!m.plain&&!l.spent&&!(line.free&&(m.spend||earnsLoyalty(s,d,l)))){
   const earned=earnsLoyalty(s,d,l);
   if(m.bulk){
    l.units??={};
-   l.units[d.img]=(l.units[d.img]||0)+1;
+   l.units[d.img]=(l.units[d.img]||0)+qty;
    l.count=Math.max(l.count,l.units[d.img]);
    note=shop+' · '+l.units[d.img]+' / 3 identical this week';
   }else if(m.flyer){
@@ -392,7 +471,7 @@ function transact(s,line){
    l.count=l.weeks.length;
    note=shop+' · '+l.count+' / '+m.goal+' weeks'+(repeat?' · Already visited':'');
   }else if(!earned||m.cashback||m.vipRate){
-   const extra=c==='Signature'&&partner(s,shop)&&!u.partner;
+   const extra=paying.includes('Signature')&&partner(s,shop)&&!u.partner;
    l.count=Math.min(m.goal,l.count+(m.spend?p:extra?2:1));if(extra){u.partner=true;usedExtra=true}
    note=l.count>=m.goal?shop+' · next purchase earns '+loyaltyFactor(shop)+'×':shop+' · '+money(l.count)+' / '+money(m.goal)+(m.spend?' cr':' stamps');
   }
@@ -403,7 +482,7 @@ function transact(s,line){
    }else if(m.vipRate){
     vip=true;note='VIP active · +'+m.vipRate+' PT/CR on future '+shop+' stays this month';
    }else{
-    const plus=c==='Companion'&&!u.companion;
+    const plus=paying.includes('Companion')&&!u.companion;
     mult(shop+' loyalty'+(plus?' + Companion':''),loyaltyFactor(shop)+(plus ? 0.5 : 0));if(plus)u.companion=true;
     note=shop+' bonus redeemed';
    }
@@ -419,11 +498,22 @@ function transact(s,line){
    s.loyal[other]={count:pass.count+1,spent:false};shared.push(other);
   }
  }
- if(c==='Crown'&&p>=3000&&u.used.length>=2&&!u.crown){mult('Crown sequence',1.5);u.crown=true}
+ if(paying.includes('Crown')&&p>=3000&&u.used.length>=2&&!u.crown){mult('Crown sequence',1.5);u.crown=true}
  if(line.v){mult('Gold voucher',1.5);s.voucher--}
- if(p>=500&&!u.used.includes(c))u.used.push(c);
- d.stock--;s.points+=sum;s.credits+=cashback-p;
- return {week:s.week,kind:d.title,shop,card:c,id:d.id,cr:-p,pts:sum,details,note,...(shared.length?{shared}:{}),
+ if(p>=500)for(const card of paying)if(!u.used.includes(card))u.used.push(card);
+ if(activePerk(s,'spree')){
+  if(!u.chain||u.chain.includes(cat))u.chain=[];
+  u.chain.push(cat);
+  if(u.chain.length>1&&p)mult('Shopping Spree',1+(u.chain.length-1)*.25);
+ }
+ if(activePerk(s,'opportunity')){
+  if(!featured)u.missed=true;
+  u.earned=(u.earned||0)+sum;
+ }
+ if(activePerk(s,'capitalism'))u.spent=(u.spent||0)+charge;
+ item.stock-=qty;s.points+=sum;s.credits+=cashback-charge;
+ return {week:s.week,kind:d.title,shop,card:c,id:d.id,cr:charge?-charge:0,pts:sum,details,note,...(shared.length?{shared}:{}),
+  ...(applied.length?{applied}:{}),...(line.dip?{second:line.dip}:{}),...(line.fake?{face:p}:{}),...(qty>1?{qty}:{}),
   ...(cashback?{cashback}:{}),...(vip?{vip}:{}),
   stamps:{count:l.count,spent:l.spent,extra:usedExtra,...(l.weeks?{weeks:l.weeks}:{})}};
 }
@@ -439,6 +529,7 @@ function pay(s,amount,unit,kind){
 }
 function checkout(s){
  if(!s.cart.length)throw Error('Empty cart');
+ if(s.cart.some((a,i)=>a.pair&&!s.cart[i+1]?.free))throw Error('Missing BOGO copy');
  const x=preview(s);
  for(const row of x.rows){
   x.next.log.push(row);
@@ -530,7 +621,7 @@ function sellCard(s,c){
 }
 function canAffordUpgrade(s,u){
  const trade=u.c&&walletFull(s)&&u.unit==='credits'?SALE_PRICE:0;
- return s[u.unit]+trade>=u.fee;
+ return !pocketFull(s,u.t)&&s[u.unit]+trade>=u.fee;
 }
 function expansionOffer(s){
  // Use an independent draw. Revealing a card, selling, or reopening cannot reroll it.
@@ -546,7 +637,8 @@ function upgrades(s){
   {t:'raise',title:'Higher payday',desc:'+1,500 CR × '+(WEEKS-s.week)+' payday'+(s.week===WEEKS-1?'':'s')+' left this trip.',fee:6500,unit:'points'},
   {t:'rank',title:'Family status',desc:'+1 PT/CR on each card in a family of 2+.',fee:650,unit:'credits'},
   {t:'mod',title:'Card boost',desc:'+1 PT/CR this run · Once per card.',fee:3000,unit:'points'}];
- const offers=[...pool,...shuffle(r,choices).slice(0,2),{t:'voucher',title:'Gold voucher',desc:'×1.5 on one purchase · Apply in cart.',fee:5500,unit:'points'}]
+ const voucher={t:'voucher',title:'Gold voucher',desc:'×1.5 on one purchase · Apply in cart.',fee:5500,unit:'points'};
+ const offers=pool.concat(s.poolVersion>=5?perkDraw(s,[...choices,voucher]):[...shuffle(r,choices).slice(0,2),voucher]);
  if(expansionOffer(s))offers.push({t:'expand',title:'Wallet Expansion',fee:20000,unit:'points',
   desc:'5 → 6 slots this run, including Endless Vacation.'});
  return offers.map(u=>({...u,sold:s.upgradeShop?.bought.includes(u.c||u.t)??false}));
@@ -572,6 +664,10 @@ function buyUpgrade(s,index,target){
  if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}
  if(t==='mod')s.bonus[target]=1;
  if(t==='voucher')s.voucher++;
+ if(perkDefs[t]){
+  if(perkDefs[t].week)(s.nextPerks??=[]).push(t);
+  else (s.pocket??=[]).push(t);
+ }
  if(t==='card')s.wallet.push(c);
 }
 // Practice and single-purchase callers may still pass an offer on the way out.
@@ -583,5 +679,8 @@ function advance(s,index=-1,target){
 }
 function end(s){
  if(s.phase!=='shop'||s.cart.length)throw Error('Finish cart first');
+ const {pts,cr}=weekReward(s);
+ if(pts){s.points+=pts;s.log.push({week:s.week,kind:'Opportunity',pts,cr:0})}
+ if(cr){s.credits+=cr;s.log.push({week:s.week,kind:'Capitalism',pts:0,cr})}
  s.phase=s.week===4?'done':'upgrade';
 }

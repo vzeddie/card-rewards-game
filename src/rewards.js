@@ -75,17 +75,18 @@ function rewardLabel(r,k,n){
  const category=cats[merchants[r.shop]?.cat]||'';
  const base=k.match(/ · ([\d.]+)× on ([0-9,]+)$/);
  if(base){
-  const why=r.card==='Signature'&&Number(base[1])===4?'Partner':r.card==='Trio'&&+base[1]===3?category:r.card;
+  const owner=k.split(' · ')[0];
+  const why=owner==='Signature'&&Number(base[1])===4?'Partner':owner==='Trio'&&+base[1]===3?category:owner;
   return why+' · '+base[1]+' pts/cr on '+base[2]+' cr';
  }
  if(k.startsWith('World tour'))return 'World tour · +2 pts/cr';
  if(k.startsWith('Resort week'))return 'Resort week · loyalty bonus';
  if(k.startsWith('Remaining credits'))return '2 pts/cr on the last '+cr(n/2);
- if(k.includes(' mod ·'))return 'Card boost · +'+(n/-r.cr)+' per credit';
- if(k.includes(' status ·'))return cards[r.card].family+' status · +'+(n/-r.cr)+' per credit';
+ if(k.includes(' mod ·'))return (r.second?k.split(' mod')[0]+' boost':'Card boost')+' · +'+(n/(r.face||-r.cr))+' per credit';
+ if(k.includes(' status ·'))return k.split(' status')[0]+' status · +'+(n/(r.face||-r.cr))+' per credit';
  const promo=k.match(/week · \+(\d+) on ([0-9,]+)/);
  if(promo)return category+' · +'+promo[1]+' per credit on '+promo[2]+' cr';
- if(k.includes('exclusive'))return r.card+' · First '+category.toLowerCase()+' purchase this week';
+ if(k.includes('exclusive'))return k.split(' exclusive')[0]+' · First '+category.toLowerCase()+' purchase this week';
  if(k.includes('three categories'))return 'Trio · 3 categories this month';
  if(k.includes(' loyalty'))return merchName(r.shop)+' loyalty'+(k.includes('Companion')?' + Companion':'');
  if(k==='Crown sequence')return 'Crown · 2 cards used first';
@@ -108,7 +109,7 @@ function rewardNote(r,previewing=false){
 }
 function breakdown(r,showNote=true){
  let running=0;
- return '<div class="steps">'+r.details.map(([k,n])=>{
+ return perkReceipt(r)+'<div class="steps">'+r.details.map(([k,n])=>{
   const before=running,flat=typeof n==='number';
   running=flat?running+n:Math.round(running*Number(n.slice(1)));
   return row(rewardLabel(r,k,n)+(flat?'':' <b>'+n+'</b>'),ptChip('+'+pts(running-before)),flat?'':'mult-line')
@@ -122,7 +123,7 @@ function paymentOffer(d,prior,receipt){
  const bulk=a.bulk,count=bulk?(l.units?.[d.img]||0):l.count;
  const intro=receipt&&(a.cashback||a.vipRate)?(l.spent?programNames[d.shop]:loyaltyText(prior,d.shop)):due?(a.cashback?'Cashback · +'+cr(a.cashback):a.vipRate?'Unlock VIP':'Loyalty reward · '+factor):
   bulk&&!l.spent?count+' / 3 identical':loyaltyText(prior,d.shop);
- return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+categoryMark(d.cat)+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
+ return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+categoryMark(d.cat)+cats[d.cat])+'</div><b>'+cr(d.charge??d.price)+'</b></div>'+
   (a.plain||inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+punches(d.shop,count,l.spent,prior)+intro+'</summary><p>'+stampRule(d.shop,prior)+'</p>'+
   small((stampVendor(d.shop,prior)?'1 stamp per item · ':'')+'Once per month')+'</details>')+
   (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?ic('tag')+cats[d.cat]+' week · +'+promo.rate+' PT/CR on '+cr(Math.min(remaining,d.price)):'Weekly bonus used up')+'</div>':'');
@@ -136,8 +137,8 @@ function printedRate(prior,line){
  return base.includes(' on ')?base.split(' on ')[0]+' · split':base;
 }
 function tender(name,d,prior,can,current){
- const chosen=name===queued.card,offer=offerMatches(prior,d,name);
- const rate=can&&!inGuide?printedRate(prior,{...queued,card:name}):'';
+ const chosen=name===queued.card,offer=!queued.free&&offerMatches(prior,d,name);
+ const rate=queued.free?'0 CR':can&&!inGuide?printedRate(prior,{...queued,card:name,dip:null}):'';
  const label=['Pay with '+name,rate,chosen?'selected':'',current?'current':'',offer?'weekly offer':''].filter(Boolean);
  return '<button type="button" data-do="choose:'+name+'" aria-pressed="'+chosen+'" aria-label="'+label.join(' · ')+
   '" style="--stripe:'+color(name)+'" class="tender '+(chosen?'selected':'')+'">'+
@@ -148,8 +149,8 @@ function tender(name,d,prior,can,current){
 }
 function dealModal(id,i=-1,again=false){
  const state=inGuide?practiceModel(guide).s:s;
- if(!again)queued={id,i,card:null,v:i>=0&&state.cart[i].v};
- const d=findDeal(state,id),list=state.cart.slice(),pos=i<0?list.length:i;
+ if(!again)queued={...(i>=0?state.cart[i]:{}),id,i,card:null,v:i>=0&&state.cart[i].v};
+ const list=state.cart.slice(),pos=i<0?list.length:i;
  const prior=preview(state,list.slice(0,pos)).next;
  if(i>=0)list.splice(i,1);
  // Editing changes the card, never the item or its price. A later row
@@ -159,8 +160,10 @@ function dealModal(id,i=-1,again=false){
   dialog(dealName(d),'<p>'+(d.stock?'All remaining copies are in your cart.':'Sold out for this week.')+'</p>',btn('close','Back')+(d.stock?btn(review,'Review cart','yellow big'):''));
   return;
  }
- const can=d.price<=spendingPower(available),c=queued.card;
- const balance=i>=0?preview(state).next.credits:prior.credits-d.price+
+ const original=findDeal(available,id);
+ const d={...original,...chargeFor(original,queued)};
+ const can=d.charge<=spendingPower(available),c=queued.card;
+ const balance=i>=0?preview(state).next.credits:prior.credits-d.charge+
   (earnsLoyalty(prior,d,loyalty(prior,d.shop))?(merchants[d.shop].cashback||0):0);
  const after=copy(prior);
  const r=c&&can?transact(after,queued):null;
@@ -168,11 +171,13 @@ function dealModal(id,i=-1,again=false){
   state.wallet.map(name=>tender(name,d,prior,can,i>=0&&state.cart[i].card===name)).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+(weeklyOffer(prior,c)?' rules & offers':' rules'))+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
  let submit=btn('add',ic('cart')+(i<0?'Add to cart':'Update cart'),'yellow big',!can||!r);
- if(i<0&&can&&!inGuide&&quickAdd.enabled)submit='<span class="quick-submit" data-quick-id="'+id+'">'+submit+'</span>';
+ if(i<0&&can&&!inGuide&&quickAdd.enabled&&!queued.pair&&!queued.fake&&!queued.scale&&!queued.dip)submit='<span class="quick-submit" data-quick-id="'+id+'">'+submit+'</span>';
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
-  (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
+  (!can?'<div class="warn">Short by '+cr(d.charge-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&balance<0?small('Overdraft · '+cr(-balance)+' owed at next payday'):'')+
-  (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
+  paymentPerks(state,original)+
+  (queued.fake?small('Earn on '+cr(d.price)):queued.scale?small(d.qty+' units · One purchase'):queued.free?small('BOGO · Stamps only'):'' )+
+  (!queued.free&&state.voucher>list.filter(a=>a.v).length?btn('voucher',perkArt('voucher')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
   (r?effectPreview(r,prior,after)+(i>=0?changedAssignments(state,queued):'')+rules:''),
   btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+submit,again);
  if(again){
@@ -188,6 +193,7 @@ function dealModal(id,i=-1,again=false){
 // Translate scorer terms only. Numeric contributions belong exclusively to receipts.
 function effectTerms(r){
  const terms=[];
+ if(r.applied?.includes('bogo'))return ['BOGO · 0 CR'];
  for(const [key,value] of r.details){
   const base=key.match(/ · ([\d.]+)× on ([\d,]+)$/);
   if(base){
@@ -195,7 +201,7 @@ function effectTerms(r){
    terms.push(base[1]+' PT/CR'+(split?' on '+base[2]+' CR · 2 PT/CR on the rest':''));
   }else if(typeof value==='string'){
    terms.push(value+' '+(key.includes(' loyalty')?merchName(r.shop)+' loyalty'+(key.includes('Companion')?' + Companion':''):key));
-  }else if(key.includes('exclusive'))terms.push(offerSeal(r.card,'Weekly offer'));
+  }else if(key.includes('exclusive'))terms.push(offerSeal(key.split(' exclusive')[0],'Weekly offer'));
   else if(key.includes('three categories'))terms.push('Trio bonus unlocked');
   else if(key.includes('week ·'))terms.push(key.replace(' on ',' PT/CR on ')+' CR');
   else if(key.endsWith('/cr'))terms.push(key.replace(' mod ·',' boost ·').replace('/cr',' PT/CR'));
@@ -245,5 +251,5 @@ function effectPreview(r,prior,after){
    (r.stamps.extra?(delta===2?' · Signature extra':' · extra stamp used, only one fits'):'')+
    (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×'+loyaltyFactor(r.shop):'')+'</span>');
  }
- return '<div class="ticket effects col" role="status"><b class="effect-title">'+ic(cardMarks[r.card])+' '+r.card+' effects</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
+ return '<div class="ticket effects col" role="status"><b class="effect-title">'+emblem(r.card)+' '+r.card+(r.second?' + '+r.second:'')+' effects</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
 }

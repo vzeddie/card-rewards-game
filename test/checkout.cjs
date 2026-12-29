@@ -885,6 +885,44 @@ const samples=vm.runInContext(String.raw`(()=>{
    samples++;
   }
  }
+ // A free copy keeps its own card through edits, reload and removal.
+ assert.deepEqual([...emblemOrder].sort(),[...allNames].sort());
+ assert.equal(new Set(allNames.map(emblem)).size,34);
+ assert.equal(new Set(perkOrder.map(perkArt)).size,14);
+ s=newRun('JOY61',['Trio','Signature','Seasonal']);s.points=16000;goto('shop');input('finish');
+ assert.deepEqual(upgrades(s).slice(2).map(u=>u.t),['fake','bogo','spree']);
+ for(const i of [2,3,4]){input('upgrade:'+i);input('buy:'+i)}
+ input('next');assert(activePerk(s,'spree'));assert.equal(pocketCount(s),2);
+ input('item:0');input('choose:Trio');input('toggle-perk:bogo');input('perk-card:copy:Signature');input('add');
+ assert.deepEqual(s,loadSave());input('cart');assert.doesNotMatch(popup(),/-0 cr/);
+ assert.equal(s.cart[1].card,'Signature');assert.equal(preview(s).rows[1].pts,0);
+ input('edit:1');input('choose:Seasonal');input('add');assert.equal(s.cart[1].card,'Seasonal');
+ const pair=copy(s);input('remove:0');assert.equal(s.cart.length,0);assert.equal(pocketCount(s),2);
+ s=pair;input('remove:1');assert.equal(s.cart.length,1);assert(!s.cart[0].pair);
+ assert.equal(pocketCount(preview(s).next),2);input('close');
+ // Two consumables can share one charge. The animation reconstructs both rates.
+ s=newRun('DOUBLE',['Summit','Crown','Trio'],'cruise','custom',rewardIds);s.pocket=['fake','dip'];
+ findDeal(s,5).price=3200;s.credits=1600;s.u.used=['Crown','Trio'];goto('shop');
+ input('item:5');input('toggle-perk:fake');input('choose:Summit');input('toggle-perk:dip');
+ input('perk-card:dip:Crown');input('add');
+ const combined=preview(s).rows[0];assert.equal(combined.second,'Crown');assert.equal(combined.face,3200);
+ assert.equal(checkoutSteps(combined).at(-1).total,combined.pts);assert.equal(combined.cr,-1600);
+ input('cart');input('pay');assert.equal(pocketCount(s),0);assert.equal(s.credits,0);
+ input('close');
+ // Week-end reward requires confirmation before committing a non-promo item.
+ s=newRun('WEEKLY',['Trio']);s.u.active=['opportunity'];s.cal[0].cat=0;goto('shop');
+ input('item:0');input('choose:Trio');input('add');input('cart');input('pay');input('close');
+ const firstPts=s.points;
+ input('item:4');input('choose:Trio');input('add');input('cart');input('pay');
+ assert.match(popup(),/Give up Opportunity/);assert.equal(s.points,firstPts);assert(!s.u.missed);
+ input('cart');input('remove:0');input('close');input('finish');assert.equal(s.points,firstPts+Math.round(firstPts/2));
+ s=newRun('SUPPLY',['Trio']);s.pocket=['scale','restock'];goto('shop');
+ input('item:0');input('toggle-perk:scale');input('choose:Trio');input('add');input('cart');input('pay');input('close');
+ assert.equal(findDeal(s,0).stock,0);input('perk:restock');input('apply-perk:restock:0');input('use-perk:restock:0');
+ assert.equal(findDeal(s,0).stock,findDeal(s,0).initial);assert.equal(pocketCount(s),0);
+ s.pocket=['another'];s.loyal.Orchard={count:3,spent:true};
+ input('perk:another');input('apply-perk:another:Orchard');input('use-perk:another:Orchard');
+ assert(!s.loyal.Orchard);assert.equal(pocketCount(s),0);
  return samples;
 })()`,context);
 console.log('Effect previews, edits, removals, Navigator, receipt playback, repeated pay and '+samples+' stacked checkouts passed');

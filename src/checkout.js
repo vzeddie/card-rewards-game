@@ -5,11 +5,11 @@ let checkoutPlaying=null;
 // Re-express that subtotal as base on all spend and only the earned uplift.
 // Never re-run conditions against the already advanced wallet or cap counters.
 function checkoutSteps(r){
- const spend=-r.cr,baseRate=2;
+ const spend=r.face||-r.cr,baseRate=2;
  const remainder=r.details[1]?.[0].startsWith('Remaining credits');
  const subtotal=r.details[0][1]+(remainder?r.details[1][1]:0);
  const base=spend*baseRate,extra=subtotal-base;
- const steps=[{kind:'base',before:0,total:base,factor:1,rate:baseRate,label:'Base · '+cr(spend)}];
+ const steps=[{kind:'base',before:0,total:base,factor:1,rate:spend?baseRate:0,label:spend?'Base · '+cr(spend):'BOGO · Free'}];
  if(extra>0){
   const eligible=spend-(remainder?r.details[1][1]/baseRate:0);
   const reason=r.card==='Signature'?'Partner':r.card;
@@ -25,7 +25,7 @@ function checkoutSteps(r){
   const promo=k.match(/week · \+(\d+) on ([0-9,]+)/);
   const rate=promo?Number(promo[1]):k.includes('/cr')?value/spend:0;
   const label=rewardLabel(r,k,value);
-  const reason=kind==='trio'?'Trio · 3 categories':kind==='offer'?r.card+' offer':
+  const reason=r.second&&k.startsWith(r.second+' · ')?'Double Dip · '+r.second:kind==='trio'?'Trio · 3 categories':kind==='offer'?k.split(' exclusive')[0]+' offer':
    promo?cats[merchants[r.shop].cat]+' week · '+promo[2]+' cr':factor>1?label:label.split(' · ')[0];
   steps.push({before,total,rate,factor,kind,label:reason});
  }
@@ -174,6 +174,7 @@ function burst(type,count,speed){
  host.append(fragment);
 }
 function rewardArt(r,hit){
+ if(hit.kind==='base'&&r.applied?.includes('bogo'))return '<div class="gold-rip">'+perkArt('bogo')+' Free copy</div>';
  if(hit.kind==='loyalty'){
   const pass=merchantSign(r.shop)+(r.stamps?.weeks?flightWeeks(r.stamps.weeks):punches(r.shop,loyaltyRule(r.shop,activePool()).goal));
   return [0,1].map(()=>'<div class="stamp-split">'+pass+'</div>').join('');
@@ -184,7 +185,8 @@ function rewardArt(r,hit){
   return '<div class="payout-slip '+(isBase?'base-slip':'extra-slip')+'">'+icon+
    (isBase?'Base':'Bonus')+' <b>+'+money(hit.total-hit.before)+' PT</b></div>';
  }
- if(hit.kind==='voucher')return '<div class="gold-rip">'+ic('gift')+' Gold voucher</div>';
+ if(hit.kind==='voucher')return '<div class="gold-rip">'+perkArt('voucher')+' Gold voucher</div>';
+ if(hit.label==='Shopping Spree')return '<div class="gold-rip">'+perkArt('spree')+' Shopping Spree</div>';
  if(hit.kind==='crown')return '<div class="gold-rip">'+ic('crown')+' Crown</div>';
  return '';
 }
@@ -311,7 +313,7 @@ function runSwipe(play){
  const fill=$('tripFill'),balance=$('tripNow'),starts=trip.start+play.credit;
  const chain=$('chainRoll');
  chain.replaceChildren();
- $('paying').innerHTML='Paying '+(index+1)+' of '+rows.length+' · '+paidCard(r.card)+'<span class="sr-edit"> · '+r.kind+'</span>';
+ $('paying').innerHTML='Paying '+(index+1)+' of '+rows.length+' · '+paidCard(r.card)+(r.second?' + '+r.second:'')+'<span class="sr-edit"> · '+r.kind+'</span>';
  $('bursts').replaceChildren();settlement.querySelector('.till').style.setProperty('--pace',pace);
  $('trail').replaceChildren();
  const swipe=$('swipeCard');
@@ -321,7 +323,7 @@ function runSwipe(play){
  stage.className='paystage'+(big?' high':'');
  stage.dataset.beat='start';stage.style.setProperty('--power',0);
  $('hitBadge').textContent='';
- $('rewardArt').innerHTML='<div class="payout-slip spend-slip" style="--beat:'+steps[0].at+'ms">'+coin+'−'+money(-r.cr)+' CR</div>';
+ $('rewardArt').innerHTML='<div class="payout-slip spend-slip" style="--beat:'+steps[0].at+'ms">'+coin+(r.cr?'−'+money(-r.cr)+' CR':'BOGO · 0 CR')+'</div>';
  number.textContent='';total.textContent=pts(play.credit);
  $('hitReason').textContent=merchName(r.shop);
  $('printPass').hidden=true;

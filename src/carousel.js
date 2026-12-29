@@ -26,7 +26,7 @@ function carouselFace(c){
  if(!c)return '<div class="plastic mystery-face"><b>?</b></div>';
  const family=cards[c].family;
  return '<div class="plastic face-'+family+'" style="--color:'+color(c)+'">'+
-  row('<span class="sticker">'+lettering(family,family)+'</span>',c==='Signature'?heart:ic(cardMarks[c]))+
+  row('<span class="sticker">'+lettering(family,family)+'</span>','')+emblem(c)+
   '<div class="row chip-row"><div class="token"></div>'+ic('waves')+'</div>'+
   '<b>'+cardName(c)+'</b></div>';
 }

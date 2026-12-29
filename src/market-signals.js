@@ -16,7 +16,7 @@ Object.assign(paths,{
 const hasWeeklyOffer=x=>x.wallet.some(c=>weeklyOffer(x,c));
 const offerMatches=(state,d,c)=>weeklyOffer(state,c)?.cat===d.cat&&!state.u.offers.includes(c);
 const offerLine=r=>r.details.some(([key])=>key.includes('exclusive'));
-const offerPosition=(rows,c)=>rows.findIndex(r=>r.card===c&&offerLine(r));
+const offerPosition=(rows,c)=>rows.findIndex(r=>r.details.some(([k])=>k===c+' exclusive'));
 function offerSeal(c,label=c){
  return '<span class="offer-seal" style="--brand:'+color(c)+'">'+ic(cardMarks[c])+'<span>'+label+'</span></span>';
 }
