@@ -40,10 +40,11 @@ function categoryProgress(x){
 }
 function cardRules(c,x,showFace=false){
  const a=weeklyOffer(x,c);
+ const showProgress=c!=='Trio'&&(c!=='Seasonal'||seasonalWeek(x).left<SEASON_CAP);
  return (showFace?cardSheet(c,x):cardTerms(c,x))+
   (c==='Signature'?partnerList(x):c==='Trio'?categoryProgress(x):'')+
   (c==='Crown'?small('Setup cards this week · '+(x.u.used.join(', ')||'None')):'')+
-  (c!=='Trio'?'<b>'+cardProgress(c,x)+'</b>':'')+
+  (showProgress?'<b>'+cardProgress(c,x)+'</b>':'')+
   (!a?'':x.phase==='upgrade'?small(exclusive(c,x)):a.cat>=0?'<div class="subtle">'+offerSeal(c)+' <b>Weekly offer</b><p>'+
    (!inGuide&&!s.u.offers.includes(c)&&x.u.offers.includes(c)?'Reserved for the first matching purchase in your cart.':exclusive(c,x)+(x.u.offers.includes(c)?'.':' on '+c+'.'))+'</p></div>':'');
 }
@@ -202,7 +203,7 @@ function progressClues(r,prior,after){
   if(a.diverse)used('Trio bonus',settled.u.diverse);
   else notes.push('Trio · '+count(a)+'/3 → '+count(b)+'/3 categories'+(a.marks[cat]?' · already counted':''));
  }
- if(c==='Seasonal')notes.push('Seasonal · '+cardProgress(c,after)+' after this purchase'+(cat!==prior.cal[prior.week-1].cat?' · '+cats[cat]+' earns the base rate':''));
+ if(c==='Seasonal'&&a.season!==b.season)notes.push('Seasonal · '+cardProgress(c,after)+' after this purchase');
  if(cat===prior.cal[prior.week-1].cat&&a.cap===PROMO_CAP)used('Weekly promotion cap',settled.u.cap===PROMO_CAP);
  if(c==='Summit'&&!b.summit)notes.push('Big buy needs 2,500 CR');
  if(has(prior,'Crown')&&!b.crown&&(c==='Crown'||b.used.length!==a.used.length))
