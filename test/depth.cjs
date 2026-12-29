@@ -70,7 +70,6 @@ function diagnostic(){
    const counts={choices:0,raises:0,boosts:0,exchanges:0,extraStamps:0,companion:0};
    for(let i=0;i<n;i++){
     let s=newRun('DEPTH'+i,wallet,trip,'custom',classicPool);
-    if(plan==='choose'&&s.cal[1].cat!==2){navigatorChoose(s,1,2);counts.choices++}
     for(let week=1;week<=4;week++){
      if(has(s,'Exchange')&&s.points>=10000){convertPoints(s);counts.exchanges++}
      const lines=[];
@@ -82,6 +81,7 @@ function diagnostic(){
      if(week===1&&lines.length)rest.deals=rest.deals.filter(d=>d.shop!=='Evergreen');
      s.cart=lines.concat(picks(rest));
      s=checkout(s).next;end(s);
+     if(week===1&&plan==='choose'&&s.cal[1].cat!==2){navigatorChoose(s,1,2);counts.choices++}
      if(week<4){
       const list=upgrades(s);
       let k=list.findIndex(u=>u.t==='mod'&&u.fee<=s.points&&upgradeTargets(s,'mod').length);

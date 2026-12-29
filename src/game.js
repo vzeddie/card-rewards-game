@@ -48,7 +48,7 @@ const cards={
  Seasonal:def('Solstice','5 pts/cr on the weekly promotion','5 PT/CR on the first '+money(SEASON_CAP)+' CR in each week’s promoted category',
   '2 PT/CR otherwise.'),
  Navigator:def('Solstice','Choose a future promo','2 PT/CR',
-  'See all 4 weeks. Change a future promotion category for free using your monthly reservation. Keep the rate.'),
+  'See all weeks. Reserve one free between weeks. You can change its category and keep the rate.'),
  Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT/CR on this card’s first 2,500+ CR purchase each week',
   'First 4,000 CR only. 2 PT/CR otherwise.'),
  Crown:def('Pinnacle','×1.5 after two cards','2 PT/CR',
@@ -244,7 +244,8 @@ function holdDeal(s,id){
  s.heldDeal=id;
 }
 const value=s=>(has(s,'Exchange')?2500:1500)*(has(s,'Dividend')?1.4:1);
-const visible=(s,i)=>i!==2||s.week>=2||has(s,'Navigator')||s.peek;
+// A reveal belongs to the week, even if the promotion is later rerolled.
+const visible=(s,i)=>i<2||i<s.week||!!s.cal[i]?.locked||!!s.peek||has(s,'Navigator')||!!s.revealedPromos?.includes(i);
 // Filter after shuffling so unaffected seeds retain both partners.
 // Keep practice and pre-partner saves on the original pair.
 const classicPartners=['Evergreen','Orchard'];
@@ -445,13 +446,20 @@ function convertPoints(s){
  s.log.push({kind:'Points exchange',cr:amt,pts:-10000,week:s.week});
 }
 const calendarBase={lock:1000,bias:1500,roll:2000};
-const calendarFee=(s,type)=>calendarBase[type];
+const calendarUnit=type=>type==='reveal'?'credits':'points';
+function calendarFee(s,type){
+ if(type==='reveal')return 500*(s.vacation?itinerary.length:itinerary.indexOf(s.trip)+1);
+ if(type==='lock'&&has(s,'Navigator')&&!s.navigatorUsed)return 0;
+ return calendarBase[type];
+}
 // A reservation stays on the calendar after its week closes.
 const reservedWeek=s=>s.cal.findIndex(p=>p.locked);
 function calendarAllowed(s,type,i){
- if(s.practice||s.week>=WEEKS||!['shop','upgrade'].includes(s.phase))return false;
- if(type==='lock')return Number.isInteger(i)&&i>=s.week&&i<WEEKS&&visible(s,i)&&reservedWeek(s)<0;
- if(s.phase!=='upgrade'||!s.cal.slice(s.week).some(p=>!p.locked))return false;
+ if(s.practice||s.phase!=='upgrade'||s.week>=WEEKS)return false;
+ const future=Number.isInteger(i)&&i>=s.week&&i<WEEKS;
+ if(type==='reveal')return future&&!visible(s,i);
+ if(type==='lock')return future&&visible(s,i)&&reservedWeek(s)<0;
+ if(!s.cal.slice(s.week).some(p=>!p.locked))return false;
  if(type==='roll')return s.u.rerolls<2;
  return type==='bias'&&Number.isInteger(i)&&!!cats[i]&&!s.u.influenced;
 }
@@ -468,11 +476,18 @@ function navigatorChoose(s,i,cat){
 }
 function calendarBuy(s,type,i){
  if(!calendarAllowed(s,type,i))throw Error('Calendar action unavailable');
- const t=s.cal[i];
- pay(s,calendarFee(s,type),'points',type==='lock'?'Reserved week '+(i+1):type==='roll'?'Rescheduled promotions':cats[i]+' influence');
- const entry=s.log[s.log.length-1];
+ const fee=calendarFee(s,type);
+ const label=type==='reveal'?'Revealed week '+(i+1)+' promotion':type==='lock'?'Reserved week '+(i+1):
+  type==='roll'?'Rescheduled promotions':cats[i]+' influence';
+ if(fee)pay(s,fee,calendarUnit(type),label);
+ else s.log.push({week:s.week,kind:label,pts:0,cr:0});
+ const entry=s.log.at(-1);
  entry.calendar=type;
- if(type==='lock')t.locked=true;
+ if(type==='reveal')(s.revealedPromos??=[]).push(i);
+ if(type==='lock'){
+  s.cal[i].locked=true;
+  if(!fee)s.navigatorUsed=true;
+ }
  if(type==='bias'){s.weights[i]++;s.u.influenced=true}
  if(type==='roll'||type==='bias'){
   if(type==='roll')s.u.rerolls++;
@@ -548,7 +563,7 @@ function buyUpgrade(s,index,target){
  if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}
  if(t==='mod')s.bonus[target]=1;
  if(t==='voucher')s.voucher++;
- if(t==='card')s.wallet.push(c);
+ if(t==='card'){s.wallet.push(c);if(c==='Navigator')s.peek=true}
 }
 // Practice and single-purchase callers may still pass an offer on the way out.
 function advance(s,index=-1,target){
