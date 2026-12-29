@@ -163,6 +163,9 @@ function readStored(raw){
 function upgradePool(run){
  // Old receipts keep their settled values. Pending items use current scoring.
  if(run?.u){
+  // Active saves can still contain offers from before the starter change.
+  for(const c of Object.keys(run.exclusive||{}))if(!cards[c]?.weeklyPT)delete run.exclusive[c];
+  run.u.offers=(run.u.offers||[]).filter(c=>weeklyOffer(run,c));
   delete run.u.vip;
   delete run.u.rail;
   delete run.u.last;
@@ -292,7 +295,7 @@ function walletStatus(c,cart){
  const held=!s.u.offers.includes(c)&&x.u.offers.includes(c);
  const offer=held?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c,x);
  const showProgress=x.phase!=='upgrade'||['Seasonal','Navigator','Trio','Reserve'].includes(c);
- return '<div class="card-status">'+(showProgress?cardProgress(c,x):'')+small(offer)+'</div>';
+ return '<div class="card-status">'+(showProgress?cardProgress(c,x):'')+(offer?small(offer):'')+'</div>';
 }
 function walletItem(c,cart){
  return btn('card:'+c,cardSheet(c,s)+walletStatus(c,cart),'walletitem box');
@@ -504,8 +507,10 @@ function plastic(c,teaser=true,x=s){
  return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>',(c==='Signature'?'<span class="sigseal">'+heart+'</span>':ic(cardMarks[c])))+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c,x)):'')+'</div>'
 }
 function exclusive(c,x=s){
- if(x.phase==='upgrade')return 'New card offer when week '+(x.week+1)+' starts';
- let a=x.exclusive[c];return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on your first purchase in '+cats[a.cat]+' this week'
+ const a=weeklyOffer(x,c);
+ if(!a)return '';
+ if(x.phase==='upgrade')return 'Weekly offer · +'+money(a.pts)+' PT available in week '+(x.week+1);
+ return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on your first purchase in '+cats[a.cat]+' this week'
 }
 function cardProgress(c,x=s){
  if(c==='Seasonal'){
@@ -779,7 +784,7 @@ function help(){
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies to every card in the family while you hold at least two.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
- '<p>A colored ticket names the card with an offer on that deal. A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
+ (hasWeeklyOffer(s)?'<p>A colored ticket marks a <b>weekly card offer</b>. Pay with the named card for its first purchase in that category this week to earn the bonus.</p>':'')+
  '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Some vendors use spending or matching items instead. Standard rewards double your next purchase there, bonuses included. Check progress in Wallet.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
  '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. Between weeks you can buy each offer once or keep your balance. Stock expires each week. Navigator reveals all four promotions. Reserve one week per month. Navigator can use that reservation to change a future category for free. Reroll and Market Influence open between weeks. Rates stay fixed and deals remain a surprise.</p></div>',btn('close','Got it','big yellow'))

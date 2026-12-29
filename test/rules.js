@@ -56,9 +56,30 @@ check('atomic order, stock and non-mutating preview',()=>{
  let y=checkout(s);eq(y.next.points,31000);eq(y.next.credits,550);eq(y.rows,x.rows);eq(findDeal(y.next,5).stock,0);eq(y.next.cart,[]);
  assert.throws(()=>preview(y.next,[a]));eq(s,first);
 });
-check('only paying card can trigger an exclusive',()=>{
- let s=fixture(['Signature','Trio']);s.exclusive.Trio.cat=1;s.exclusive.Signature.cat=1;
- eq(play(s,3),4550);eq(s.u.offers,['Trio']);eq(play(s,3),3300);eq(play(s,2,'Signature'),2250);
+check('No starter can earn a weekly card offer, even from an old save',()=>{
+ eq(names.length,10);
+ for(const c of names){
+  const x=newRun('START',[c]);
+  eq(x.exclusive,{});assert(!cards[c].weeklyPT);
+  x.exclusive[c]={cat:0,pts:3000};
+  play(x,0,c);eq(x.u.offers,[]);
+ }
+});
+check('The five weekly offers require payment on the right card and refresh at payday',()=>{
+ const eligible=['Crown','Equinox','Jubilee','Keystone','Orbit'];
+ const s=newRun('OFFERS',['Trio','Crown'],'cruise','custom',rewardIds);
+ eq(Object.keys(s.exclusive).sort(),eligible);
+ for(const c of eligible){
+  const x=copy(s);x.wallet=['Trio',c];x.credits=50000;
+  const pts=c==='Crown'?3000:1250;
+  eq(x.exclusive[c].pts,pts);
+  x.exclusive[c].cat=0;
+  play(x,0);eq(x.u.offers,[]);
+  const r=transact(x,line(0,c));eq(x.u.offers,[c]);
+  assert(r.details.some(([key,n])=>key===c+' exclusive'&&n===pts));
+  assert(!transact(x,line(0,c)).details.some(([key])=>key.includes('exclusive')));
+  end(x);advance(x);eq(x.u.offers,[]);eq(x.exclusive[c].pts,pts);
+ }
 });
 check('spend loyalty across weeks, one use',()=>{
  let s=fixture(['Trio']);play(s,6);eq(s.loyal.Mirage.count,2500);end(s);advance(s);

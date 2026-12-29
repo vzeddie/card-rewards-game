@@ -3,15 +3,24 @@
 // data, current offers and carts scored by the same deterministic game model.
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
-const [profile='fresh',policy='adaptive',first='910000',count='1',width='5',trace]=process.argv.slice(2);
+const [profile='fresh',policy='adaptive',first='910000',count='1',width='5',...options]=process.argv.slice(2);
+const trace=options.includes('trace');
 const source=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
 const {cards,merchants,trips,itinerary,rewardIds,earnedRewards,starterOffers,newRun,visible,has,spendingPower,value,
  transact,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,canAffordUpgrade,upgradeTargets,
  navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}=new Function(source+
  '\nreturn {cards,merchants,trips,itinerary,rewardIds,earnedRewards,starterOffers,newRun,visible,has,spendingPower,value,transact,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,canAffordUpgrade,upgradeTargets,navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}')();
 assert(['fresh','full','booked','returning'].includes(profile));
-assert(['adaptive','earlyVoucher','greedy','solo','family','wide','economy','noRank','noBank','noTrade','randomStart','second','third','noRaise','noVoucher','noBoost','noPivot','noHold'].includes(policy));
+assert(['adaptive','earlyVoucher','learn','greedy','solo','family','wide','economy','noRank','noBank','noTrade','randomStart','second','third','noRaise','noVoucher','noBoost','noPivot','noHold'].includes(policy));
 assert(+width>=1&&+count>=1);
+// Override only this simulator's private in-memory game model. Goals affect
+// banking decisions, qualification and unlocks, so replay each entire campaign.
+const curve=options.find(x=>x.startsWith('--targets='));
+if(curve){
+ const goals=curve.slice('--targets='.length).split(',').map(Number);
+ assert(goals.length===itinerary.length&&goals.every(g=>Number.isSafeInteger(g)&&g>0));
+ itinerary.forEach((stop,i)=>trips[stop].goal=goals[i]);
+}
 const initialPool=profile==='full'?rewardIds:profile==='booked'?rewardIds.filter(id=>cards[id]?.family==='Pinnacle'||id==='Pivot'):[];
 const priority=['Exchange','Reserve','Keystone','Jubilee','Summit','Signature','Mosaic','Orbit','Seasonal','Crest','Equinox','Vault','Trio','Daybreak','Crown','Echo','Patron','Flux','Ambassador','Companion','Zenith','Dividend','Pivot','Scout','Afterglow','Vista','Relay','Overdraft','Pocket','Regular','Eclipse','Compound','Navigator','Concierge'];
 assert.deepEqual(new Set(Object.keys(cards)),new Set(priority));
@@ -61,7 +70,7 @@ function held(s){
 // the best single voucher target. The voucher does not alter triggers.
 // Cross 10k before a midweek exchange, then replay that exact paid prefix.
 // No advance calls, seeds or shop reads inside the planner.
-function basket(s){
+function basket(s,depth=+width){
  const greedy=policy==='greedy',goal=trips[s.trip].goal,final=s.week===4,bank=policy!=='noBank'&&!greedy&&s.trip!=='island';
  const trade=Math.round(value(s)),exchange=policy!=='noTrade'&&(trade>=2100||s.trip==='rail'||s.trip==='island'||final);
  const reserveRate=greedy||final?0:4.35;
@@ -115,14 +124,14 @@ function basket(s){
     }
    }
   }
-  beam=Array.from(candidates.values()).sort((a,b)=>b.path-a.path).slice(0,greedy?1:+width);
+  beam=Array.from(candidates.values()).sort((a,b)=>b.path-a.path).slice(0,greedy?1:depth);
   if(greedy&&beam.length)best=beam[0];
  }
  if(s.voucher&&best.at>=0)best.lines[best.at].v=true;
  assert(best.x.credits>=-2000&&budget>=0);
  return best;
 }
-function decision(s,offers){
+function decision(s,offers,early=policy==='earlyVoucher'){
  const w=s.wallet,holding=c=>w.includes(c),f=family(w[0]);
  const peers=c=>w.filter(a=>family(a)===family(c)).length;
  const rank=c=>s.rank[family(c)]||0;
@@ -161,17 +170,17 @@ function decision(s,offers){
   }else if(o.t==='raise'){
    if(policy==='noRaise')continue;score=policy==='economy'?60:28;
   }else if(o.t==='voucher'){
-   if(policy==='noVoucher'||s.voucher||(s.week<3&&(policy!=='earlyVoucher'||s.trip==='cruise')))continue;score=16;
+   if(policy==='noVoucher'||s.voucher||(s.week<3&&(!early||s.trip==='cruise')))continue;score=16;
   }
   options.push({i,target,score});
  }
  return options.sort((a,b)=>b.score-a.score)[0];
 }
-function drive(seed,pool=initialPool,earned=null){
+function drive(seed,pool=initialPool,earned=null,habits){
  function collect(){
   if(earned)for(const id of earnedRewards(s))earned.add(id);
  }
- const draft=starterOffers(seed,pool),starter=choose(draft);
+ const draft=starterOffers(seed,pool),starter=habits?.firstCard?draft[0]:choose(draft);
  let s=newRun(seed,[starter],'cruise','draft',pool,true);
  const runs=[],weeks=[];
  for(const stop of itinerary){
@@ -180,15 +189,18 @@ function drive(seed,pool=initialPool,earned=null){
   const picks=[],seen=[],sold=[],sizes=[],balances=[],ability={},netByWeek=[];
   const add=k=>ability[k]=(ability[k]||0)+1;
   for(let week=1;week<=4;week++){
+   const habit=habits?.weeks[stop+week];
+   if(s.wallet.some(c=>cards[c].weeklyPT))add('offerWeek');
    const actions=[],pivot=redirect(view(s));
    if(pivot!=null){redirectPromo(s,pivot);actions.push(['pivot',pivot]);add('pivot')}
-   const plan=basket(view(s));
+   const plan=basket(view(s),habit?.depth);
    function pay(lines){
     if(!lines.length)return;
     s.cart=lines;
     const x=checkout(s);
     s=x.next;collect();actions.push(['pay',lines]);
     for(const r of x.rows){
+     if(r.details.some(([k])=>k.endsWith(' exclusive')))add('claimedOffer');
      if(r.id>=100)add('heldUsed');if(r.shared)add('shared');
     }
     if(s.credits<0)add('debt');
@@ -205,11 +217,12 @@ function drive(seed,pool=initialPool,earned=null){
     revealCard(s);actions.push(['reveal']);
     seen.push(...upgrades(s).filter(o=>o.c).map(o=>o.c));
     for(;;){
-     const offers=upgrades(s),pick=decision(view(s),offers);
+     const offers=upgrades(s),pick=decision(view(s),offers,habit?.early);
      if(!pick)break;
      const {i,target}=pick,o=offers[i];
      if(o.c&&target)sold.push(target);
      picks.push(o.c||o.t);buyUpgrade(s,i,target);collect();actions.push(['buy',i,target||null,o.c||o.t]);
+     if(habit?.oneBuy)break;
     }
     const id=held(view(s));if(id!=null){holdDeal(s,id);actions.push(['hold',id]);add('held')}
    }
@@ -226,9 +239,43 @@ function drive(seed,pool=initialPool,earned=null){
   if(!nextStop(s))break;
   s=continuePassport(s);
  }
- return {seed,profile,policy,width:+width,draft,starter,runs,cleared:runs.filter(d=>d.win).length,...(trace?{weeks}:{})};
+ return {seed,profile,policy,width:+width,...(curve?{targets:itinerary.map(stop=>trips[stop].goal)}:{}),draft,starter,runs,cleared:runs.filter(d=>d.win).length,...(trace?{weeks}:{})};
 }
+// Hypothetical learning model from the earlier progression study. Draw habits
+// independently of the game so every curve faces the same sequence of players.
+function learningHabits(player,attempt){
+ let index=0;
+ function draw(){
+  let h=Math.imul(player+171611,0x9e3779b1)^Math.imul(attempt+101,0xc2b2ae35)^Math.imul(++index,0x85ebca6b);
+  h=Math.imul(h^(h>>>16),0x7feb352d);
+  h=Math.imul(h^(h>>>15),0x846ca68b);
+  return ((h^(h>>>16))>>>0)/4294967296;
+ }
+ const k=attempt-1,firstCard=draw()<.85*Math.exp(-k/2),weeks={};
+ for(const stop of itinerary)for(let week=1;week<=4;week++){
+  weeks[stop+week]={
+   depth:draw()<Math.exp(-k/4)?1:draw()<Math.exp(-k/9)?Math.min(2,+width):+width,
+   oneBuy:draw()<.62*Math.exp(-k/2.5),
+   early:draw()<1-Math.exp(-k/10)
+  };
+ }
+ return {firstCard,weeks};
+}
+const attempts=Number(options.find(x=>x.startsWith('--attempts='))?.split('=')[1]??1);
+assert(Number.isInteger(attempts)&&attempts>0&&attempts<100);
+assert(attempts===1||policy==='learn');
 for(let i=0;i<+count;i++){
+ if(policy==='learn'){
+  assert(profile==='fresh'||profile==='full');
+  const player=+first+i,earned=new Set(initialPool);
+  for(let attempt=1;attempt<=attempts;attempt++){
+   const pool=rewardIds.filter(id=>earned.has(id));
+   const result=drive(String(7000000+player*100+attempt),pool,earned,learningHabits(player,attempt));
+   console.log(JSON.stringify({player,attempt,pool,...result}));
+   if(result.cleared===itinerary.length)break;
+  }
+  continue;
+ }
  const seed=String(+first+i);
  if(profile!=='returning'){console.log(JSON.stringify(drive(seed)));continue}
  // Rotate the second run so both samples use the same set of seeds.

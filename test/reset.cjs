@@ -58,10 +58,12 @@ function profile(search=''){
 // Old runs must stay playable even if the card is no longer a starter.
 profile()(`
  const old=newRun('DRAFT8',['Reserve'],'tour','draft',classicPool);
+ old.exclusive.Reserve={cat:2,pts:1250};old.u.offers=['Trio'];
  old.cart=[{card:'Reserve',id:4}];delete old.poolVersion;old.unlocks=[];
  localStorage.setItem(storage,JSON.stringify(old));
  const restored=loadSave();
  assert.deepEqual(runCards(restored.unlocks),classicNames);
+ assert(!restored.exclusive.Reserve);assert.deepEqual(restored.u.offers,[]);
  assert.deepEqual(preview(restored).rows,preview(old).rows);
  assert(validStarters(restored.seed,restored.wallet,'draft',restored.unlocks));
  localStorage.setItem(unlockKey,JSON.stringify(['Pocket','Echo','Crest']));

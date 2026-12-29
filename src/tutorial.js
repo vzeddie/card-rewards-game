@@ -14,7 +14,7 @@ function practiceStock(s){
  s.practice=true;s.signaturePartners=[...classicPartners];
  // No surprise bonuses. Stamps, balance, paid upgrades and the ledger carry over.
  s.cal=s.cal.map((_,i)=>({cat:i===3?1:-1,rate:i===3?2:0,locked:false}));
- for(const c of classicNames)s.exclusive[c].cat=-1;
+ s.exclusive={};
  s.deals=practiceMarkets[s.week-1].map(([id,price,stock=1])=>{
   const [img,title,shop]=catalog.find(item=>item[0]===id);
   return {id,img,title,shop,price,stock,cat:merchants[shop].cat};

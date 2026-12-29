@@ -39,12 +39,12 @@ function categoryProgress(x){
   cats.map((name,i)=>row(name,marks[i]?ic('check')+' Counted':diverse?'—':'Open',marks[i]?'good':'')).join('')+'</div>';
 }
 function cardRules(c,x,showFace=false){
- const a=x.exclusive[c];
+ const a=weeklyOffer(x,c);
  return (showFace?cardSheet(c,x):cardTerms(c,x))+
   (c==='Signature'?partnerList(x):c==='Trio'?categoryProgress(x):'')+
   (c==='Crown'?small('Setup cards this week · '+(x.u.used.join(', ')||'None')):'')+
   (c!=='Trio'?'<b>'+cardProgress(c,x)+'</b>':'')+
-  (x.phase==='upgrade'?small(exclusive(c,x)):a.cat>=0?'<div class="subtle">'+offerSeal(c)+' <b>Weekly offer</b><p>'+
+  (!a?'':x.phase==='upgrade'?small(exclusive(c,x)):a.cat>=0?'<div class="subtle">'+offerSeal(c)+' <b>Weekly offer</b><p>'+
    (!inGuide&&!s.u.offers.includes(c)&&x.u.offers.includes(c)?'Reserved for the first matching purchase in your cart.':exclusive(c,x)+(x.u.offers.includes(c)?'.':' on '+c+'.'))+'</p></div>':'');
 }
 function viewCard(c){
@@ -128,7 +128,7 @@ function dealModal(id,i=-1,again=false){
  const picker='<div class="choose-label">'+(c?'Pay with':'Choose a card to see its effects')+'</div><div class="tenders">'+state.wallet.map(name=>
   btn('choose:'+name,chipcard(name)+cardName(name)+(name==='Seasonal'?'<span class="tender-rate">'+cardTag(name,prior)+'</span>':'')+(offerMatches(prior,d,name)?offerSeal(name,'Offer'):'')+(name===c?ic('check'):i>=0&&state.cart[i].card===name?small('Current'):''),
    'tender '+(name===c?'selected':''),false,'Pay with '+name+(name===c?' · selected':'')+(i>=0&&state.cart[i].card===name?' · current':'')+(offerMatches(prior,d,name)?' · weekly offer':''))).join('')+'</div>';
- const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+' rules & offers')+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
+ const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+(weeklyOffer(prior,c)?' rules & offers':' rules'))+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&d.price>available.credits?small('Overdraft · '+cr(d.price-available.credits)+' owed at next payday'):'')+
@@ -170,7 +170,7 @@ function progressClues(r,prior,after){
  const used=(label,posted)=>notes.push(label+(posted?' already used':' reserved earlier in cart'));
  if(r.shared)notes.push('Ambassador · +1 stamp at '+r.shared.map(merchName).join(', '));
  const settled=inGuide?practiceModel(guide).s:s;
- if(prior.exclusive[c].cat===cat&&a.offers.includes(c))used('Weekly offer',settled.u.offers.includes(c));
+ if(weeklyOffer(prior,c)?.cat===cat&&a.offers.includes(c))used('Weekly offer',settled.u.offers.includes(c));
  if(c==='Trio'){
   const count=u=>Object.keys(u.marks).length;
   if(a.diverse)used('Trio bonus',settled.u.diverse);
