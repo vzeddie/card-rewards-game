@@ -6,16 +6,20 @@ const def=(family,tag,rate,...effects)=>({family,tag,rate,effects});
 // Each optional challenge adds one visible condition. Practice stays on the classic rules.
 const trips={
  cruise:{name:'5-day cruise',goal:TARGET,rule:'Book by the end of week 4. Stack card offers, weekly deals and merchant loyalty.'},
- resort:{name:'Resort week',goal:185000,rule:'Earn 4,000 extra pts on each loyalty reward before its multiplier. Once per merchant.'},
- tour:{name:'World tour',goal:195000,rule:'Change both card and category from the previous purchase this week for 2 extra pts per credit.'},
- rail:{name:'Luxury Rail Expedition',goal:225000,rule:'Visit different categories each week. Earn 500, 1,000, 1,500, 2,000 and 5,000 PT on the first purchase in each successive category.'},
- island:{name:'Private Island Retreat',goal:250000,rule:'Choose one VIP purchase per week before paying. Double its final points after all other bonuses.'}
+ resort:{name:'Resort week',goal:300000,rule:'Earn 4,000 extra pts on each loyalty reward before its multiplier. Once per merchant.'},
+ tour:{name:'World tour',goal:345000,rule:'Change both card and category from the previous purchase this week for 2 extra pts per credit.'},
+ rail:{name:'Luxury Rail Expedition',goal:390000,rule:'Visit different categories each week. Earn 500, 1,000, 1,500, 2,000 and 5,000 PT on the first purchase in each successive category.'},
+ island:{name:'Private Island Retreat',goal:570000,rule:'Choose one VIP purchase per week before paying. Double its final points after all other bonuses.'}
 };
 const itinerary=Object.keys(trips);
 const railRewards=[500,1000,1500,2000,5000];
 // Keep the original stream for standalone months and the first passport stop.
 const monthSeed=s=>s.campaign&&s.trip!=='cruise'?s.seed+'/'+s.trip:s.seed;
-const tripOf=x=>trips[x.trip]||trips.cruise;
+function tripOf(x){
+ const trip=trips[x.trip]||trips.cruise;
+ // Completed months and history keep the target they were played against.
+ return Number.isSafeInteger(x.finishedGoal)?{...trip,goal:x.finishedGoal}:trip;
+}
 const qualifiesTour=(s,c,cat)=>s.trip==='tour'&&!!s.u.last&&s.u.last.card!==c&&s.u.last.cat!==cat;
 const SEASON_CAP=2000;
 const trioPromo='Earn 6,000 PT for buying in 3 different categories with Trio. Once per month, no minimum spend.';

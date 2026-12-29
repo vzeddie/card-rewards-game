@@ -7,12 +7,18 @@ The default run is a 20-week campaign. Start with one card from a draft, or choo
 | Stop | Target | Rule |
 | --- | ---: | --- |
 | 5-day cruise | 150,000 PT | Standard market |
-| Resort week | 185,000 PT | +4,000 PT before each loyalty multiplier |
-| World tour | 195,000 PT | +2 PT/CR for switching both card and category within a week |
-| Luxury Rail Expedition | 225,000 PT | The first purchase in each distinct category that week gives 500, 1,000, 1,500, 2,000 then 5,000 PT |
-| Private Island Retreat | 250,000 PT | Mark one purchase VIP each week for ×2 after all other multipliers |
+| Resort week | 300,000 PT | +4,000 PT before each loyalty multiplier |
+| World tour | 345,000 PT | +2 PT/CR for switching both card and category within a week |
+| Luxury Rail Expedition | 390,000 PT | The first purchase in each distinct category that week gives 500, 1,000, 1,500, 2,000 then 5,000 PT |
+| Private Island Retreat | 570,000 PT | Mark one purchase VIP each week for ×2 after all other multipliers |
+
+Passport and Single trip use the same goals. Unfinished months use the current targets. Completed months and recent results keep their original targets.
 
 Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Signature partners and unused vouchers travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
+
+### Adding to the cart
+
+Adding a deal sends its picture to the cart and confirms the payment card, item count and any highlighted effect. The confirmation reserves stock. Points post at checkout. Sound follows the game’s sound setting and the flight respects reduced motion.
 
 ### New rewards
 
@@ -224,7 +230,7 @@ For a first-time playtest, choose **Reset Everything** from **Weeks** in the tut
 
 ## Rules being tested
 
-A four-week draft starts with one card. Earn 150,000 points for Cruise, 185,000 for Resort week or 195,000 for World tour by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per run. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
+A four-week draft starts with one card. Earn 150,000 points for Cruise, 300,000 for Resort week or 345,000 for World tour by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per run. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
 
 Provisional values include 5,000 base credits per week, +1,000 for Reserve, +1,500 per Higher payday upgrade, a 2,000-credit weekly promotion cap and once-weekly card offers. Calendar changes never guarantee the inventory. The prototype uses all ten cards from the start so players can test different combinations. No permanent power progression.
 

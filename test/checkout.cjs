@@ -45,6 +45,11 @@ const samples=vm.runInContext(String.raw`(()=>{
  boosted.rank.Foundation=1;boosted.bonus.Trio=2;
  assert.equal((cardTerms('Trio',boosted).match(/card-perk good/g)||[]).length,2);
  assert(offerEffect(practiceOffers(practiceModel(guide).s)[0])===cardTerms('Trio'));
+ const previousWin=upgradePool({trip:'resort',phase:'done',points:190000,campaign:true});
+ assert.equal(nextStop(previousWin),'tour');
+ assert.equal(tripOf(upgradePool({trip:'resort',phase:'shop'})).goal,300000);
+ assert.equal(tripOf(upgradePool({trip:'island',totals:[]})).goal,250000);
+ assert(!booked(upgradePool({...previousWin,finishedGoal:300000})));
  const prev=newRun('OLD',['Trio','Signature','Exchange']);
  prev.u.marks={};prev.bonus.Trio=1;
  prev.log.push({week:1,card:'Trio',shop:'Noodle'},{week:2,card:'Trio',shop:'Orchard'});
@@ -61,7 +66,8 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('learn:restart:2');input('learn:deal:3');noChoice();
  input('choose:Trio');assert.match(popup(),/3 PT\/CR/);assert.match(popup(),/0\/3 → 1\/3/);
  input('choose:Signature');assert.match(popup(),/2 PT\/CR/);assert.doesNotMatch(popup(),/4,000 pts|6,000 pts/);
- input('add');input('learn:review');input('learn:edit:0');noChoice();
+ input('add');assert.match($('notice').textContent,/Added .*Signature · 1 item/);
+ input('learn:review');input('learn:edit:0');noChoice();
  input('choose:Trio');input('add');assert.equal(guide.cart[0].card,'Trio');
  input('learn:restart:3');
  for(const id of [4,5]){input('learn:deal:'+id);input('choose:Signature');input('add')}
@@ -215,6 +221,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  for(const offer of upgrades(s).filter(o=>o.c))assert(upgradeView().includes(cardSheet(offer.c,s)));
  input('item:4');noChoice();input('choose:Signature');input('add');
  input('item:5');noChoice();input('choose:Signature');input('add');
+ assert.match($('notice').textContent,/Added .*Signature · 2 items · Loyalty ×2/);
  assert.doesNotMatch($('notice').textContent,/pts|points/);
  assert.doesNotMatch(app.innerHTML,/Projected reward/);
  for(const action of ['help','card:Signature','loyal:Evergreen','offers']){
@@ -655,3 +662,32 @@ function checkPaper(cart){
  assert.equal(JSON.stringify(cart),before);
  reduced=true;start();assert.equal(finished,5);assert.equal(frame,null);
 }
+
+
+// Exercise flight endpoints, the reduced-motion path and cleanup on interruption.
+{
+ const flight={},landings=[],removed=[];
+ const target=left=>({getBoundingClientRect:()=>({left,top:70,bottom:90,width:20,height:20}),
+  animate(){landings.push(left)}});
+ const nodes={...elements,app:{...element},notice:{}};
+ const parcel=()=>({style:{},setAttribute(){},animate(frames){flight.frames=frames;return flight},
+  remove(){removed.push(this)}});
+ const screen={...document,getElementById:id=>nodes[id],createElement:parcel,body:{append(){}}};
+ let reduced=false;
+ const page=vm.createContext({document:screen,window:{...window,innerHeight:800,matchMedia:()=>({matches:reduced})},
+  localStorage:{getItem:()=>null,setItem(){}},NodeFilter:{},setTimeout(){},clearTimeout(){}});
+ vm.runInContext(code,page);
+ for(const [i,sel] of ['.carthead .count','.floatnav .cartgo .count','.weekbar b'].entries()){
+  nodes.app.querySelector=q=>q===sel?target(200+i):null;
+  vm.runInContext('inGuide='+(i===2)+';cartAdded({rows:[{id:104,kind:"Cabin",card:"Trio",note:"",details:[]}]},{left:0,top:0,width:20,height:20})',page);
+  assert.equal(landings.at(-1),200+i);
+  assert(flight.frames.at(-1).transform.includes('translate('+(200+i)+'px,70px)'));
+  if(i===1)flight.oncancel();else flight.onfinish();
+  assert.equal(removed.length,i+1);
+ }
+ reduced=true;
+ vm.runInContext('cartAdded({rows:[{id:0,kind:"Fruit",card:"Trio",note:"",details:[]}]},{})',page);
+ assert.match(nodes.notice.textContent,/Added Fruit/);
+ assert.equal(landings.length,3);
+}
+console.log('Cart feedback, flight cleanup and reduced motion passed');
