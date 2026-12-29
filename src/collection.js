@@ -74,7 +74,7 @@ function collectionIndex(){
    families.filter(f=>(devBuild&&showHidden)||runCards(unlocked).some(c=>cards[c].family===f)).map(f=>group(lettering(f,f),allNames.filter(c=>cards[c].family===f).map(c=>indexEntry(c,f,()=>
     '<div class="row">'+chipcard(c)+cardName(c)+'</div>'+cardTerms(c,undefined,null))))).join('');
  }else if(indexPage==='Vendors'){
-  body='<p>Each vendor pays once a month. Stamp rewards pay on the purchase after you fill the target.</p>'+
+  body='<p>1 stamp per item · One reward per vendor each month</p>'+
    group('Market directory',Object.keys(merchants).map(m=>indexEntry(m,cats[merchants[m].cat],()=>merchantSign(m)+
     '<b>'+stampRule(m)+'</b>'+small(allItems.filter(d=>d[2]===m).map(d=>d[1]).join(' · ')))));
  }else{
@@ -95,6 +95,6 @@ function pivotAction(){
 }
 function pivotPicker(){
  const p=s.cal[s.week-1];
- dialog('Pivot · Week '+s.week,'<p>Replace '+cats[p.cat]+' for this week only. Keep +'+p.rate+' PT/CR, the inventory and your monthly reservation.</p>'+
+ dialog('Pivot · Week '+s.week,'<p>Replace '+cats[p.cat]+' this week. Keep +'+p.rate+' PT/CR, stock and reservation.</p>'+
   cats.map((cat,i)=>i===p.cat?'':btn('pivot:'+i,cat+' · '+s.deals.filter(d=>d.cat===i&&d.stock).length+' deals')).join(''),btn('close','Cancel'));
 }

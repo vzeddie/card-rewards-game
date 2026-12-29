@@ -107,7 +107,17 @@ Use the arrows, left and right keys, a horizontal swipe or a background card to 
 
 Choose one of three cards on any trip. The seed fixes the draft, while the market uses its own random stream. Custom Mode lets you choose three unlocked cards. Older three-card drafts replay in Custom Mode.
 
-Signature picks two partners once per seed from Orchard, Noodle Club, Evergreen, Cloudline and Byte Shop. Mirage tracks spending instead of stamps. You can see the pair before drafting or buying. Hearts mark eligible deals. Selling and reacquiring Signature keeps the pair. The tutorial, older saves and their replays keep Evergreen and Orchard.
+Signature picks two partners per seed from Orchard, Noodle Club, Evergreen and Byte Shop. Hearts mark eligible deals. Selling and reacquiring Signature keeps the pair. The tutorial uses Evergreen and Orchard. Existing saves and their replays keep the original vendor rules and partners.
+
+Each vendor has one loyalty track and pays once per month. Fill it to double the **next** purchase there, including bonuses. A stamp is one item. CR tracks use the actual purchase price. Both carry across weeks.
+
+| Category | Stamps | CR spent | Special rule |
+| --- | --- | --- | --- |
+| Groceries | Orchard 3, Harvest 3 | | Warehouse doubles the third identical item in one week |
+| Dining | Noodle Club 3, Kiln 2 | | |
+| Hotels | Evergreen 2, Harbor 2 | Mirage 2,500, Grand Royale 5,000 | Grand Royale pays ×3 |
+| Airfare | | Cloudline 3,000, Jetstream 2,000 | |
+| Electronics | Byte Shop 2 | Pixel 1,500 | |
 
 After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Between weeks you can sell cards for **150 CR each** (25% of the 600 CR offer price). Drag a card out of the wallet, tap it and choose Sell, or use the shop’s Sell a card button on smaller screens. Review the impact on your next budget and confirm. Keep at least one card. A full-wallet replacement credits the same 150 CR toward the transaction, even if you pay points for the new card. Selling never refreshes the offers or unlocks a second purchase of the same offer.
 

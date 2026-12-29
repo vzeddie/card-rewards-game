@@ -67,7 +67,9 @@ button.week-loyal>span:last-child{margin-left:auto}
 .shelf-pass .punches{gap:2px;flex-wrap:nowrap}
 .shelf-pass .punches i{width:13px;height:13px;border-width:1.3px}
 .shelf-pass .punches .ic{width:10px;height:10px}
-.shelf-pass .spend-track{width:42px}
+.shelf-pass .spend-unit{font-size:10px;font-weight:900;margin-right:3px}
+.shelf-pass .spend-track{width:34px}
+.shelf-pass .spend-track>i{background:#ffc43e}
 .shelf-pass.ready{background:#b4fadd}
 .shelf-pass.attached{background:#fff2c8}
 .shelf-pass.ready .pass-cue{background:#075740;color:white;border-radius:7px;padding:1px 7px;font-size:16px}
@@ -155,7 +157,7 @@ button.week-loyal>span:last-child{margin-left:auto}
  .shelf-tools:has(.partner-key) [data-do=offers] .ic{display:none}
  .aisles button{font-size:11px}
  .shelf-pass .punches i{width:11px;height:11px}
- .shelf-pass .spend-track{width:32px}
+ .shelf-pass .spend-track{width:24px}
 }
 
 /* Small payment cards use the same face colour and mark as the wallet. */

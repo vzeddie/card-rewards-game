@@ -22,16 +22,16 @@ function checkpoints(m){
    [['[data-do="learn:deal:3"]','One purchase, one card','Tap a card to see its effects on the meal. Each new category counts toward Trio’s bonus.']]:
    [['.purse','Stamps carry over','Tap Signature to see your Orchard stamps. A full row makes your next purchase there worth double, once this month.']];
   if(w===3)return [['#lesson-stamps','Collect two stamps','Fill both stamps to double your next Evergreen stay. The order you add items is the order you pay. Which stay would you add first?']];
-  return [['#lesson-promo','Your last shopping week','Every card earns 2 extra points per credit on dining. Which meals get the first 2,000 cr of that bonus? Which one uses your stamps?']];
+  return [['#lesson-promo','Your last shopping week','Which meals get the first 2,000 cr of the dining bonus? Which one uses your stamps?']];
  }
  if(guide.stage==='cart'&&w===3&&s.cart.length>1)return [
   [loyaltyUse(m.cart.rows,'Evergreen')>=0?'[data-pass=Evergreen]':'.sortlist .line-progress, .sortlist .orderline','Follow the stamps','Which purchase fills the stamps? Which purchase spends the reward? Look for a link between two stays.']
  ];
  if(guide.stage==='upgrade'&&w===1)return [
-  ['[data-do="learn:buy:0"]','Pay with trip points','Trio costs 4,000 points from your island fund. Buy it to unlock a second card next week, or keep your points.']
+  ['[data-do="learn:buy:0"]','Pay with trip points','Buy Trio for a second card next week, or save for your trip.']
  ];
  if(guide.stage==='upgrade'&&w===3&&duo)return [
-  ['[data-do="learn:buy:1"]','What does a boost buy?','Pay 3,000 points now to boost Trio. Next week Trio adds 1 PT per CR before multipliers.']
+  ['[data-do="learn:buy:1"]','Which card will you use?','Boost the card you plan to spend more on next week.']
  ];
  return [];
 }
@@ -129,14 +129,14 @@ function firstRunTip(place){
   const example=s.deals.find(d=>d.stock&&s.wallet.some(c=>offerMatches(s,d,c)));
   if(!example)return '';
   const c=s.wallet.find(c=>offerMatches(s,example,c));
-  body=offerSeal(c)+' Pay with '+c+' on a marked deal for '+pts(s.exclusive[c].pts)+' extra, once this week.';
+  body=offerSeal(c)+' +'+pts(s.exclusive[c].pts)+' · Pay with this card on a marked deal once this week.';
  }
  if(place==='receipt'&&s.week<4){
   body='You can shop again before ending the week. '+(canExchange(s)?
    'Once a week you can trade 10,000 trip points for '+cr(Math.round(value(s)))+'.':'Keep any unused credits for next week.');
  }
  if(place==='upgrade'&&s.week<4){
-  body='Check the calendar before you choose. A promotion boosts a category. The deals are a surprise.';
+  body='Check upcoming promotions before buying.';
  }
  if(!body)return '';
  return '<div class="fieldtip" data-tip="'+place+'"><div>'+body+'</div>'+
@@ -152,5 +152,5 @@ function feeReminder(cart){
  const x=cart.next,fees=upgrades(x).filter(u=>u.unit==='credits');
  if(!fees.length)return '';
  const what=fees.map(u=>(u.t==='card'?'New card':'Family status (pair required)')+' '+cr(u.fee)).join(' · ');
- return '<div class="fee-note">'+ic('gift')+'<div><b>Optional upgrades after shopping</b><br>'+what+'</div></div>';
+ return '<div class="fee-note">'+ic('gift')+'<div><b>Between weeks</b><br>'+what+'</div></div>';
 }

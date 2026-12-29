@@ -26,13 +26,13 @@ function shelfTabs(){
   '<span class="wide-name">'+t+'</span><span class="short-name">'+short[i]+'</span></button>').join('')+'</div>';
 }
 function shelfPass(d,cart){
- const m=d.shop,a=merchants[m],status=merchantStatus(cart,m);
+ const m=d.shop,a=loyaltyRule(m,cart.next),status=merchantStatus(cart,m);
  // Warehouse counts copies of this item, even if another SKU has more stamps.
  const count=a.bulk?(loyalty(cart.next,m).units?.[d.img]||0):status.count;
  const ready=!status.spent&&(a.bulk?count===a.goal-1:status.ready);
  const caption=ready?'Next earns ×'+loyaltyFactor(m):a.bulk&&!status.spent?count+' of 3 identical':status.caption;
  const cue=ready?'×'+loyaltyFactor(m):status.state==='attached'?ic('cart')+'#'+(status.line+1):
-  status.spent?ic('check')+'Used':punches(m,count);
+  status.spent?ic('check')+'Used':(a.spend?'<span class="spend-unit">CR</span>':'')+punches(m,count,false,cart.next);
  return btn('loyal:'+m,'<span class="seller">'+merchantSign(m)+(isSig(d)?sigLabel():'')+'</span>'+
   '<span class="pass-cue">'+cue+'</span>','plain shelf-pass '+(ready?'ready':status.state),false,
   merchName(m)+' loyalty · '+caption+(isSig(d)?' · Signature partner':''));
@@ -81,8 +81,8 @@ function browseShelf(control){
 // Keep full conditions in the purchase confirmation.
 function perkTile(u,i){
  const [mark,benefit]={
-  raise:['growth','+1,500 CR each payday'],
-  rank:['gem','+1 PT/CR · Family of 2+'],
+  raise:['growth','+1,500 CR/payday · This trip'],
+  rank:['gem','+1 PT/CR · Hold 2+ in family'],
   mod:['plus','+1 PT/CR · One card'],
   voucher:['ticket','×1.5 · One purchase'],
   expand:['wallet','+1 slot · This run']
@@ -126,7 +126,7 @@ function stockFeedback(cart){
   const old=loyalty(before,m),now=loyalty(cart.next,m);
   if(old.spent)continue;
   app.querySelectorAll?.('.shelf-pass[data-do="loyal:'+m+'"]')?.forEach(pass=>{
-   const cue=pass.querySelector('.pass-cue'),a=merchants[m];
+   const cue=pass.querySelector('.pass-cue'),a=loyaltyRule(m,cart.next);
    if(a.bulk&&!now.spent&&Number(pass.closest('[data-deal]').dataset.deal)%100!==r.id%100)return;
    if(now.spent||cue.closest('.ready')){
     inkStamp(cue,90);

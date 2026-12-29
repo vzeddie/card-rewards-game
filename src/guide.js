@@ -65,7 +65,7 @@ function practiceWallet(m){
  if(s.week===4){
   const remaining=PROMO_CAP-cart.next.u.cap;
   return '<div class="stampbox" id="lesson-promo"><b>'+categoryMark(1)+' Dining week</b>'+
-   small(remaining?'Earn 2 extra points per credit on the next '+cr(remaining)+' of dining. The limit is shared across cards.':'Dining bonus used up. The rest of your meals earn the usual card rate.')+'</div>'+purse;
+   small(remaining?'+2 PT/CR · '+cr(remaining)+' left across all cards':'Dining bonus used up')+'</div>'+purse;
  }
  return purse+(has(s,'Trio')?'<div class="stampbox trio-track">'+trioTrack(cart.next)+'</div>':'');
 }
@@ -121,7 +121,7 @@ function receiptLesson(m){
  const title=s.week===4?'Last checkout':'Week '+s.week+' paid';
  const message=['Tap a purchase to see how price and rate became points. Next, decide whether to spend some on a second card.',
  'Credits carry over, and your stamps stay with each merchant. A new set of deals arrives next week.',
- 'Next week is dining week. You’ll get 2 extra points per credit on your first 2,000 cr of meals.',
+ 'Next week · Dining +2 PT/CR on the first 2,000 CR.',
  balance.points>=weekendGoal?'You’ve reached the booking price. Your weekend is ready!':'You finished '+pts(weekendGoal-balance.points)+' short. You can retry this week or look back at the month.'][s.week-1];
  return '<div class="lessonlayout compact"><div class="guidance">'+coach(s.week,'Receipt',title,message)+
  '<div class="stampbox">'+row('Points this week',ptChip('+'+pts(cart.total)))+row('Trip balance',pts(balance.points))+row(s.week===4?'Unused credits':'Carrying forward',cr(balance.credits))+'</div>'+
@@ -133,19 +133,19 @@ function receiptLesson(m){
 function offerLabel(o){return o.target?o.target+' boost':o.title}
 function offerEffect(o){
  if(o.t==='card')return cardTerms(o.c);
- if(o.t==='raise')return 'Get 1,500 more credits each payday for the last two weeks.';
- return 'Boost '+o.target+' for '+pts(o.fee)+'. Next week, add 1 PT per CR before multipliers.';
+ if(o.t==='raise')return '+1,500 CR × 2 paydays';
+ return '+1 PT/CR next week, before multipliers.';
 }
 function upgradeLesson(m){
  const s=m.balance,offers=practiceOffers(s),w=s.week;
  const [save,...options]=practiceChoices(s);
- const tips=['Get Trio to compare cards next week, or save the points for your trip.',
- 'Keep your points or trade some for two larger paydays. The hotel deals arrive next week.',
- 'Dining week is next. Save your points or improve your wallet for the final shop.'];
+ const tips=['Try Trio or save for your trip.',
+ 'Bigger paydays can help with next week’s hotels.',
+ 'Dining week is next. Upgrade or save?'];
  const safePicks=options.filter(c=>c.safe).map(c=>weekTags[c.pick]);
  let hint='';
- if(!save.safe)hint='Saving alone won’t cover the trip. Choose '+safePicks.join(' or ')+' to keep it within reach, or edit your cart.';
- else if(options.some(c=>c.affordable&&!c.safe))hint=safePicks.length?'The dimmed upgrade would put the trip out of reach. You can save or choose '+safePicks.join(' or ')+'.':'Keep your points this time. Buying an upgrade would leave the trip out of reach.';
+ if(!save.safe)hint='Choose '+safePicks.join(' or ')+' or edit your cart to keep the trip in reach.';
+ else if(options.some(c=>c.affordable&&!c.safe))hint=safePicks.length?'To keep the trip in reach, save or choose '+safePicks.join(' or ')+'.':'Save your points to keep the trip in reach.';
  return '<div class="lessonlayout compact"><div class="guidance">'+coach(w,'Upgrades','Plan for week '+(w+1),hint||tips[w-1])+
  '<div class="stampbox">'+row('Available',pts(s.points))+row('Saved credits',cr(s.credits))+row('Current payday',cr(income(s)))+'</div></div>'+
  '<section class="col">'+offers.map((o,i)=>'<div class="box gutter col">'+

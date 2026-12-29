@@ -8,7 +8,7 @@ function cartClues(r,rows,prior,after){
  const terms=effectTerms(r).filter(t=>!t.includes(' loyalty'));
  const notes=progressClues(r,prior,after);
  const why=[rewardLabel(r,...r.details[0])];
- if(!r.stamps.spent)why.push(stampRule(r.shop));
+ if(!r.stamps.spent)why.push(stampRule(r.shop,prior));
  else if(loyaltyMultiplier(r))why.push('Uses this month’s '+merchName(r.shop)+' reward after additive bonuses.');
  else{
   const j=loyaltyUse(rows,r.shop);

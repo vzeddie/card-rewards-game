@@ -8,7 +8,7 @@ function practiceKey(s,week=s.week){
   if(l.spent)return 'x';
   return l.count;
  };
- const ready=name=>Number(stamp(name)===merchants[name].goal);
+ const ready=name=>Number(stamp(name)===loyaltyRule(name,s).goal);
  const wallet=has(s,'Trio')?'E':'S';
  if(week===1)return '1';
  if(week===2)return '2'+wallet+stamp('Orchard');
