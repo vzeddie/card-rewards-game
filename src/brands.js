@@ -31,3 +31,12 @@ Object.assign(shops,{
 Object.assign(shopStyles,{Warehouse:'Foundation',Royale:'Pinnacle'});
 shops.Warehouse=['#8b4718','M3 21V9l9-6 9 6v12H3Zm5 0V11h8v10M8 15h8'];
 shops.Royale=['#70349e','M3 6l5 4 4-7 4 7 5-4-2 11H5ZM6 21h12'];
+
+Object.assign(shopStyles,{Corner:'Foundation',Deli:'Foundation',Skyway:'Solstice',Circuit:'Cycle',Regent:'Pinnacle'});
+Object.assign(shops,{
+ Corner:['#126744','M3 10l3-6h12l3 6M3 10q3 5 6 0 3 5 6 0 3 5 6 0M5 13v7h14v-7M9 20v-5h4v5'],
+ Deli:['#994210','M2 10q10-14 20 0Zm0 4h20M4 17h16l-2 3H6Z'],
+ Skyway:['#2156ae','M2 6l10 5 10-5-4 8-6 2-6-2zM9 20h6'],
+ Circuit:['#614098','M6 3v6H3m15 12v-6h3M5 17a8 8 0 0 0 13 0M19 7A8 8 0 0 0 6 7M8 9h8v6H8Z'],
+ Regent:['#86448b','M3 18h18M5 15a7 7 0 0 1 14 0ZM12 8V4M10 4h4M6 21h12']
+});

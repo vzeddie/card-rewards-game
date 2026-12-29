@@ -58,8 +58,8 @@ function paymentBeats(r,length,crossing=false){
  // Keep the completed score readable even when long carts speed up.
  duration+=1200;
  // A fill gets its own short pause. Ordinary progress shares the deposit.
- const progress=r.stamps&&!r.stamps.spent&&r.note?
-  {at:duration,filled:r.note.includes('next purchase')}:null;
+ const progress=r.stamps&&(!r.stamps.spent||r.cashback||r.vip)&&r.note?
+  {at:duration,filled:!!(r.cashback||r.vip||r.note.includes('next purchase'))}:null;
  if(progress?.filled)duration+=fillHold;
  // Print the settled amount before tearing. A funded trip gets its stamp first.
  const bankAt=duration,bankEnd=bankAt+(big?535:260*pace);
@@ -175,7 +175,7 @@ function burst(type,count,speed){
 }
 function rewardArt(r,hit){
  if(hit.kind==='loyalty'){
-  const pass=merchantSign(r.shop)+punches(r.shop,loyaltyRule(r.shop,activePool()).goal);
+  const pass=merchantSign(r.shop)+(r.stamps?.weeks?flightWeeks(r.stamps.weeks):punches(r.shop,loyaltyRule(r.shop,activePool()).goal));
   return [0,1].map(()=>'<div class="stamp-split">'+pass+'</div>').join('');
  }
  if(hit.factor===1){
@@ -369,8 +369,10 @@ function runSwipe(play){
    punched=true;
    const {filled}=timing.progress;
    $('hitBadge').textContent='';
-   $('rewardArt').innerHTML='<div class="punch-beat">'+merchantSign(r.shop)+punches(r.shop,r.stamps.count)+'</div>';
-   $('hitReason').textContent=filled?'Next purchase ×'+loyaltyFactor(r.shop):money(r.stamps.count)+' / '+merchantGoal(r.shop);
+   const meter=r.stamps.weeks?flightWeeks(r.stamps.weeks):punches(r.shop,r.stamps.count);
+   $('rewardArt').innerHTML=r.cashback?'<div class="payout-slip spend-slip">'+coin+'+'+money(r.cashback)+' CR</div>':
+    '<div class="punch-beat">'+merchantSign(r.shop)+meter+'</div>';
+   $('hitReason').textContent=r.cashback?r.shop+' cashback':r.vip?'VIP · +2 PT/CR on future stays':r.stamps.weeks?r.note:filled?'Next purchase ×'+loyaltyFactor(r.shop):money(r.stamps.count)+' / '+merchantGoal(r.shop);
    if(filled){kick(2);blip(6,.12)}
   }
   if(t>=bankAt){

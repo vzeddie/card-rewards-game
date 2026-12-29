@@ -232,3 +232,12 @@ button.week-loyal>span:last-child{margin-left:auto}
  .shelf-pick:hover:not(:active) .photo>*{transform:scale(1.075)}
  .shelf-pick:hover:not(:active) .shelf-price{transform:translateY(-2px)}
 }
+
+/* A week only counts once, even when both seats are sold. */
+.flight-weeks{display:inline-flex;gap:3px;vertical-align:middle}
+.flight-weeks i{font-style:normal;font-weight:800;font-size:12px;text-align:center;line-height:1.35;min-width:17px;background:#fff;border:1px solid #8985aa;border-top:3px solid #7368ae;color:#514979;border-radius:4px}
+.flight-weeks i.filled{background:#b0f8da;color:#105343;border-color:#14684f}
+.terms .flight-weeks{margin-right:7px}
+.shelf-pass .flight-weeks{gap:2px}
+.shelf-pass .flight-weeks i{min-width:12px;font-size:10px}
+.budget-shop{display:flex;align-items:center;font-size:12px;font-weight:700;color:#655d80}

@@ -68,6 +68,18 @@ guestArt.push(
  '<path fill="#9b84ef" d="M4 28V12h6V7h6V3h6v9h6v16Z"/><path stroke="#fff4a3" d="M10 16v2m6-7v2m6 3v2M10 22v2m6-7v2m6 3v2"/>',
  '<path fill="#fff4de" d="M3 6h26v21H3z"/><path fill="#7790fc" d="M7 9h18v11H7z"/><path fill="none" d="M16 9v11"/><path fill="#ff9b52" d="M2 18h28v8H2z"/>'
 );
+// Budget staples, Skyway, Circuit and Regent, in catalog order.
+art.push('#b5ead3','#ffcf9a','#a6dcff','#87e0ea','#c9bcff','#ffaf97','#b4ebcb','#e5cbff');
+guestArt.push(
+ '<path fill="#ffb037" d="M4 11Q11 20 20 11L24 5L27 7Q27 22 14 24Q5 25 3 15Z"/><path fill="#ffdf49" d="M4 16Q17 25 24 8L26 5L29 7Q27 27 16 28Q6 29 4 16Z"/><path d="M23 6L22 3L27 3L27 6" fill="#89cb4a"/>',
+ '<ellipse cx="16" cy="18" rx="13" ry="10" fill="#c87539"/><ellipse cx="16" cy="14" rx="13" ry="10" fill="#f8b052"/><ellipse cx="16" cy="14" rx="4" ry="3" fill="#93402d"/><path d="M8 13l1-2m4-3h2m7 2l1 1m-2 8l2-1m-11 1l2 1" stroke="#fff2b7"/>',
+ '<path fill="#5862b1" d="M2 26V14H7V8H12V21H17V12H23V17H29V26Z"/><path d="M5 7L14 9L21 3L25 4L21 10L28 13L26 16L7 12Z" fill="#fff7bd"/>',
+ '<circle cx="23" cy="9" r="6" fill="#ffdd48"/><path d="M2 23L14 12L21 21L26 18L30 25H2Z" fill="#37a78f"/><path d="M3 27Q9 24 15 27T29 27" fill="none" stroke="#2764ac"/><path d="M3 9L11 7L16 2H19L16 9L9 13Z" fill="white"/>',
+ '<rect x="10" y="3" width="12" height="18" rx="6" fill="#91a6db"/><path d="M6 14Q6 25 16 25Q26 25 26 14M16 25V29M10 29H22M10 10H15M10 14H15M22 10H19M22 14H19" fill="none"/>',
+ '<rect x="3" y="10" width="26" height="16" rx="4" fill="#575488"/><rect x="3" y="6" width="26" height="14" rx="4" fill="#d8f7ff"/><path d="M8 14H18M8 23H15" fill="none"/><circle cx="24" cy="14" r="2" fill="#52e898"/>',
+ '<path d="M3 28V10L15 3L26 10V28Z" fill="#ffe0a1"/><path d="M2 12L15 3L28 12M8 28V17H16V28"/><circle cx="24" cy="19" r="6" fill="#6cd77e"/><path d="M24 20V29"/>',
+ '<path d="M5 28V10L16 5V3H23V10H27V28Z" fill="#6c78c2"/><path d="M10 13H14M10 19H14M19 13H22M19 19H22M10 24H14M19 24H22" stroke="#fff9ab"/><path d="M2 9l1-3 1 3 3 1-3 1-1 3-1-3Z" fill="white" stroke-width="1"/>'
+);
 const spr=id=>id>=16?symbol(guestArt[id-16],'guest-art'):'<i class="sprite" style="--x:'+(.44+(id%4)*33.04)+'%;--y:'+(.44+Math.floor(id/4)*33.04)+'%"></i>';
 const thumb=id=>'<span class="thumb">'+spr(id%100)+'</span>';
 function boostLines(c,x){
@@ -535,8 +547,8 @@ function showWallet(){
   '<div class="walletgrid">'+s.wallet.map(c=>walletItem(c,cart)).join('')+'</div>':
   '<div class="wallet-stage box">'+walletPocket(cart)+'</div>')+
  section('Merchant loyalty',tag('Once per vendor each month'))+
- '<p class="loyal-intro">1 stamp per item or a CR spending goal. Progress carries across weeks.</p>'+
- '<div class="support">'+runShops(s).map(m=>merchantPass(cart,m)).join('')+'</div>'+
+ '<p class="loyal-intro">1 stamp per item · Tap a vendor in the market for details.</p>'+
+ '<div class="support">'+loyaltyShops(s).map(m=>merchantPass(cart,m)).join('')+'</div>'+
  section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
 }
 function navigatorStatus(x){
@@ -633,6 +645,7 @@ function receipt(x){
  dialog(crossed?'Trip covered!':'Purchase complete','<div class="receipt col">'+
  (crossed?'<div class="'+(s.trip==='resort'?'island':'')+'">'+ticketArt(trip)+'</div>':'')+
  '<div class="receipt-bank">'+row('Total earned','<b class="total" id="added">+'+pts(x.total)+'</b>')+
+ (x.cashback?row('Cashback','<b>+'+cr(x.cashback)+'</b>'):'')+
  row('Credits left','<b>'+cr(s.credits)+'</b>')+row('Points balance','<b>'+pts(s.points)+'</b>')+progress(s.points,trip.goal)+
  small(left<=0?'Keep at least '+pts(trip.goal)+' through week 4 to book '+trip.name+'.':pts(left)+' to the trip.')+'</div>'+
  receiptStory(x)+firstRunTip('receipt')+
@@ -761,7 +774,7 @@ function help(){
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Weekly promotion</h3><p>Add the promo rate to your card rate. All cards share the first '+cr(PROMO_CAP)+' spent in the featured category each week.</p>'+
  (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
- '<h3>Loyalty · Once per vendor each month</h3><p>Fill stamps or a spending goal for ×2 on your next purchase, bonuses included. Check Wallet for exceptions.</p>'+
+ '<h3>Loyalty · Once per vendor each month</h3><p>Most vendors double the next purchase after you fill their stamps or CR goal. Check Wallet for special rewards.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
  '<h3>Between weeks</h3><p>Buy upgrades, reroll promotions or save. Reserve one week per month to protect it from rerolls. Navigator can change its category for free.</p></div>',btn('close','Got it','big yellow'))
 }

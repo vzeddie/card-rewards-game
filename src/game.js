@@ -76,6 +76,9 @@ const pick=(r,a)=>a[Math.floor(r()*a.length)];
 function shuffle(r,a){let out=[...a];for(let i=out.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 const has=(s,c)=>s.wallet.includes(c);
 // Unlocks are snapshotted when a run begins.
+// Budget stalls have stock and normal card earnings but no loyalty account.
+const bargains=[[30,'Banana bunch','Corner',250,1],[31,'Bagel','Deli',200,1]];
+Object.assign(merchants,{Corner:{cat:0,plain:true},Deli:{cat:1,plain:true}});
 const baseShops=Object.keys(merchants);
 const compact={5:['Villa day pass',1800],6:['Palace day spa',1550],7:['Island shuttle',2000],11:['Laptop rental',1650]};
 const branches={
@@ -92,12 +95,18 @@ const additions=[
 ];
 Object.assign(branches,{
  Warehouse:{from:'Harvest',cat:0,goal:3,bulk:true},
- Royale:{from:'Mirage',cat:2,goal:5000,spend:true,multiplier:3}
+ Royale:{from:'Mirage',cat:2,goal:5000,spend:true,multiplier:3},
+ Skyway:{from:'Jetstream',cat:3,goal:3,flyer:true,multiplier:3},
+ Circuit:{from:'Pixel',cat:4,goal:3000,spend:true,cashback:500},
+ Regent:{from:'Harbor',cat:2,goal:5000,spend:true,vipRate:2}
 });
 Object.assign(merchants,branches);
 additions.push([26,'Pantry pack','Warehouse',550,4],[27,'Coffee case','Warehouse',800,4],
  [28,'Royal penthouse','Royale',2900,2],[29,'Regency suite','Royale',2100,3]);
-const allItems=[...catalog,...additions];
+additions.push([32,'City hopper','Skyway',850,2],[33,'Coastal flight','Skyway',1650,2],
+ [34,'Studio mic','Circuit',1200,3],[35,'Mini PC','Circuit',1700,3],
+ [36,'Garden suite','Regent',1900,3],[37,'Sky loft','Regent',2400,3]);
+const allItems=[...catalog,...bargains,...additions];
 const heldFamily=(s,f)=>s.wallet.filter(c=>cards[c].family===f);
 const familyComplete=(s,f)=>heldFamily(s,f).length>=2;
 const familyCount=s=>new Set(s.wallet.map(c=>cards[c].family)).size;
@@ -123,10 +132,10 @@ unlockCard('Echo','Cycle',0,'4× repeat item',4,'when repeating the previous ite
 unlockCard('Flux','Cycle',3,'4× after exchange',4,'after exchanging points this week',s=>s.u.converted);
 unlockCard('Relay','Cycle',0,'4× switch cards',4,'right after another card in the same category this week',(s,d)=>s.u.previous?.cat===d.cat&&s.u.previous.card!=='Relay');
 unlockCard('Orbit','Cycle',5,'6× return trip',6,'on a category’s return after one purchase elsewhere this week',(s,d)=>s.u.penultimate===d.cat&&s.u.previous?.cat!==d.cat);
-unlockCard('Scout','Affinity',0,'4× first visit',4,'at vendors with no loyalty progress this month',(_,d,l)=>!l.count&&!l.spent);
+unlockCard('Scout','Affinity',0,'4× first visit',4,'at loyalty vendors with no progress this month',(_,d,l)=>!merchants[d.shop].plain&&!l.count&&!l.spent);
 unlockCard('Regular','Affinity',3,'4× repeat visits',4,'at vendors with partial loyalty progress',(s,d,l)=>l.count>0&&l.count<loyaltyRule(d.shop,s).goal);
 unlockCard('Patron','Affinity',0,'5× after loyalty',5,'at vendors whose loyalty reward you used this month',(_,d,l)=>l.spent);
-unlockCard('Jubilee','Affinity',5,'6× loyalty payout',6,'when redeeming a loyalty reward, before its multiplier',(s,d,l)=>!l.spent&&l.count>=loyaltyRule(d.shop,s).goal);
+unlockCard('Jubilee','Affinity',5,'6× loyalty payout',6,'on the purchase that earns a loyalty reward',earnsLoyalty);
 unlockCard('Eclipse','Solstice',0,'3× off promo',3,'outside this week’s promoted category',(_s,_d,_l,featured)=>!featured);
 unlockCard('Afterglow','Solstice',3,'5× after cap',5,'in the promoted category after its weekly cap runs out',(s,d,l,featured)=>featured&&s.u.cap>=PROMO_CAP);
 cards.Pivot=def('Solstice','Redirect this week','2 PT/CR','Change the weekly category once for free before shopping. Empty cart required. Keep the rate and reservation.');
@@ -170,16 +179,20 @@ function runCards(ids=[]){
  const base=ids.includes(classicPool[0])?classicNames:names;
  return allNames.filter(c=>base.includes(c)||ids.includes(c));
 }
-const runShops=s=>baseShops.concat(Object.keys(branches).filter(m=>s.unlocks?.includes(m)));
+const runShops=s=>baseShops.filter(m=>!merchants[m].plain||(s.poolVersion??currentPoolVersion)>=4)
+ .concat(Object.keys(branches).filter(m=>s.unlocks?.includes(m)));
+const loyaltyShops=s=>runShops(s).filter(m=>!merchants[m].plain);
 const earnedRewards=(s,best={})=>rewardIds.filter(id=>milestones[id].earned(s,best));
 function visitingDeals(s){
- const open=runShops(s).slice(baseShops.length);
- if(!open.length)return [];
- // Rotate through three or four guest stalls. Even with seven unlocked,
- // each visits at least twice so that loyalty is attainable.
- const route=shuffle(rng(monthSeed(s),'stalls'),open),n=Math.min(Math.max(3,Math.ceil(route.length/2)),route.length);
- return Array.from({length:n},(_,i)=>{
-  const shop=route[((s.week-1)*n+i)%route.length],r=rng(monthSeed(s),'guest',shop,s.week);
+ // A flyer needs three different shopping weeks. Give it a dedicated
+ // stall. Rotate the others at least twice, preserving the old seed order.
+ const open=Object.keys(branches).filter(m=>s.unlocks?.includes(m));
+ const fixed=open.filter(m=>merchants[m].flyer);
+ const route=shuffle(rng(monthSeed(s),'stalls'),open.filter(m=>!merchants[m].flyer));
+ const n=Math.min(Math.max(3,Math.ceil(route.length/2)),route.length);
+ const stalls=Array.from({length:n},(_,i)=>route[((s.week-1)*n+i)%route.length]);
+ return stalls.concat(fixed).map(shop=>{
+  const r=rng(monthSeed(s),'guest',shop,s.week);
   const [id,title,,base,max]=pick(r,additions.filter(item=>item[2]===shop));
   return {id,img:id,title,shop,price:base+pick(r,[-100,0,0,100]),stock:max,cat:merchants[shop].cat};
  });
@@ -205,14 +218,24 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=3;
+const currentPoolVersion=4;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){
  const a=loyaltyRule(m,x);
- return !a.spend&&!a.bulk;
+ return !a.plain&&!a.spend&&!a.bulk&&!a.flyer;
 }
 const loyaltyFactor=m=>merchants[m].multiplier||2;
+// Decide before any counters change. Rates, checkout and the payment picker
+// must agree even when the qualifying item itself earns the reward.
+function earnsLoyalty(s,d,l){
+ const a=loyaltyRule(d.shop,s);
+ if(l.spent||a.plain)return false;
+ if(a.bulk)return (l.units?.[d.img]||0)+1>=a.goal;
+ if(a.flyer)return !l.weeks?.includes(s.week)&&l.count+1>=a.goal;
+ if(a.cashback||a.vipRate)return l.count+d.price>=a.goal;
+ return l.count>=a.goal;
+}
 function holdDeal(s,id){
  checkUpgradePhase(s);
  const d=s.deals.find(d=>d.id===id&&d.stock>0);
@@ -303,6 +326,10 @@ function startWeek(s){
  let main=pool.find(d=>d.cat===featured&&d.price>=500)||pool.find(d=>d.cat===featured);
  let second=pool.find(d=>alternatives.includes(d)),third=pool.find(d=>d.cat!==featured&&d.cat!==second.cat&&d.price<2000);
  s.deals=[...new Set([main,second,third,...pool].filter(Boolean)),...visitingDeals(s)];
+ if(s.poolVersion>=4)for(const [id,title,shop,base,stock] of bargains){
+  const price=base+pick(rng(monthSeed(s),'budget',shop,s.week),[-100,0,0,100]);
+  s.deals.push({id,img:id,title,shop,price,stock,cat:merchants[shop].cat});
+ }
  if(held)s.deals.unshift({...held,id:100+held.img,stock:1,carried:true});
  // Trio is a monthly offer. Keep its stamps when weekly promotions reset.
  s.u={cap:0,season:0,used:[],marks:s.u?.marks||{},offers:[],summit:false,crown:false,partner:false,companion:false,converted:false,diverse:s.u?.diverse||false,rerolls:0,influenced:false};
@@ -334,6 +361,7 @@ function transact(s,line){
  if(part<p)add('Remaining credits · 2×',2*(p-part));
  if(s.rank[f]&&familyComplete(s,f))add(f+' status · +'+s.rank[f]+'/cr',s.rank[f]*p);
  if(s.bonus[c])add(c+' mod · +'+s.bonus[c]+'/cr',s.bonus[c]*p);
+ if(m.vipRate&&l.spent)add(shop+' VIP · +'+m.vipRate+'/cr',m.vipRate*p);
  if(featured&&u.cap<PROMO_CAP){let amt=Math.min(p,PROMO_CAP-u.cap);add(cats[cat]+' week · +'+cal.rate+' on '+money(amt),cal.rate*amt);u.cap+=amt}
  const offer=weeklyOffer(s,c);
  if(offer?.cat===cat&&!u.offers.includes(c)){u.offers.push(c);add(c+' exclusive',offer.pts)}
@@ -342,23 +370,35 @@ function transact(s,line){
   if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
  }
  u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id};
- let note='',usedExtra=false;
- if(!l.spent){
+ let note='',usedExtra=false,cashback=0,vip=false;
+ if(!m.plain&&!l.spent){
+  const earned=earnsLoyalty(s,d,l);
   if(m.bulk){
    l.units??={};
    l.units[d.img]=(l.units[d.img]||0)+1;
    l.count=Math.max(l.count,l.units[d.img]);
-  }
-  if(l.count>=m.goal){
-   const plus=c==='Companion'&&!u.companion;
-   mult(shop+' loyalty'+(plus?' + Companion':''),loyaltyFactor(shop)+(plus ? 0.5 : 0));if(plus)u.companion=true;
-   l.spent=true;note=shop+' bonus redeemed';
-  }else if(m.bulk){
    note=shop+' · '+l.units[d.img]+' / 3 identical this week';
-  }else{
-   let extra=c==='Signature'&&partner(s,shop)&&!u.partner;
+  }else if(m.flyer){
+   const repeat=l.weeks?.includes(s.week);
+   if(!repeat)l.weeks=[...(l.weeks||[]),s.week];
+   l.count=l.weeks.length;
+   note=shop+' · '+l.count+' / '+m.goal+' weeks'+(repeat?' · Already visited':'');
+  }else if(!earned||m.cashback||m.vipRate){
+   const extra=c==='Signature'&&partner(s,shop)&&!u.partner;
    l.count=Math.min(m.goal,l.count+(m.spend?p:extra?2:1));if(extra){u.partner=true;usedExtra=true}
    note=l.count>=m.goal?shop+' · next purchase earns '+loyaltyFactor(shop)+'×':shop+' · '+money(l.count)+' / '+money(m.goal)+(m.spend?' cr':' stamps');
+  }
+  if(earned){
+   l.spent=true;
+   if(m.cashback){
+    cashback=m.cashback;note=shop+' cashback · +'+money(cashback)+' CR';
+   }else if(m.vipRate){
+    vip=true;note='VIP active · +'+m.vipRate+' PT/CR on future '+shop+' stays this month';
+   }else{
+    const plus=c==='Companion'&&!u.companion;
+    mult(shop+' loyalty'+(plus?' + Companion':''),loyaltyFactor(shop)+(plus ? 0.5 : 0));if(plus)u.companion=true;
+    note=shop+' bonus redeemed';
+   }
   }
   s.loyal[shop]=l;
  }
@@ -374,15 +414,16 @@ function transact(s,line){
  if(c==='Crown'&&p>=3000&&u.used.length>=2&&!u.crown){mult('Crown sequence',1.5);u.crown=true}
  if(line.v){mult('Gold voucher',1.5);s.voucher--}
  if(p>=500&&!u.used.includes(c))u.used.push(c);
- d.stock--;s.points+=sum;s.credits-=p;
+ d.stock--;s.points+=sum;s.credits+=cashback-p;
  return {week:s.week,kind:d.title,shop,card:c,id:d.id,cr:-p,pts:sum,details,note,...(shared.length?{shared}:{}),
-  stamps:{count:l.count,spent:l.spent,extra:usedExtra}};
+  ...(cashback?{cashback}:{}),...(vip?{vip}:{}),
+  stamps:{count:l.count,spent:l.spent,extra:usedExtra,...(l.weeks?{weeks:l.weeks}:{})}};
 }
 function preview(s,lines=s.cart){
  // Paid histories are immutable. Avoid serializing four old ledgers on every hover.
  const next=s.campaign?{...copy({...s,completed:undefined}),completed:s.completed}:copy(s);next.cart=[];
  const rows=lines.map(line=>transact(next,line));
- return {rows,next,total:next.points-s.points,cost:s.credits-next.credits};
+ return {rows,next,total:next.points-s.points,cost:s.credits-next.credits,cashback:rows.reduce((n,r)=>n+(r.cashback||0),0)};
 }
 function pay(s,amount,unit,kind){
  if(s[unit]<amount||amount<0)throw Error('Insufficient funds');
@@ -390,7 +431,12 @@ function pay(s,amount,unit,kind){
 }
 function checkout(s){
  if(!s.cart.length)throw Error('Empty cart');
- let x=preview(s);x.next.log.push(...x.rows);return x;
+ const x=preview(s);
+ for(const row of x.rows){
+  x.next.log.push(row);
+  if(row.cashback)x.next.log.push({week:s.week,kind:row.shop+' cashback',cr:row.cashback,pts:0});
+ }
+ return x;
 }
 const canExchange=s=>s.phase==='shop'&&!s.u.converted&&s.points>=10000;
 function convertPoints(s){

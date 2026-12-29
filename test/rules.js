@@ -561,7 +561,7 @@ check('reveal once per shop, free to see, costs points to take, expires on advan
 check('Collection gates, independent family ladders and starter fixtures',()=>{
  const seed='COLLECT',starter=newRun(seed);
  eq(runCards(),names);eq(runShops(starter),baseShops);
- eq(allNames.length,34);eq(allItems.length,29);eq(rewardIds.length,31);
+ eq(allNames.length,34);eq(allItems.length,37);eq(rewardIds.length,34);
  assert.throws(()=>newRun(seed,['Pivot']));
  assert(!validStarters(seed,['Pivot','Trio','Summit'],'custom'));
  const wins={cruise:'Pivot',resort:'Patron',tour:'Relay',rail:'Concierge',island:'Compound'};
@@ -625,7 +625,7 @@ check('Loyalty redemption, guest stock, and repeatable expanded runs',()=>{
   const visits={};
   for(let w=1;w<=4;w++){
    const guests=x.deals.filter(d=>branches[d.shop]);
-   eq(guests.length,4);eq(new Set(guests.map(d=>d.shop)).size,4);
+   eq(guests.length,6);eq(new Set(guests.map(d=>d.shop)).size,6);
    x.credits+=10000;for(const d of guests){
     visits[d.shop]=(visits[d.shop]||0)+1;seen.add(d.id);
     assert(Math.abs(d.price-additions.find(a=>a[0]===d.id)[3])<=100);
@@ -634,7 +634,7 @@ check('Loyalty redemption, guest stock, and repeatable expanded runs',()=>{
    end(x);
    if(w<4){revealCard(x);for(const u of upgrades(x))if(u.c)drawn.add(u.c);advance(x)}
   }
-  for(const m in branches)assert(visits[m]>=2);
+  eq(visits.Skyway,4);for(const m in branches)assert(visits[m]>=2);
  }
  eq(seen.size,additions.length);eq(drawn.size,allNames.length);
 });
@@ -811,5 +811,75 @@ check('Rare sixth pocket is gated, purchaseable once, survives travel and preser
  sellCard(x,x.wallet[0]);eq(x.wallet.length,5);assert(!walletFull(x));eq(walletCapacity(x),6);
  advance(x);x.points=trips.island.goal;end(x);x=continueVacation(x);eq(walletCapacity(x),6);
  assert(!expansionOffer(x));eq(walletCapacity(newRun('HOLIDAY6')),5);
+});
+const perkRun=()=>newRun('PERKS30',['Trio','Companion','Jubilee'],'cruise','custom',rewardIds,true);
+check('Starter budget stalls earn normal card points without creating loyalty or sharing stamps',()=>{
+ eq(new Set(allItems.map(([id])=>id)).size,allItems.length);
+ const x=newRun('BUDGET',['Scout','Ambassador','Trio'],'cruise','custom',['Ambassador']);
+ for(const id of [30,31]){
+  const d=findDeal(x,id);eq(d.stock,1);assert(!loyaltyShops(x).includes(d.shop));
+  eq(transact(x,line(id,'Scout')).details[0][1],2*d.price);
+ }
+ eq(x.loyal,{});
+ const old=newRun('BUDGET',['Trio'],'cruise','custom',[],true,3);
+ assert(!old.deals.some(d=>merchants[d.shop].plain));
+ assert(!runShops(old).includes('Deli'));
+});
+check('Redeeming a prerequisite opens each specialist in future runs only',()=>{
+ const x=newRun('UNLOCK',['Trio'],'cruise','custom',['Jetstream','Pixel','Harbor']);x.credits=30000;
+ for(const shop of ['Skyway','Circuit','Regent']){
+  const from=branches[shop].from,d=x.deals.find(d=>d.shop===from);
+  d.stock=4;d.price=2000;
+  while(!loyalty(x,from).spent){
+   assert(!earnedRewards(x).includes(shop));play(x,d.id);
+  }
+  assert(earnedRewards(x).includes(shop));assert(!runShops(x).includes(shop));
+  assert(runShops(newRun('NEXT',['Trio'],'cruise','custom',earnedRewards(x))).includes(shop));
+ }
+});
+check('Skyway counts distinct weeks, allows a gap and pays only on the qualifying flight',()=>{
+ const x=perkRun();
+ for(let week=1;week<=4;week++){
+  eq(new Set(x.deals.map(d=>d.id)).size,x.deals.length);
+  const d=x.deals.find(d=>d.shop==='Skyway');assert(d);
+  if(week===1){play(x,d.id);play(x,d.id);eq(x.loyal.Skyway.weeks,[1])}
+  if(week===3){play(x,d.id);eq(x.loyal.Skyway.weeks,[1,3])}
+  if(week===4){
+   const j=preview(x,[line(d.id,'Jubilee')]).rows[0];
+   eq(j.details[0][1],6*d.price);eq(j.details.at(-1)[1],'×3');
+   eq(transact(x,line(d.id,'Companion')).details.at(-1)[1],'×3.5');
+   eq(x.loyal.Skyway.weeks,[1,3,4]);eq(transact(x,line(d.id,'Jubilee')).details[0][1],2*d.price);
+  }else{end(x);advance(x)}
+ }
+});
+check('Circuit requires the full price first, then credits exactly one refund before the next item',()=>{
+ const x=perkRun();x.cart=[line(35),line(35,'Jubilee'),line(35)];
+ x.credits=3300;assert.throws(()=>preview(x,x.cart.slice(0,2)),/Unavailable/);
+ x.credits=4900;
+ const p=preview(x);eq(p.cashback,500);eq(p.cost,4900);eq(p.next.credits,0);eq(x.loyal,{});
+ eq(p.rows.map(r=>r.cashback||0),[0,500,0]);eq(p.rows[1].details[0][1],10800);
+ const {next,rows}=checkout(x);eq(rows,p.rows);eq(next.credits,0);
+ eq(next.log.filter(r=>r.kind==='Circuit cashback').map(r=>r.cr),[500]);
+ eq(rows.map(r=>r.cr),[-1800,-1800,-1800]);assert.throws(()=>checkout(next),/Empty cart/);
+});
+check('Regent VIP applies after the qualifying stay, including across weeks, and expires on travel',()=>{
+ const x=perkRun();x.credits=20000;
+ play(x,36);play(x,36);
+ const hit=transact(x,line(36,'Jubilee'));
+ assert(hit.vip);eq(hit.details[0][1],11400);assert(!hit.details.some(([k])=>k.includes(' VIP')));
+ end(x);advance(x);x.voucher=1;
+ const stay=transact(x,line(37,'Jubilee',true));
+ eq(stay.details[0][1],5000);eq(stay.details[1],['Regent VIP · +2/cr',5000]);eq(stay.details.at(-1)[1],'×1.5');
+ assert(!stay.vip);x.week=4;x.points=trips.cruise.goal;end(x);eq(continuePassport(x).loyal,{});
+});
+check('Jubilee counts the third matching Warehouse unit across carts, even with a different item mixed in',()=>{
+ const x=perkRun();x.deals.push({...findDeal(x,26),id:27,img:27,title:'Coffee case'});
+ x.cart=[line(26),line(27),line(26)];
+ const {next}=checkout(x);
+ eq(preview(next,[line(27,'Jubilee')]).rows[0].details[0][1],1100);
+ next.cart=[line(26,'Jubilee'),line(26,'Jubilee')];
+ const [third,fourth]=checkout(next).rows;
+ eq(third.details[0][1],3300);eq(third.details.at(-1)[1],'×2');
+ eq(fourth.details[0][1],1100);assert(!fourth.details.some(([k])=>k.includes(' loyalty')));
 });
 console.log(checked+' rule groups passed');
