@@ -632,3 +632,22 @@ strong.card-mention,.card-word.lettering{font-weight:700}
  .layout .promo:has([data-do="pivot"],.pivot-state) .grow{flex-basis:80%}
  .layout .promo .pivot-state{flex:1}
 }
+
+/* Passport stamps and boarding pass */
+.passport-strip,.trip-select{display:flex;gap:7px}
+.passport-strip{margin:0 0 13px}
+.passport-strip>div{background:white;border:1px dashed #9690b8;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-width:0;padding:9px 1px;font-size:14px;font-weight:700}
+.passport-strip>div>b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tint)}
+.passport-strip>div.enroute{border:var(--border);background:var(--yellow);box-shadow:0 2px var(--ink)}
+.passport-strip>div.stamped{background:#bdf7e2;border-color:var(--green)}
+.passport-strip small{font-size:12px}
+.trip-select button{flex:1}
+.connection{border:var(--border);border-radius:14px;background:#e5fff6;padding:16px;color:var(--ink);text-align:left}
+dialog .passport-strip>div{flex-direction:column;text-align:center;font-size:13px}
+dialog .passport-strip{margin:0;gap:4px}
+@media(max-width:650px){
+ .passport-strip{gap:4px}
+ .passport-strip>div,dialog .passport-strip>div{flex-direction:column;text-align:center;font-size:12px;gap:3px}
+ .passport-strip small{font-size:10px}
+ .trip-select button{font-size:14px;padding:8px 5px}
+}

@@ -1,12 +1,48 @@
 # Rewards Roguelike · Pre-alpha 0.8
 
-PerkMart is the fictional shop. The game title is open. This build asks whether ordering a small payment to set up a much larger one makes four weeks of deals worth replaying.
+## Five-stop Passport
+
+The default run is a 20-week campaign. Start with one card from a draft, or choose three in Custom Mode. **Single trip** keeps all five destinations independently playable. Existing single-trip saves still work.
+
+| Stop | Target | Rule |
+| --- | ---: | --- |
+| 5-day cruise | 150,000 PT | Standard market |
+| Resort week | 185,000 PT | +4,000 PT before each loyalty multiplier |
+| World tour | 195,000 PT | +2 PT/CR for switching both card and category within a week |
+| Luxury Rail Expedition | 225,000 PT | The first purchase in each distinct category that week gives 500, 1,000, 1,500, 2,000 then 5,000 PT |
+| Private Island Retreat | 250,000 PT | Mark one purchase VIP each week for ×2 after all other multipliers |
+
+Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Signature partners and unused vouchers travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
+
+### New rewards
+
+- Exchange twice in one stop to unlock Overdraft. It lets market purchases take the balance down to −2,000 CR. Your next payday clears any outstanding debt. No extra payday or debt settlement follows the final stop.
+- Redeem loyalty at three different merchants in one stop to unlock Ambassador. Shopping at a stamp vendor adds one stamp at each other unlocked stamp vendor in the same category. Spending and bulk programs are separate.
+- Book the train to unlock Concierge. Between weeks, keep one unsold unit at its current price, even when the next inventory also includes that item. Selling Concierge releases the hold.
+- Book the island to unlock Compound. Each payday adds 10% of the positive carried balance, rounded down and capped at 500 CR.
+- Redeem Harvest loyalty for Warehouse. Buy three identical units in a week to double the third. Redeem Mirage loyalty for Grand Royale. Spend 5,000 CR and your next purchase earns ×3. Companion raises this to ×3.5 for its first loyalty claim of the week.
+
+### Campaign study
+
+Run from the project root with Node 24. No packages are needed. Each line describes one complete or failed run, including weekly wallet sizes, sales, card offers, purchase counts, credits, balances, upgrades and peak transactions.
+
+```sh
+node test/passport.cjs fresh adaptive 910000 500 5 > fresh.jsonl
+node test/passport.cjs full adaptive 910000 500 5 > full.jsonl
+node test/passport.cjs full adaptive 910000 1 5 trace
+```
+
+Arguments are profile, policy, first numeric seed, count, beam width and optional trace. Use the matching profile when replaying. The trace records pay actions in order, upgrade slots numbered from zero, and optional exchanges, holds and redirects. Shops open after weeks 1–3. End week 4 to book or lose.
+
+The driver keeps the seed, hidden promotions, future inventory and unrevealed shop cards outside decisions. It reveals the free card before evaluating each shop. All proposed carts settle through the game and must reconcile with the ledger. The planner searches current stock, scores partial loyalty and retained credits heuristically and can make one midweek exchange. It puts one available voucher and the island VIP on the largest planned transaction. It does not optimize paid calendar changes, intentional standalone sales or future inventory.
+
+Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (starter family only), wide (broad wallet), economy (economic cards), noRank, noTrade, noBank, noRaise, noBoost, noVoucher, noPivot or noHold. The last eight change decisions without modifying rules. Use randomStart, second and third to force each displayed starter under the same shopping policy. Conditional results for later destinations exclude earlier losses. These policies measure achievable outcomes, not optimal play or human win rates.
 
 ## Index and unlocks
 
-Open **Index** from New run or the game menu. A fresh profile starts with 10 cards, 6 vendors and 15 items. The complete Index has 30 cards, 11 vendors and 25 items. It lists unlock hints, card rules and prices, loyalty goals, item price ranges and the four lower-cost variants.
+Open **Index** from New run or the game menu. A fresh profile starts with 10 cards, 6 vendors and 15 items. The complete Index has 34 cards, 13 vendors and 29 items. It lists unlock hints, card rules and prices, loyalty goals, item price ranges and the four lower-cost variants.
 
-Draft and Custom Mode both earn rewards on this device. The tutorial has its own fixed pool. New unlocks enter future runs. Restart and recent-run replays use the pool from that month, so sharing a seed also requires matching the unlocks. Existing passport wins count. Reset Everything clears the current profile, including unlocks.
+Draft and Custom Mode both earn rewards on this device. The tutorial has its own fixed pool. New unlocks enter future runs. Restart and recent-run replays use the pool from that run, so sharing a seed also requires matching the unlocks. Existing passport wins count. Reset Everything clears the current profile, including unlocks.
 
 | Family | Hold two | Hold three | Independent milestone | Hold five |
 | --- | --- | --- | --- | --- |
@@ -18,7 +54,7 @@ Draft and Custom Mode both earn rewards on this device. The tutorial has its own
 
 Each wallet goal checks the cards held at the same time. Rewards survive later sales and losses. Pivot lets you inspect stock, then redirect the current promotion once per week before paying, with an empty cart. The rate, inventory, card offers and monthly reservation are preserved. Navigator still handles future promotions.
 
-Redeem loyalty at Orchard, Noodle Club, Evergreen, Cloudline or Byte Shop to open Harvest, Kiln, Harbor, Jetstream or Pixel respectively. Each guest vendor brings two possible items. Up to three guest stalls appear per week, with at least two visits per unlocked vendor over the month.
+Redeem loyalty at Orchard, Noodle Club, Evergreen, Cloudline or Byte Shop to open Harvest, Kiln, Harbor, Jetstream or Pixel respectively. Each guest vendor brings two possible items. Up to four guest stalls appear per week, with at least two visits per unlocked vendor over the month.
 
 [Developer save](https://vzeddie.github.io/card-rewards-game/?dev=1) opens a separate local profile. In the Index, **Show all** previews locked entries and **Unlock all** grants the full pool for new runs after confirmation. Unstamped local builds also use this profile.
 
@@ -48,7 +84,7 @@ After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influen
 
 Checkout keeps the receipt item in view during the swipe, holds the final score for an extra 1.2 seconds, then prints the points as they enter the trip meter. The paper tears away before the next swipe. Hold the mouse button or press and hold on the checkout panel for 3× speed. On a keyboard, hold Space on the speed control. Release to resume normal speed. Skip and reduced motion take you straight to the receipt. The shop no longer tracks bookmarks.
 
-### Comparing strategies
+### Comparing single-trip strategies
 
 Run `node test/strategy.cjs tour solo 900000 200 16` for one line of JSON per run. The arguments are trip, policy, first seed, count, beam width and optional seed prefix. Use `cruise`, `resort` or `tour`. Use `0 200 16 DEPTH` for the old diagnostic seeds.
 

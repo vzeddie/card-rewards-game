@@ -28,3 +28,6 @@ Object.assign(shops,{
  Jetstream:['#3855a5','M2 8h9Q17 8 15 3Q12 0 10 4M3 12h16Q24 11 21 7M6 16h9Q21 17 17 21Q14 23 12 20'],
  Pixel:['#803eb0','M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z']
 });
+Object.assign(shopStyles,{Warehouse:'Foundation',Royale:'Pinnacle'});
+shops.Warehouse=['#8b4718','M3 21V9l9-6 9 6v12H3Zm5 0V11h8v10M8 15h8'];
+shops.Royale=['#70349e','M3 6l5 4 4-7 4 7 5-4-2 11H5ZM6 21h12'];

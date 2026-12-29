@@ -58,10 +58,10 @@ function profile(search=''){
 const normal=profile();
 normal(`
  input('learn:exit');input('index:draft');
- assert.match(app.innerHTML,/10\\/30/);assert.doesNotMatch(app.innerHTML,/Show all|Unlock all|Pivot/);
+ assert.match(app.innerHTML,/10\\/34/);assert.doesNotMatch(app.innerHTML,/Show all|Unlock all|Pivot/);
  input('index-show');input('index-unlock');input('index-grant');assert(!unlocked.length);
- input('index-page:Vendors');assert.match(app.innerHTML,/6\\/11/);assert(!app.innerHTML.includes('Harvest'));
- input('index-page:Items');assert.match(app.innerHTML,/15\\/25/);assert.match(app.innerHTML,/Villa day pass/);
+ input('index-page:Vendors');assert.match(app.innerHTML,/6\\/13/);assert(!app.innerHTML.includes('Harvest'));
+ input('index-page:Items');assert.match(app.innerHTML,/15\\/29/);assert.match(app.innerHTML,/Villa day pass/);
  input('index-back');assert(panel.open);assert.equal(draft.seed,'INDEX');
  s=newRun('EARN',['Trio','Reserve','Navigator']);goto('shop');
  assert.deepEqual(unlocked,['Pocket']);
@@ -89,7 +89,7 @@ profile('?dev=1')(`
  input('index-page:Items');assert.match(app.innerHTML,/Smartwatch/);
  input('index-unlock');input('close');assert.equal(unlocked.length,0);
  input('index-unlock');input('index-grant');assert.deepEqual(unlocked,rewardIds);
- input('index-back');input('mode:custom');assert.equal(draft.pool.length,25);
+ input('index-back');input('mode:custom');assert.equal(draft.pool.length,31);
  for(const c of [...draft.cards])input('select:'+c);
  for(const c of ['Pivot','Navigator','Seasonal'])input('select:'+c);
  input('start');assert(has(s,'Pivot'));assert.match(app.innerHTML,/Pivot · Redirect/);
@@ -97,8 +97,8 @@ profile('?dev=1')(`
  input('pivot');input('pivot:'+to);input('close');assert.equal(s.cal[0].cat,from);
  input('pivot');input('pivot:'+to);input('redirect:'+to);assert.equal(s.cal[0].cat,to);
  assert(s.u.pivot);assert.equal(reservedWeek(s),-1);assert.match(ledger(),/Pivot redirect/);
- assert.equal(new Set(allNames.map(color)).size,30);
- assert.equal(new Set(allNames.map(c=>cardMarks[c])).size,30);
+ assert.equal(new Set(allNames.map(color)).size,34);
+ assert.equal(new Set(allNames.map(c=>cardMarks[c])).size,34);
  for(const c of allNames){
   s=newRun('FULL',[c],'tour','custom',unlocked);
   const guest=s.deals.find(d=>branches[d.shop]);
@@ -110,10 +110,29 @@ profile('?dev=1')(`
  }
 `);
 profile('?dev=1')(`
- assert.equal(unlocked.length,25);assert(s.u.pivot);assert(has(s,'Pivot'));
+ assert.equal(unlocked.length,31);assert(s.u.pivot);assert(has(s,'Pivot'));
  input('reset-all');
 `);
 assert.deepEqual(data,beforeDev);
 profile()("input('reset-all')");
 assert.deepEqual(data,new Map(other));
 console.log('Index unlocks, previews, replay pools, developer isolation, Pivot and expanded UI passed');
+profile('?dev=1')(`
+ assert(draft.campaign);input('mode:custom');input('start');
+ assert(s.campaign);assert.match(app.innerHTML,/Passport progress/);
+ for(let i=0;i<4;i++){
+  s.points=tripOf(s).goal;s.week=4;input('finish');
+  assert.match(app.innerHTML,/Continue to/);assert(nextStop(s));
+  input('continue');assert.equal(s.trip,itinerary[i+1]);assert.equal(s.points,0);
+  assert.deepEqual(s,loadSave());assert.equal(recent.length,0);
+ }
+ input('item:0');input('choose:Trio');input('vip');input('add');
+ assert(s.cart[0].vip);assert(!s.u.vip);input('remove:0');assert(!s.cart.length);
+ s.points=tripOf(s).goal;s.week=4;input('finish');assert.match(app.innerHTML,/Passport complete/);
+ assert.equal(recent.length,1);assert.match(ledger(),/Luxury Rail/);
+ input('replay');assert.equal(s.trip,'cruise');assert(s.campaign);assert.equal(s.completed.length,0);
+ input('new');input('mode:custom');input('route:island');input('start');
+ assert(!s.campaign);assert.equal(s.trip,'island');input('reset-all');
+`);
+assert.deepEqual(data,new Map(other));
+console.log('Five-stop save, completion, VIP cancellation, replay and single-trip mode passed');

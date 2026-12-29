@@ -32,7 +32,7 @@ function merchantStatus(cart,m){
  const ready=!spent&&count>=a.goal;
  const state=used?'attached':spent?'spent':ready?'ready':'building';
  const amount=money(count)+' / '+merchantGoal(m);
- const caption=used?factor+' on #'+(line+1)+' '+used.kind:spent?'Used this month':ready?'Double points ready':amount;
+ const caption=used?factor+' on #'+(line+1)+' '+used.kind:spent?'Used this month':ready?(m==='Royale'?'Triple points ready':'Double points ready'):amount;
  return {line,state,caption,count,ready,spent,factor};
 }
 function punches(m,count,spent=false){
@@ -45,7 +45,7 @@ function merchantPass(cart,m){
  const name=merchName(m),a=merchants[m];
  let msg=state==='attached'?'Purchase #'+(line+1)+' uses your one '+name+' reward this month.':
   state==='spent'?'You’ve used your '+name+' reward for this month.':
-  status.ready?'Your next purchase at '+name+' earns double points. You can use this reward once this month.':
+  status.ready&&m==='Royale'?stampRule(m):status.ready?'Your next purchase at '+name+' earns double points. You can use this reward once this month.':
   stampRule(m);
  if(state==='building'&&!a.spend&&has(cart.next,'Signature')&&partner(cart.next,m)&&!cart.next.u.partner)
   msg+=' Signature adds a free stamp on your first eligible partner purchase this week.';
@@ -56,14 +56,14 @@ function loyaltyBoard(cart,subset){
  const shopsShown=subset||runShops(s);
  const items=shopsShown.map(m=>{
   const {state,count,line,caption}=merchantStatus(cart,m);
-  const show=state==='attached'?'#'+(line+1):state==='ready'?'×2':state==='spent'?'Used':punches(m,count);
+  const show=state==='attached'?'#'+(line+1):state==='ready'?'×'+loyaltyFactor(m):state==='spent'?'Used':punches(m,count);
   return btn('loyal:'+m,merchantSign(m)+'<span class="stamp-brief">'+show+'</span>','stamp-key '+state,false,merchName(m)+' loyalty · '+caption);
  });
  const news=shopsShown.filter(m=>merchantStatus(cart,m).ready||loyaltyUse(cart.rows,m)>=0);
  return '<div class="loyalty-board" aria-label="Merchant loyalty"><div class="stamp-keys">'+items.join('')+'</div>'+
  news.map(m=>{
   const {state,caption}=merchantStatus(cart,m);
-  return btn('loyal:'+m,merchantSign(m)+'<b>'+(state==='ready'?'Double your next purchase':caption)+'</b>'+ic('info'),'pass-alert '+state);
+  return btn('loyal:'+m,merchantSign(m)+'<b>'+(state==='ready'?(m==='Royale'?'Triple your next purchase':'Double your next purchase'):caption)+'</b>'+ic('info'),'pass-alert '+state);
  }).join('')+'</div>';
 }
 function showLoyalty(m){
@@ -71,7 +71,7 @@ function showLoyalty(m){
  const eligible=cart.next.deals.filter(d=>d.shop===m&&d.stock>0);
  dialog(merchName(m)+' loyalty',merchantPass(cart,m)+
   (state.cart.length?small('Includes purchases in your current cart. Changes take effect when you pay.'):'')+
-  small(merchants[m].spend?'Spending carries over between weeks.':'Earn one stamp per item. Stamps carry over between weeks.')+
+  small(merchants[m].bulk?'The count resets each week.':merchants[m].spend?'Spending carries over between weeks.':'Earn one stamp per item. Stamps carry over between weeks.')+
   (eligible.length?'<b>Available this week</b>'+eligible.map(d=>btn((inGuide?'learn:deal:':'item:')+d.id,
   thumb(d.id)+'<span class="grow">'+dealName(d)+'</span>'+cr(d.price),'pass-item')).join(''):small('No other deals here this week.')),
   btn('close','Back to deals','big')+(state.cart.length?btn(inGuide?'learn:review':'cart','Review cart','big yellow'):''));
@@ -79,16 +79,16 @@ function showLoyalty(m){
 function stampOnLine(r,rows,i,compact=false){
  const m=r.shop,a=merchants[m],mult=loyaltyMultiplier(r);
  if(mult){
-  const j=rows.slice(0,i).findLastIndex(p=>p.shop===m);
+  const j=rows.slice(0,i).findLastIndex(p=>p.shop===m||p.shared?.includes(m));
   const source=j<0?'Saved reward':'Set up by #'+(j+1);
-  return '<div class="attached-pass" data-pass="'+m+'"><b>'+mult+' '+merchName(m)+' loyalty'+(mult==='×2.5'?' + Companion':'')+'</b>'+(compact?'':'<span>'+source+'</span>')+'</div>';
+  return '<div class="attached-pass" data-pass="'+m+'"><b>'+mult+' '+merchName(m)+' loyalty'+(mult==='×2.5'||mult==='×3.5'?' + Companion':'')+'</b>'+(compact?'':'<span>'+source+'</span>')+'</div>';
  }
  if(!r.stamps||r.stamps.spent||compact)return '';
  const {count,extra}=r.stamps,filled=count>=a.goal;
  const previous=extra?(rows.slice(0,i).findLast(p=>p.shop===m)?.stamps?.count??loyalty(inGuide?practiceModel(guide).s:s,m).count):0;
  const claim=filled?loyaltyUse(rows,m):-1;
  const label=claim>i?'Unlocks '+loyaltyMultiplier(rows[claim])+' for #'+(claim+1):
-  filled?'Next '+merchName(m)+' purchase earns ×2':money(count)+' / '+merchantGoal(m);
+  filled?'Next '+merchName(m)+' purchase earns ×'+loyaltyFactor(m):money(count)+' / '+merchantGoal(m);
  return '<div class="line-progress">'+punches(m,count)+'<span>'+(filled?(a.spend?'Spend goal met':'Stamp card filled')+' · ':'')+label+'</span>'+
   (extra?'<span>'+(count-previous>1?'Signature adds 1 stamp':'Signature extra used · only one fits')+'</span>':'')+'</div>';
 }
@@ -113,7 +113,7 @@ function weeklyOffers(fromCart=false){
    Reserve:'+1,000 CR every payday',
    Trio:'3 PT/CR on groceries & dining · 6,000 PT for 3 categories',
    Signature:'4 PT/CR at '+partnerNames(x)+' · +1 stamp on the first eligible visit',
-   Companion:'First loyalty reward on this card pays ×2.5',
+   Companion:'First loyalty reward on this card pays ×2.5'+(x.unlocks?.includes('Royale')?' or ×3.5 at Grand Royale':''),
    Seasonal:'5 PT/CR on '+cats[promo.cat]+' · Separate from the weekly bonus',
    Pivot:'Redirect this week’s category once before buying. Keep the rate and your reservation.',
    Navigator:'See all promotions and change one with your reservation',
@@ -121,7 +121,7 @@ function weeklyOffers(fromCart=false){
    Crown:'Spend 500+ CR on two cards, then 3,000+ CR on Crown for ×1.5',
    Exchange:'Trade 10,000 PT once a week',
    Dividend:'+40% CR on a points exchange'
-  }[c]||cards[c].rate;
+  }[c]||(collectionMarks[c]&&!specialRates[c]?cards[c].effects[0]:cards[c].rate);
   const progress=c==='Crown'&&!u.crown&&u.used.length>=2?'×1.5 ready':cardProgress(c,x);
   const setup=c==='Trio'&&!u.diverse?Object.keys(u.marks).map(i=>cats[i]):c==='Crown'&&!u.crown?u.used:[];
   const key={Trio:'diverse',Signature:'partner',Companion:'companion',Summit:'summit',Crown:'crown'}[c];
@@ -140,12 +140,16 @@ function weeklyOffers(fromCart=false){
  dialog('Week '+x.week+' guide',
   (s.cart.length?'<b>Includes '+s.cart.length+' unpaid item'+(s.cart.length===1?'':'s')+' in checkout order.</b>':'')+
   summary+'<h3>My card offers & effects</h3>'+small('Each first-purchase offer requires its own card. Base rate is 2 PT/CR unless shown.')+
-  held+'<h3>Merchant loyalty</h3>'+small('Fill the target to double your next purchase. Once per merchant each month.')+
+  held+'<h3>Merchant loyalty</h3>'+small('One payout per merchant each month. Check Wallet for each vendor’s rules.')+
   '<div>'+shops+'</div>',fromCart?btn('cart','Back to cart','big yellow fit'):btn('close','Back to market','big yellow fit'));
 }
 
 // Each new card has a distinct mark, even in the compact payment strip.
 const collectionMarks={
+ Overdraft:['#4156ab','M4 5h16v14H4zM4 9h16M9 14h6'],
+ Concierge:['#95450d','M3 17a9 9 0 0 1 18 0H3ZM2 21h20M12 8V4M9 4h6'],
+ Ambassador:['#783472','M3 22V4q4-3 9 0t9 0v11q-4 3-9 0t-9 0'],
+ Compound:['#256344','M4 18 18 4m-9 2a3 3 0 1 0-6 0 3 3 0 1 0 6 0m12 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0'],
  Pocket:['#2c6955','M4 4h16v11l-8 6-8-6zM4 8h16M10 12h4'],
  Daybreak:['#94630e','M3 17h18M6 17a6 6 0 0 1 12 0M12 3v4M3 6l3 3m15-3-3 3M6 21h12'],
  Mosaic:['#006a82','M3 3h7v7H3zM14 14h7v7h-7zM14 3l7 7h-7zM3 21l7-7v7z'],

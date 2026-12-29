@@ -537,7 +537,7 @@ check('reveal once per shop, free to see, costs points to take, expires on advan
 check('Collection gates, independent family ladders and starter fixtures',()=>{
  const seed='COLLECT',starter=newRun(seed);
  eq(runCards(),names);eq(runShops(starter),baseShops);
- eq(allNames.length,30);eq(allItems.length,25);eq(rewardIds.length,25);
+ eq(allNames.length,34);eq(allItems.length,29);eq(rewardIds.length,31);
  assert.throws(()=>newRun(seed,['Pivot']));
  assert(!validStarters(seed,['Pivot','Trio','Summit'],'custom'));
  const wins={cruise:'Pivot',resort:'Patron',tour:'Relay'};
@@ -589,8 +589,8 @@ check('Loyalty redemption, guest stock, and repeatable expanded runs',()=>{
   const visits={};
   for(let w=1;w<=4;w++){
    const guests=x.deals.filter(d=>branches[d.shop]);
-   eq(guests.length,3);eq(new Set(guests.map(d=>d.shop)).size,3);
-   for(const d of guests){
+   eq(guests.length,4);eq(new Set(guests.map(d=>d.shop)).size,4);
+   x.credits+=10000;for(const d of guests){
     visits[d.shop]=(visits[d.shop]||0)+1;seen.add(d.id);
     assert(Math.abs(d.price-additions.find(a=>a[0]===d.id)[3])<=100);
     assert(transact(x,line(d.id,offers[0])).pts>0);
@@ -623,5 +623,71 @@ check('Every unlocked points card has both a qualifying and a base purchase',()=
   base.deals[0]={...s.deals[0],price:700,stock:3};
   eq(transact(base,line(0,c)).details[0][1],1400);
  }
+});
+check('Only a booked intermediate destination can continue. Passport history reconciles.',()=>{
+ let x=newRun('CHAIN',['Reserve','Trio','Signature'],'cruise','custom',rewardIds,true);
+ const partners=x.signaturePartners,markets=new Set();
+ assert.throws(()=>continuePassport(x));
+ for(const [i,trip] of itinerary.entries()){
+  eq(x.trip,trip);eq(x.points,0);eq(x.week,1);eq(x.completed.length,i);
+  eq(x.log.reduce((a,r)=>a+r.cr,0),x.credits);eq(x.signaturePartners,partners);
+  markets.add(JSON.stringify(x.deals));
+  x.cart=[line(1)];x=checkout(x).next;
+  for(let j=0;j<4;j++){end(x);if(j<3)advance(x)}
+  assert.throws(()=>continuePassport(x));
+  x.points=trips[trip].goal;
+  if(i<4)x=continuePassport(copy(x));
+  else{assert(booked(x));assert(!nextStop(x));assert.throws(()=>continuePassport(x))}
+ }
+ eq(markets.size,5);
+ const solo=newRun('ONE');solo.phase='done';solo.points=TARGET;assert.throws(()=>continuePassport(solo));
+});
+check('Checkpoint carries upgrades, vouchers and signed balance. Calendar, loyalty, raises and effects restart.',()=>{
+ const x=newRun('TRANSFER',['Trio','Navigator','Reserve'],'cruise','custom',rewardIds,true);
+ Object.assign(x,{credits:930,points:TARGET+1000,raise:1500,bonus:{Trio:1},rank:{Foundation:2},week:4,
+  navigatorUsed:true,revealWeek:3,voucher:2,loyal:{Orchard:{count:3,spent:true}},phase:'done'});
+ x.weights[2]=3;x.cal[3].locked=true;x.u.diverse=true;x.u.converted=true;
+ const y=continuePassport(x);
+ eq(y.credits,6930);eq(y.raise,0);eq(y.bonus,x.bonus);eq(y.rank,x.rank);eq(y.voucher,2);
+ eq(y.wallet,x.wallet);eq(y.starters,x.starters);eq(y.loyal,{});eq(y.weights,[0,0,0,0,0]);
+ eq(y.revealWeek,0);eq(reservedWeek(y),-1);assert(!y.u.converted&&!y.u.diverse&&!y.navigatorUsed&&y.peek);
+ x.credits=-1750;eq(continuePassport(x).credits,4250);
+});
+check('Rail categories pay once in order, VIP is last after voucher and loyalty',()=>{
+ const s=fixture(['Trio']);s.trip='rail';
+ for(const [i,id] of [0,2,4,7,8].entries()){
+  const r=transact(s,line(id));eq(r.details.find(([k])=>k.startsWith('Rail stop'))[1],railRewards[i]);
+ }
+ assert(!transact(s,line(1)).details.some(([k])=>k.startsWith('Rail stop')));
+ end(s);advance(s);assert(!s.u.rail);
+ assert.throws(()=>transact(s,{...line(1),vip:true}));
+ const x=fixture(['Trio']);x.trip='island';x.voucher=1;x.loyal.Orchard={count:3,spent:false};
+ const a={...line(0,'Trio',true),vip:true};x.cart=[a];
+ eq(preview(x).total,600*3*2*1.5*2);assert(!x.u.vip);assert.throws(()=>preview(x,[a,{...line(1),vip:true}]));
+ const paid=checkout(x).next;assert(paid.u.vip);assert.throws(()=>transact(paid,{...line(1),vip:true}));
+ end(paid);advance(paid);assert(vipAvailable(paid));
+});
+check('Overdraft, Compound and Concierge settle on actual paydays',()=>{
+ const s=newRun('BANK',['Overdraft','Compound','Concierge'],'cruise','custom',rewardIds);
+ s.credits=findDeal(s,0).price-2000;play(s,0,'Compound');eq(s.credits,-2000);
+ assert.throws(()=>play(s,1,'Compound'));eq(interest(s),0);end(s);
+ assert.throws(()=>holdDeal(s,99));holdDeal(s,1);const price=findDeal(s,1).price;
+ advance(s);eq(s.credits,3000);eq(findDeal(s,101).price,price);eq(findDeal(s,101).stock,1);
+ eq(interest(s),300);s.credits=6980;eq(interest(s),500);
+ end(s);holdDeal(s,101);sellCard(s,'Concierge');advance(s);
+ eq(s.credits,12630);assert(!findDeal(s,101));eq(s.log.at(-1).interest,500);
+});
+check('Shared stamps, bulk reset and triple loyalty follow stock and spending rules',()=>{
+ const x=newRun('CLUB',['Companion','Ambassador','Trio'],'resort','custom',rewardIds);x.credits=50000;
+ play(x,0,'Trio');eq(x.loyal.Harvest.count,1);assert(!x.loyal.Warehouse);
+ play(x,4,'Trio');eq(x.loyal.Harbor.count,1);assert(!x.loyal.Mirage&&!x.loyal.Royale);
+ const add=(id,shop,cat,price)=>{x.deals=x.deals.filter(d=>d.id!==id);x.deals.push({id,img:id,stock:6,shop,cat,price})};
+ add(28,'Royale',2,2500);play(x,28,'Trio');play(x,28,'Trio');
+ eq(transact(x,line(28,'Companion')).details.at(-1)[1],'×3.5');
+ add(26,'Warehouse',0,500);play(x,26);play(x,26);end(x);advance(x);
+ assert(!x.loyal.Warehouse);add(26,'Warehouse',0,500);add(27,'Warehouse',0,500);
+ play(x,26);play(x,27);play(x,26);assert(!x.loyal.Warehouse.spent);
+ eq(transact(x,line(26)).details.at(-1)[1],'×2');assert(x.loyal.Warehouse.spent);
+ assert(!transact(x,line(26)).details.some(([k])=>k.includes(' loyalty')));
 });
 console.log(checked+' rule groups passed');
