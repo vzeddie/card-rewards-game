@@ -10,10 +10,9 @@ function checkoutSteps(r){
   total=factor?Math.round(total*factor):total+value;
   const label=rewardLabel(r,k,value);
   const kind=i===0?'base':k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
-   k.includes('Crown sequence')?'crown':k.startsWith('Resort week')?'guest':k.includes('three categories')?'trio':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
+   k.includes('Crown sequence')?'crown':k.includes('three categories')?'trio':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
   return {before,total,rate,factor:factor||1,kind,
    label:i===0?(r.details[1]?.[0].startsWith('Remaining credits')?label:label.split(' · ')[0]+' · '+rate+' pts/cr'):factor?label:
-   kind==='guest'?'Resort guest bonus +'+pts(value):
    (k.includes('three categories')?'Trio bonus':kind==='promo'?cats[merchants[r.shop].cat]+' week':kind==='offer'?r.card+' offer':label.split(' · ')[0])+' +'+pts(value)};
  });
 }

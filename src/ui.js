@@ -161,6 +161,13 @@ function readStored(raw){
  return d;
 }
 function upgradePool(run){
+ // Old receipts keep their settled values. Pending items use current scoring.
+ if(run?.u){
+  delete run.u.vip;
+  delete run.u.rail;
+  delete run.u.last;
+  for(const line of run.cart||[])delete line.vip;
+ }
  // Saves predating the new targets had no goal field, including runs
  // waiting at a booked stop for the player to press Continue.
  if(run?.phase==='done'||Array.isArray(run?.totals)){
@@ -276,7 +283,7 @@ function nav(mobile=false){
 const progress=(val,max)=>'<div class="progress" role="progressbar" aria-label="Trip points" aria-valuenow="'+Math.min(max,val)+'" aria-valuemin="0" aria-valuemax="'+max+'"><div style="width:'+Math.min(100,val/max*100)+'%"></div></div>';
 function hero(){
  const dest=tripOf(s);
- return passportStrip(s)+'<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+tripHint(preview(s).next)
+ return passportStrip(s)+'<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+overdraftHint(s)
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
 // Use the same cart-aware status for a peek, a single card and the full grid.
@@ -766,9 +773,9 @@ function render(top=false){
  markCurrencies(app);if(top)window.scrollTo(0,0)
 }
 function help(){
- dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
+ dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
  '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At capacity, a replacement includes the same sale credit. After World Tour, a rare Wallet Expansion can open a sixth slot for 20,000 PT until the run ends. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
- '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 combines VIP and Resort loyalty. Vacation 7 adds Rail bonuses. Vacation 8 and beyond also reward World Tour switches. Each new goal increases by 20,000 PT more than the last increase.</p>'+
+ '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 starts at 600,000 PT. Each new goal increases by 20,000 PT more than the last increase.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies to every card in the family while you hold at least two.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
@@ -826,7 +833,7 @@ function input(action){
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
  let [k,a,b]=action.split(':'),i=Number(a);
- if(['add','choose','voucher','vip'].includes(k)){
+ if(['add','choose','voucher'].includes(k)){
   if(!queued||!panel.open)return;
   const state=inGuide?practiceModel(guide).s:s;
   if(inGuide?!['shop','cart'].includes(guide.stage):locked())return;
@@ -911,13 +918,10 @@ function input(action){
  case 'item':dealModal(i);return;
  case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
  case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
- case 'vip':
-  if(inGuide||!vipAvailable(s)||s.cart.some((line,j)=>line.vip&&j!==queued.i))return;
-  queued.vip=!queued.vip;dealModal(queued.id,queued.i,true);return;
  case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);return;
  case 'add':{
   let {id,card,v,i:pos}=queued;
-  const payment={id,card,v,...(queued.vip?{vip:true}:{})};
+  const payment={id,card,v};
   if(!card)return;
   if(inGuide){learn('add',id+'.'+pos+'.'+card);return}
   let lines=s.cart.slice();

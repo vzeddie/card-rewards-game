@@ -50,6 +50,15 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(tripOf(upgradePool({trip:'resort',phase:'shop'})).goal,300000);
  assert.equal(tripOf(upgradePool({trip:'island',totals:[]})).goal,250000);
  assert(!booked(upgradePool({...previousWin,finishedGoal:300000})));
+ const pending=newRun('OLDVIP',['Trio'],'island');
+ pending.u.vip=true;pending.u.last={card:'Trio',cat:1};pending.u.rail=[1];
+ pending.cart=[{id:0,card:'Trio',vip:true}];
+ pending.points=8000;pending.log.push({pts:8000,details:[['VIP purchase','×2']]});
+ const settled=copy(pending.log);
+ upgradePool(pending);
+ assert(!('vip' in pending.cart[0])&&!pending.u.vip&&!pending.u.rail&&!pending.u.last);
+ assert.equal(pending.points,8000);assert.deepEqual(pending.log,settled);
+ assert.equal(preview(pending).rows.length,1);
  const prev=newRun('OLD',['Trio','Signature','Exchange']);
  prev.u.marks={};prev.bonus.Trio=1;
  prev.log.push({week:1,card:'Trio',shop:'Noodle'},{week:2,card:'Trio',shop:'Orchard'});
@@ -310,15 +319,17 @@ const samples=vm.runInContext(String.raw`(()=>{
  };
  const split=effects('Seasonal','tour',()=>{
   s.wallet.push('Navigator');s.u.season=1400;s.u.cap=1200;s.rank.Solstice=1;s.bonus.Seasonal=2;
-  s.u.last={cat:0,card:'Trio'};
  });
- for(const part of ['5 PT/CR on 600 CR','2 PT/CR on the rest','Hotels week · +3 PT/CR on 800 CR','Solstice status · +1','Seasonal boost · +2','World tour · +2'])assert(split.includes(part),part);
- assert.match(effects('Companion','resort',()=>{s.loyal.Evergreen={count:2,spent:false}}),/Resort guest bonus.*×2.5 Evergreen loyalty . Companion/);
+ for(const part of ['5 PT/CR on 600 CR','2 PT/CR on the rest','Hotels week · +3 PT/CR on 800 CR','Solstice status · +1','Seasonal boost · +2'])assert(split.includes(part),part);
+ assert.doesNotMatch(split,/World tour|switch from/i);
+ const loyalty=effects('Companion','resort',()=>{s.loyal.Evergreen={count:2,spent:false}});
+ assert.match(loyalty,/×2.5 Evergreen loyalty . Companion/);
+ assert.doesNotMatch(loyalty,/guest bonus/);
  assert.match(effects('Summit','cruise',d=>{d.price=4200}),/6 PT\/CR on 4,000 CR/);
  assert.match(effects('Crown','cruise',()=>{s.u.used=['Trio','Reserve']}),/×1.5 Crown sequence/);
  assert.match(effects('Trio','cruise',()=>{s.u.marks={0:true,1:true}}),/Trio bonus unlocked/);
  assert.match(effects('Signature','cruise',()=>{}),/Signature extra/);
- input('passport');assert.match(popup(),/Resort week/);
+ input('passport');assert.match(popup(),/Resort week/);assert.doesNotMatch(popup(),/undefined|VIP|extra pts/);
  for(const route of routes){
   s=newRun('FINISH',undefined,route);
   for(let w=1;w<=4;w++){input('finish');if(w<4)input('next')}
@@ -418,8 +429,8 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('tab:shop');assert.match(app.innerHTML,/Week guide/);
  assert.doesNotMatch(app.innerHTML,/pin:|filter:Saved|Bookmark/);
  input('offers');
- for(const part of ['Week 1 guide',unspent+' of 2,000 cr left','5 PT/CR on Hotels','On #1 in cart','Double points ready','Switch from Signature AND Hotels','2,000 cr left at 5 PT/CR','1 / 2 setup cards'])assert(popup().includes(part),part);
- assert.doesNotMatch(popup(),/undefined|NaN/);
+ for(const part of ['Week 1 guide',unspent+' of 2,000 cr left','5 PT/CR on Hotels','On #1 in cart','Double points ready','345,000 pts by the end of week 4','2,000 cr left at 5 PT/CR','1 / 2 setup cards'])assert(popup().includes(part),part);
+ assert.doesNotMatch(popup(),/undefined|NaN|Switch from/);
  input('close');input('cart');input('offers:cart');assert.match(popup(),/Back to cart/);
  input('cart');assert.match(popup(),/Your cart/);
  input('close');input('item:0');assert.match(popup(),/Hotels · 5 PT\/CR/);input('close');

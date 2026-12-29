@@ -98,12 +98,10 @@ function weeklyOffers(fromCart=false){
  const cart=preview(s),x=cart.next,u=x.u,promo=x.cal[x.week-1];
  const left=PROMO_CAP-u.cap;
  const meter=(value,max)=>'<meter min="0" max="'+max+'" value="'+value+'" aria-label="Bonus credits remaining"></meter>';
- const last=u.last;
- const trip=x.vacation?tripOf(x).rule+' '+vacationStatus(x):x.trip==='tour'&&last?'Switch from '+last.card+' AND '+cats[last.cat]+' on your next purchase for +2 PT/CR.':x.trip==='cruise'?'Reach '+pts(tripOf(x).goal)+' by the end of week 4.':tripOf(x).rule;
  const summary='<div class="week-summary">'+
   row('<b>'+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
   meter(left,PROMO_CAP)+small(cr(left)+' of '+cr(PROMO_CAP)+' left across all cards')+
-  '<p><b>'+tripOf(x).name+'</b> · '+trip+'</p>'+
+  '<p><b>'+tripOf(x).name+'</b> · '+pts(tripOf(x).goal)+' by the end of week 4</p>'+
   (x.voucher?small('Gold voucher ×1.5 · '+x.voucher+' available'):'')+'</div>';
  const held=x.wallet.map(c=>{
   const {cat,pts:amount}=x.exclusive[c],available=x.deals.some(d=>d.cat===cat&&d.stock);

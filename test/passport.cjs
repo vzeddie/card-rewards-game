@@ -10,7 +10,7 @@ const {cards,merchants,trips,itinerary,rewardIds,earnedRewards,starterOffers,new
  navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}=new Function(source+
  '\nreturn {cards,merchants,trips,itinerary,rewardIds,earnedRewards,starterOffers,newRun,visible,has,spendingPower,value,transact,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,canAffordUpgrade,upgradeTargets,navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}')();
 assert(['fresh','full','booked','returning'].includes(profile));
-assert(['adaptive','greedy','solo','family','wide','economy','noRank','noBank','noTrade','randomStart','second','third','noRaise','noVoucher','noBoost','noPivot','noHold'].includes(policy));
+assert(['adaptive','earlyVoucher','greedy','solo','family','wide','economy','noRank','noBank','noTrade','randomStart','second','third','noRaise','noVoucher','noBoost','noPivot','noHold'].includes(policy));
 assert(+width>=1&&+count>=1);
 const initialPool=profile==='full'?rewardIds:profile==='booked'?rewardIds.filter(id=>cards[id]?.family==='Pinnacle'||id==='Pivot'):[];
 const priority=['Exchange','Reserve','Keystone','Jubilee','Summit','Signature','Mosaic','Orbit','Seasonal','Crest','Equinox','Vault','Trio','Daybreak','Crown','Echo','Patron','Flux','Ambassador','Companion','Zenith','Dividend','Pivot','Scout','Afterglow','Vista','Relay','Overdraft','Pocket','Regular','Eclipse','Compound','Navigator','Concierge'];
@@ -26,15 +26,14 @@ function step(z,i,c){
  const deals=z.deals.slice(),d=deals[i]={...deals[i]},l=z.loyal[d.shop],loyal={...z.loyal};
  if(l)loyal[d.shop]=l.units?{...l,units:{...l.units}}:{...l};
  const u={...z.u,used:z.u.used.slice(),offers:z.u.offers.slice(),marks:{...z.u.marks}};
- if(u.rail)u.rail=u.rail.slice();
  const x={...z,deals,loyal,u},line={id:d.id,card:c};
  return {x,line,r:transact(x,line)};
 }
 // Estimate stamp opportunities using merchant rules and live inventory only.
 const potential={Orchard:1250,Noodle:2400,Evergreen:4900,Mirage:4800,Cloudline:4900,Byte:4200,Harvest:750,Kiln:1500,Harbor:3300,Jetstream:3000,Pixel:2600,Warehouse:0,Royale:9800};
-function potentialAt(m,l,resort){
+function potentialAt(m,l){
  if(!l||l.spent)return 0;
- return (potential[m]+(resort?6000:0))*(.27+.73*l.count/merchants[m].goal);
+ return potential[m]*(.27+.73*l.count/merchants[m].goal);
 }
 function itemValue(s,d){
  const l=s.loyal[d.shop];
@@ -59,14 +58,14 @@ function held(s){
  return s.deals.filter(d=>d.stock).sort((a,b)=>score(b)-score(a))[0]?.id;
 }
 // A beam of sequences, unrestricted in length. Compare whole baskets including
-// the best single voucher/VIP target. Those multipliers do not alter triggers.
+// the best single voucher target. The voucher does not alter triggers.
 // Cross 10k before a midweek exchange, then replay that exact paid prefix.
 // No advance calls, seeds or shop reads inside the planner.
 function basket(s){
  const greedy=policy==='greedy',goal=trips[s.trip].goal,final=s.week===4,bank=policy!=='noBank'&&!greedy&&s.trip!=='island';
  const trade=Math.round(value(s)),exchange=policy!=='noTrade'&&(trade>=2100||s.trip==='rail'||s.trip==='island'||final);
- const reserveRate=greedy?0:final?0:s.trip==='tour'?5.7:4.35;
- const budget=spendingPower(s),resort=s.trip==='resort';
+ const reserveRate=greedy||final?0:4.35;
+ const budget=spendingPower(s);
  const base={x:s,lines:[],trade:-1,hi:0,at:-1,stamps:0,stock:0,score:0,net:s.points};
  let beam=[base],best=base;
  const powers=s.deals.map((_,i)=>5**i);
@@ -94,11 +93,11 @@ function basket(s){
     for(const c of s.wallet){
      const {x,line,r}=step(src,i,c);
      const hi=Math.max(a.hi,r.pts),vi=hi>a.hi?t:a.at;
-     const bonus=(s.voucher?Math.round(hi*1.5):hi)*(s.trip==='island'?2:1)-hi;
+     const bonus=s.voucher?Math.round(hi*1.5)-hi:0;
      const net=x.points+bonus;
      let stamps=a.stamps;
      if(!greedy){
-      const delta=m=>potentialAt(m,x.loyal[m],resort)-potentialAt(m,z.loyal[m],resort);
+      const delta=m=>potentialAt(m,x.loyal[m])-potentialAt(m,z.loyal[m]);
       stamps+=delta(d.shop);
       if(r.shared)for(const m of r.shared)stamps+=delta(m);
      }
@@ -107,7 +106,7 @@ function basket(s){
      n.score=merit(n);
      const path=greedy?r.pts/d.price:net+(final?3.9:reserveRate)*x.credits+stamps*(final ? .6 : 1)+(x.credits>=650&&!final?1300:0);
      // Keep distinct stock patterns and alternative last cards for sequencing.
-     const key=greedy?0:stock+'|'+(s.trip==='tour'||has(s,'Orbit')||has(s,'Relay')?c+d.cat:'')+'|'+x.u.offers.length+'|'+Number(x.u.summit);
+     const key=greedy?0:stock+'|'+(has(s,'Orbit')||has(s,'Relay')?c+d.cat:'')+'|'+x.u.offers.length+'|'+Number(x.u.summit);
      if((candidates.get(key)?.path??-Infinity)<path||(!greedy&&n.score>best.score)){
       n.path=path;n.lines=a.lines.concat(line);
       if((candidates.get(key)?.path??-Infinity)<path)candidates.set(key,n);
@@ -119,10 +118,7 @@ function basket(s){
   beam=Array.from(candidates.values()).sort((a,b)=>b.path-a.path).slice(0,greedy?1:+width);
   if(greedy&&beam.length)best=beam[0];
  }
- if(best.at>=0){
-  if(s.voucher)best.lines[best.at].v=true;
-  if(s.trip==='island')best.lines[best.at].vip=true;
- }
+ if(s.voucher&&best.at>=0)best.lines[best.at].v=true;
  assert(best.x.credits>=-2000&&budget>=0);
  return best;
 }
@@ -165,7 +161,7 @@ function decision(s,offers){
   }else if(o.t==='raise'){
    if(policy==='noRaise')continue;score=policy==='economy'?60:28;
   }else if(o.t==='voucher'){
-   if(policy==='noVoucher'||s.voucher||s.week<3)continue;score=16;
+   if(policy==='noVoucher'||s.voucher||(s.week<3&&(policy!=='earlyVoucher'||s.trip==='cruise')))continue;score=16;
   }
   options.push({i,target,score});
  }
@@ -194,8 +190,6 @@ function drive(seed,pool=initialPool,earned=null){
     s=x.next;collect();actions.push(['pay',lines]);
     for(const r of x.rows){
      if(r.id>=100)add('heldUsed');if(r.shared)add('shared');
-     if(r.details.some(([k])=>k==='VIP purchase'))add('vip');
-     if(r.details.some(([k])=>k.startsWith('Rail stop 5')))add('rail5');
     }
     if(s.credits<0)add('debt');
    }

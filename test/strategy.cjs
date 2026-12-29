@@ -50,8 +50,7 @@ function shopping(s){
  const last=s.week===4,carry=!last;
  const exchange=has(s,'Exchange')&&!s.u.converted;
  const tradeValue=Math.round(value(s));
- const tourPlan=s.trip==='tour'&&policy!=='plain',reserveClaims=s.trip==='resort'&&policy!=='plain'&&carry;
- const unit=carry?(tourPlan?5.75:4.25):0;
+ const unit=carry?4.25:0;
  // Estimate remaining value of a stamp track, using merchant rules and visible promotions.
  const future=s.cal.slice(s.week).filter(Boolean);
  const values={Orchard:1500,Noodle:2450,Evergreen:5200,Mirage:3900,Cloudline:4900,Byte:3900};
@@ -65,9 +64,7 @@ function shopping(s){
  }
  const stampValue=x=>{let y=0;for(const m of shops)y+=potential[m](x.loyal[m]);return y};
  const base=stampValue(s);
- // The ordinary Resort guest bonus can often be collected later. Avoid overvaluing an immediate claim.
- const redeemed=x=>shops.reduce((n,m)=>n+Number(!!x.loyal[m]?.spent),0);
- const score=x=>x.points+unit*x.credits-(reserveClaims?8000*redeemed(x):0)+(carry?stampValue(x)-base:0)+(carry&&x.credits>=650?1150:0);
+ const score=x=>x.points+unit*x.credits+(carry?stampValue(x)-base:0)+(carry&&x.credits>=650?1150:0);
  const init={x:s,lines:[],trade:-1,score:score(s),stock:0,high:0,vi:-1};
  let best=init,beam=[init];
  const powers=s.deals.map((_,i)=>5**i),bits=Object.fromEntries(s.wallet.map((c,i)=>[c,1<<i]));
@@ -95,8 +92,7 @@ function shopping(s){
      const h=carry?obj:obj+x.credits*3.45+0.64*(stampValue(x)-base);
      const sig=stock*262144+mask(u.offers)*8192+(has(s,'Crown')?mask(u.used):0)*256+
       Object.keys(u.marks).reduce((a,k)=>a|(1<<k),0)*8+4*Number(u.partner)+2*Number(u.companion)+Number(u.summit);
-     // Tour makes the previous category and payment card relevant to the next move.
-     const key=tourPlan?sig*256+bits[c]*8+d.cat:sig;
+     const key=sig;
      const prev=pool.get(key);
      if((!prev||h>prev.h)||obj>best.score){
       const item={x,line,trade,stock,vi,high,h,score:obj,lines:a.lines.concat(line)};
@@ -144,7 +140,6 @@ function order(s){
   const best=candidates.filter(c=>['Summit','Signature','Exchange'].includes(c)||
    (c==='Reserve'&&s.week<3)||(c==='Dividend'&&held('Exchange'))||(c==='Companion'&&held('Signature')));
   sequence=['rank','mod',...best,'raise','voucher'];
-  if(w.length===1&&s.trip==='tour')sequence=[...best,...candidates,...sequence];
  }
  return {target,sequence};
 }

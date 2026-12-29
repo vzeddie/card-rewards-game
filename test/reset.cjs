@@ -149,12 +149,12 @@ profile('?dev=1')(`
  assert(s.campaign);assert.match(app.innerHTML,/Passport progress/);
  for(let i=0;i<4;i++){
   s.points=tripOf(s).goal;s.week=4;input('finish');
-  assert.match(app.innerHTML,/Continue to/);assert(nextStop(s));
+  assert.doesNotMatch(app.innerHTML,/undefined|VIP|extra pts/);assert.match(app.innerHTML,/Continue to/);assert(nextStop(s));
   input('continue');assert.equal(s.trip,itinerary[i+1]);assert.equal(s.points,0);
   assert.deepEqual(s,loadSave());assert.equal(recent.length,0);
  }
- input('item:0');input('choose:Trio');input('vip');input('add');
- assert(s.cart[0].vip);assert(!s.u.vip);input('remove:0');assert(!s.cart.length);
+ input('item:0');input('choose:Trio');assert.doesNotMatch(panel.innerHTML,/VIP/);input('add');
+ assert(!s.cart[0].vip);input('remove:0');assert(!s.cart.length);
  s.points=tripOf(s).goal;s.week=4;input('finish');assert.match(app.innerHTML,/Passport complete/);
  assert.equal(recent.length,1);assert.match(ledger(),/Luxury Rail/);
  input('replay');assert.equal(s.trip,'cruise');assert(s.campaign);assert.equal(s.completed.length,0);
@@ -162,7 +162,7 @@ profile('?dev=1')(`
  assert(!s.campaign);assert.equal(s.trip,'island');input('reset-all');
 `);
 assert.deepEqual(data,new Map(other));
-console.log('Five-stop save, completion, VIP cancellation, replay and single-trip mode passed');
+console.log('Five-stop save, completion, standard scoring, replay and single-trip mode passed');
 
 // The convenience playtest is isolated even from the regular developer profile.
 const demo='?dev=1&preview=endless';
@@ -196,7 +196,7 @@ profile(demo)(`
  for(let v=6;v<=12;v++){
   assert.equal(s.vacation,v);assert.match(app.innerHTML,/vacation-art/);
   assert(!app.innerHTML.includes('undefined'));
-  input('offers');assert.match(panel.innerHTML,/VIP/);input('close');
+  input('offers');assert.doesNotMatch(panel.innerHTML,/VIP|undefined|Rail stop|guest bonus|Switch from/);assert.match(panel.innerHTML,/by the end of week 4/);input('close');
   s.points=tripOf(s).goal;s.week=4;input('finish');
   assert.equal(records.cleared,v);assert.equal(recent.length,1);
   assert.equal(recent[0].vacation,v);assert.equal(records.island,590000);

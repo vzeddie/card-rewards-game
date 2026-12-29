@@ -319,17 +319,16 @@ check('Trio counts small purchases across weeks, only once per month',()=>{
  for(const d of s.deals)assert(!qualifies(post(d.id)));
  assert(s.u.diverse);
 });
-check('trip rewards use ordered payments even over multiple checkouts',()=>{
- let s=fixture(['Signature','Trio']);s.trip='tour';
- const first=line(4,'Signature'),next=line(3);
- eq(preview(s,[first,next]).total,4600+5500);
- s.cart=[first];s=checkout(s).next;
- eq(play(s,3),5500);eq(play(s,2,'Signature'),1000);
- end(s);advance(s);assert(!s.u.last);
- assert(!qualifiesTour(s,'Trio',0));
- let r=fixture(['Signature','Companion']);r.trip='resort';
- play(r,4,'Signature');eq(play(r,5,'Companion'),(6400+4000)*2.5);
- eq(play(r,4,'Signature'),4600);
+check('Changing trips leaves payment sequences and ordinary loyalty intact',()=>{
+ for(const trip of itinerary){
+  let s=fixture(['Signature','Trio','Companion']);s.trip=trip;
+  const first=line(4,'Signature'),next=line(3);
+  eq(preview(s,[first,next]).total,4600+3300);
+  s.cart=[first];s=checkout(s).next;
+  eq(play(s,3),3300);eq(play(s,2,'Signature'),1000);
+  eq(play(s,5,'Companion'),6400*2.5);
+  eq(play(s,4,'Signature'),4600);
+ }
  eq(tripOf({}).goal,TARGET);
 });
 check('a tie on the villa leaves two distinct flights',()=>{
@@ -676,19 +675,12 @@ check('Checkpoint carries upgrades, vouchers and signed balance. Calendar, loyal
  eq(y.revealWeek,0);eq(reservedWeek(y),-1);assert(!y.u.converted&&!y.u.diverse&&!y.navigatorUsed&&y.peek);
  x.credits=-1750;eq(continuePassport(x).credits,4250);
 });
-check('Rail categories pay once in order, VIP is last after voucher and loyalty',()=>{
- const s=fixture(['Trio']);s.trip='rail';
- for(const [i,id] of [0,2,4,7,8].entries()){
-  const r=transact(s,line(id));eq(r.details.find(([k])=>k.startsWith('Rail stop'))[1],railRewards[i]);
- }
- assert(!transact(s,line(1)).details.some(([k])=>k.startsWith('Rail stop')));
- end(s);advance(s);assert(!s.u.rail);
- assert.throws(()=>transact(s,{...line(1),vip:true}));
+check('Legacy pending VIP flags cannot double a voucher or loyalty reward',()=>{
  const x=fixture(['Trio']);x.trip='island';x.voucher=1;x.loyal.Orchard={count:3,spent:false};
- const a={...line(0,'Trio',true),vip:true};x.cart=[a];
- eq(preview(x).total,600*3*2*1.5*2);assert(!x.u.vip);assert.throws(()=>preview(x,[a,{...line(1),vip:true}]));
- const paid=checkout(x).next;assert(paid.u.vip);assert.throws(()=>transact(paid,{...line(1),vip:true}));
- end(paid);advance(paid);assert(vipAvailable(paid));
+ x.cart=[{...line(0,'Trio',true),vip:true}];
+ eq(preview(x).total,600*3*2*1.5);
+ const paid=checkout(x).next;
+ eq(paid.points,5400);eq(paid.voucher,0);assert(paid.loyal.Orchard.spent);
 });
 check('Overdraft, Compound and Concierge settle on actual paydays',()=>{
  const s=newRun('BANK',['Overdraft','Compound','Concierge'],'cruise','custom',rewardIds);
@@ -737,20 +729,15 @@ check('Endless play is opt-in after Island, with fresh deterministic markets, in
  }
  eq(seeds.size,30);
 });
-check('Vacation rules stack in order and VIP remains once per week',()=>{
+check('The same five-category cart gives identical receipts at every stop and in Endless',()=>{
+ const x=fixture(['Trio','Signature']);
+ x.loyal.Evergreen={count:2,spent:false};x.voucher=1;
+ x.cart=[line(0),line(4,'Signature',true),line(2),line(7),line(8)];
+ const expected=checkout(x).rows;
+ for(const trip of itinerary)eq(checkout({...x,trip}).rows,expected);
  for(const vacation of [6,7,8,14]){
-  const x=fixture(['Trio','Signature']);
-  x.trip='vacation';x.vacation=vacation;x.loyal.Evergreen={count:2,spent:false};
-  play(x,0,'Trio');
-  const r=transact(x,{id:4,card:'Signature',vip:true});
-  const labels=r.details.map(([k])=>k);
-  assert(labels.indexOf('Resort week · guest bonus')>=0);
-  assert(labels.indexOf('Resort week · guest bonus')<labels.indexOf('Evergreen loyalty'));
-  eq(labels.some(k=>k.startsWith('Rail stop 2')),vacation>=7);
-  eq(labels.includes('World tour · +2/cr'),vacation>=8);
-  eq(r.details.at(-1),['VIP purchase','×2']);assert(!vipAvailable(x));
-  assert.throws(()=>transact(x,{id:1,card:'Trio',vip:true}));
-  end(x);advance(x);assert(vipAvailable(x));assert(!x.u.rail&&!x.u.last);
+  const y={...x,trip:'vacation',vacation};
+  eq(preview(y).rows,expected);eq(checkout(y).rows,expected);
  }
 });
 check('Rare sixth pocket is gated, purchaseable once, survives travel and preserves five-card milestones',()=>{
