@@ -128,7 +128,7 @@ function tender(name,d,prior,can,current){
   '" style="--stripe:'+color(name)+'" class="tender '+(chosen?'selected':'')+'">'+
   '<span class="tender-head">'+chipcard(name)+(chosen?ic('check'):current?small('Current'):'')+'</span>'+
   cardName(name)+(rate?'<span class="printed-rate">'+rate+'</span>':'')+
-  (name==='Seasonal'?'<span class="tender-rate">Featured · '+cardTag(name,prior)+'</span>':'')+
+  (name==='Seasonal'?'<span class="tender-rate">Featured · '+(d.cat===prior.cal[prior.week-1].cat&&rate?cats[d.cat]:cardTag(name,prior))+'</span>':'')+
   (offer?offerSeal(name,'Offer'):'')+'</button>';
 }
 function dealModal(id,i=-1,again=false){

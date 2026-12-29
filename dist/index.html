@@ -1393,14 +1393,17 @@ dialog .passport-strip{margin:0;gap:4px}
  #speedHint{min-height:32px;padding-block:3px}
 }
 
-/* A consistent stock marker, independent of promotion ribbons and merchant stamps. */
+/* Static inventory flags sit on the artwork, separate from the raised price. */
 .stock-count{
- display:inline-flex;align-items:center;background:#b1f5dd;color:#122b39;
- padding:3px 8px;border:2px solid var(--ink);border-radius:8px;box-shadow:0 2px var(--ink);
- font:bold 14px/1.15 DM,sans-serif;white-space:nowrap;letter-spacing:-.2px
+ display:inline-flex;align-items:center;justify-content:flex-start;gap:4px;flex:none;
+ height:24px;color:white;background:#252448;padding:0 12px 0 7px;
+ clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%);
+ font:700 13px/1 DM,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;
+ pointer-events:none
 }
-.stock-count.last-unit{background:#ffce5b;color:#331b12}
-.photo .stock-count{position:absolute;z-index:1;bottom:9px;right:9px;pointer-events:none}
+.stock-count .ic{width:15px;height:15px;stroke-width:2}
+.stock-count.last-unit{background:#a22640}
+.photo .stock-count{position:absolute;z-index:1;bottom:8px;left:0}
 .logo,.brand .logo{display:block;width:53px;height:auto;flex:none;transform:none}
 .brand,.draft-brand{display:inline-flex;align-items:center;gap:7px}
 .brand .display{white-space:nowrap;line-height:1}
@@ -1417,8 +1420,7 @@ dialog .passport-strip{margin:0;gap:4px}
  .bar .brand .logo{width:38px}
  .draft-brand .display{font-size:23px;letter-spacing:-.9px}
  .draft-brand .logo{width:40px}
- .photo .stock-count{bottom:7px;right:6px;font-size:13px;padding:3px 6px}
- .sampledeal .photo .stock-count{font-size:12px;padding:2px 5px}
+ .sampledeal .photo .stock-count{font-size:12px;height:22px}
 }
 @media(max-width:375px){
  .bar .brand .logo{width:32px}
@@ -1522,9 +1524,6 @@ dialog .passport-strip{margin:0;gap:4px}
 
 /* Leave room for the art and the first two rows of choices. */
 main:has(.marketplace){padding-top:12px}
-main>.passport-strip{margin-bottom:9px}
-main>.passport-strip>div{padding:5px 1px}
-main>.passport-strip small{display:inline;margin-left:6px}
 main>.hero{min-height:128px}
 main>.hero .objective{padding:10px 18px}
 main>.hero h1{margin:5px 0;font-size:clamp(22px,2.3vw,31px)}
@@ -1570,14 +1569,14 @@ button.week-loyal>span:last-child{margin-left:auto}
 .shelf-pick .photo{min-height:0;height:clamp(98px,8.5vw,115px);border-radius:0}
 .shelf-pick .photo:not(.scenic) .sprite,.shelf-pick .guest-art{height:81%;bottom:1%}
 .shelf-pick .photo.scenic .sprite{height:auto;width:100%}
-.shelf-badges{position:absolute;top:6px;left:6px;right:6px;justify-content:space-between;pointer-events:none}
+.shelf-badges{position:absolute;top:6px;left:0;right:6px;justify-content:space-between;pointer-events:none}
 .shelf-category{background:var(--wash);border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 1px var(--ink)}
 .shelf-category .department{width:25px;height:24px}
 .shelf-category .ic{width:17px;height:17px}
 .shelf-category b{padding:0 2px 0 6px;font-size:12px}
 .shelf-category .unit{background:none;color:inherit;padding:0}
 .featured .shelf-category{background:#5b3ac3;color:white}
-.sold{border-radius:7px;padding:4px 7px;background:var(--ink);color:white;font-size:13px}
+.sold{display:inline-flex;align-items:center;height:24px;white-space:nowrap;padding:0 6px;background:var(--ink);color:white;font-size:13px}
 .shelf-name{padding:7px 4px;font-size:17px;line-height:1.12;margin-block:auto}
 .shelf-name em{display:inline-block;background:var(--mint);padding:1px 3px;border-radius:4px;font-size:12px}
 .shelf-price{margin:0 8px 8px;padding:4px 9px;justify-content:space-between;background:var(--yellow);border:1.6px solid var(--ink);border-radius:9px;min-height:36px;box-shadow:0 2px var(--ink)}
@@ -1605,12 +1604,16 @@ button.week-loyal>span:last-child{margin-left:auto}
 .shelf-item button:focus-visible{outline-offset:-3px}
 .shelves.list{gap:10px}
 .list .shelf-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,27%);align-items:center}
-.list .shelf-pick{display:grid;grid-template-columns:88px minmax(0,1fr) 119px;grid-template-rows:1fr auto;column-gap:11px;text-align:left;align-items:center}
+.list .shelf-pick{display:grid;grid-template-columns:88px minmax(0,1fr) 72px 119px;grid-template-rows:1fr auto;column-gap:11px;text-align:left;align-items:center}
 .list .shelf-pick .photo{height:100%;min-height:78px;border:0;border-right:var(--border);grid-row:1/3}
 .list .photo .sprite,.list .photo.scenic .sprite,.list .photo .guest-art{width:100%;height:auto;bottom:auto}
-.list .shelf-badges{position:static;flex-wrap:wrap;grid-column:2;grid-row:2;justify-content:flex-start;gap:7px;padding-bottom:8px}
-.list .shelf-name{padding:7px 0 5px;grid-column:2;grid-row:1}
-.list .shelf-price{grid-column:3;grid-row:1/3;margin:0 8px 0 0;min-height:41px}
+.list .shelf-badges{display:contents}
+.list .shelf-category{grid-column:2;grid-row:2;justify-self:start;margin-bottom:8px}
+.list :is(.stock-count,.sold){grid-column:3;grid-row:1/3;justify-self:center;justify-content:center;
+ background:none;clip-path:none;padding:0;color:#383463}
+.list .stock-count.last-unit{color:#a22640}
+.list .shelf-name{padding:7px 0 5px;overflow-wrap:anywhere;grid-column:2;grid-row:1}
+.list .shelf-price{grid-column:4;grid-row:1/3;margin:0 8px 0 0;min-height:41px}
 .list .shelf-pass{border:0;align-self:stretch;grid-column:2;grid-row:1;border-left:1.5px dashed var(--line)}
 .list .match-tags{grid-column:1/-1;margin:0;padding:3px;justify-content:flex-start;border-top:1px solid var(--line)}
 @media(min-width:901px) and (max-width:1180px),(min-width:581px) and (max-width:800px){
@@ -1618,15 +1621,11 @@ button.week-loyal>span:last-child{margin-left:auto}
  .aisles button{flex-direction:column;gap:2px;font-size:13px}
 }
 @media(max-width:900px){
- main>.passport-strip small{display:block;margin:0}
  .marketplace{margin-top:12px}
  .shelf-tools{gap:6px}
 }
 @media(max-width:680px){
  main:has(.marketplace){padding-top:8px}
- main>.passport-strip>div{padding:4px 0}
- main>.passport-strip>div>b{display:none}
- main>.passport-strip .stamped>span:before{content:'✓ '}
  main>.hero{min-height:105px}
  main>.hero .objective{padding:9px 11px}
  main>.hero h1{font-size:clamp(18px,5.2vw,24px);letter-spacing:-.6px}
@@ -1645,24 +1644,27 @@ button.week-loyal>span:last-child{margin-left:auto}
  .aisles button{flex-direction:column;flex:1;padding:4px 1px;gap:1px;font-size:12px;letter-spacing:-.2px;border-radius:10px}
  .aisles .short-name{display:inline}
  .aisles .wide-name{display:none}
+}
+@media(max-width:680px),(min-width:901px) and (max-width:1080px){
  .list .shelf-item{display:flex}
  .list .shelf-pick{grid-template-columns:74px minmax(0,1fr) 105px;column-gap:8px}
  .list .shelf-pass{flex-wrap:nowrap;justify-content:center;gap:14px;min-height:36px}
- .list .shelf-price{padding:3px 6px}
+ .list .shelf-price{padding:3px 6px;grid-column:3}
+ .list .shelf-badges{position:static;display:flex;grid-column:2;grid-row:2;justify-content:flex-start;gap:6px;flex-wrap:wrap;padding-bottom:7px}
+ .list .shelf-category{margin-bottom:0}
+ .list :is(.stock-count,.sold){font-size:12px;gap:2px}
  .list .shelf-name{font-size:16px}
  .list .match-tags{justify-content:center}
- .list .shelf-badges{gap:4px}
- .list .shelf-badges .stock-count{padding:3px 4px;font-size:12px}
 }
 @media(max-width:580px){
  .shelves.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 9px}
  .shelf-pick .photo{height:clamp(92px,25vw,110px)}
- .shelf-badges{top:5px;left:5px;right:5px}
+ .shelf-badges{top:5px;right:5px}
  .shelf-name{font-size:16px}
  .shelf-pass{padding:4px 5px}
  .shelf-pass .shop-sign{font-size:12px}
  .shelf-pass .shop-sign svg,.shelf-pass .sigheart{width:16px;height:16px}
- .shelf-badges .stock-count{padding:3px 6px;font-size:13px}
+ .grid .stock-count{padding:0 10px 0 5px;gap:2px;font-size:12px}
  .shelf-category b{font-size:11px;padding:0 0 0 4px}
  .shelf-category .department{width:21px;height:22px}
 }
@@ -1712,10 +1714,9 @@ button.week-loyal>span:last-child{margin-left:auto}
 .sampletext .department svg{width:15px;height:15px}
 @media(max-width:740px){.upgrade-intro .promo .department{display:none}}
 @media(max-width:360px){
+ .grid .stock-count .ic{display:none}
  .shelf-tools .price-sort{font-size:11px}
- .shelf-badges .stock-count{font-size:12px;padding:3px 4px}
  .shelf-tools .mode button{width:29px}
- .list .shelf-badges{flex-wrap:wrap}
  .shelf-pass{justify-content:center}
 }
 @media(max-width:450px){
@@ -1729,7 +1730,7 @@ button.week-loyal>span:last-child{margin-left:auto}
 @media(hover:hover){
  .shelf-pick:hover:not(:disabled){transform:none;filter:none}
  .shelf-pick:hover .shelf-price{box-shadow:0 4px var(--ink)}
- .shelf-pass:hover,.shelf-tools .plain:hover{background:var(--tint)}
+ .shelf-pass:hover,.shelf-tools>.plain:hover{background:var(--tint)}
  .shelf-pass.ready:hover{background:var(--mint)}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -3365,7 +3366,7 @@ function nav(mobile=false){
 const progress=(val,max)=>'<div class="progress" role="progressbar" aria-label="Trip points" aria-valuenow="'+Math.min(max,val)+'" aria-valuemin="0" aria-valuemax="'+max+'"><div style="width:'+Math.min(100,val/max*100)+'%"></div></div>';
 function hero(){
  const dest=tripOf(s);
- return passportStrip(s)+'<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+overdraftHint(s)
+ return '<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+overdraftHint(s)
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
 // Use the same cart-aware status for a peek, a single card and the full grid.
@@ -3549,7 +3550,7 @@ function viewControl(){
  return '<div class="mode" role="group" aria-label="Weekly deals layout">'+['grid','list'].map(k=>'<button class="plain" aria-label="'+(k==='grid'?'Grid':'List')+' view" aria-pressed="'+(layout===k)+'" data-do="layout:'+k+'">'+ic(k)+'</button>').join('')+'</div>';
 }
 function stockLabel(n){
- return n?'<span class="stock-count'+(n===1?' last-unit':'')+'">'+n+' left</span>':'';
+ return n?'<span class="stock-count'+(n===1?' last-unit':'')+'">'+ic('stock')+'<span>'+n+' left</span></span>':'';
 }
 function plastic(c,teaser=true,x=s){
  let f=cards[c].family;
@@ -3791,7 +3792,7 @@ function upgradeDialog(i,target){
 }
 function recap(){
  const won=s.points>=tripOf(s).goal,tx=s.log.filter(r=>r.card),best=tx.slice().sort((a,b)=>b.pts-a.pts)[0],nets=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
- return passportStrip(s)+'<div class="endcard box '+(s.trip==='resort'?'island':'')+'">'+(s.vacation?vacationArt(s.vacation,'scene'):'<div class="scene"></div>')+'<div class="gutter col">'+
+ return '<div class="endcard box '+(s.trip==='resort'?'island':'')+'">'+(s.vacation?vacationArt(s.vacation,'scene'):'<div class="scene"></div>')+'<div class="gutter col">'+
  (won?ticketArt(tripOf(s),true):'')+
  '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':s.vacation?'Vacation '+s.vacation+' ended':s.campaign?'Passport run ended':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
  '<p>'+(won?pts(s.points-tripOf(s).goal)+' above goal.'+(nextStop(s)?' All points reset at the next stop.':''):pts(tripOf(s).goal-s.points)+' short of the trip.')+'</p>'+connection()+'<h3>Net points per week</h3><div class="plots">'+nets.map((n,i)=>'<div class="plot">Week '+(i+1)+'<div><div style="width:'+Math.max(0,n)/Math.max(1,...nets)*100+'%"></div></div><b>'+money(n)+'</b></div>').join('')+'</div>'+
@@ -4281,6 +4282,7 @@ for(const [c,[ink,path]] of Object.entries(collectionMarks)){
 
 // The same category mark follows the player from calendar to shelf to payment.
 Object.assign(paths,{
+ stock:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4',
  produce:'M3 10h18l-2 11H5ZM7 10Q7 2 3 3q-2 6 4 7ZM12 10Q10 5 17 2Q18 9 12 10M9 14v3m6-3v3',
  dining:'M3 3v5q0 3 4 3t4-3V3M7 3v18M20 21V3q-5 3-5 12h5',
  stay:'M2 5v15m20 0v-8q0-4-4-4h-7v7m-9 0h20M8 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
@@ -4512,8 +4514,8 @@ function draftRoutes(){
  const full=draft.campaign;
  return '<div class="trip-select">'+btn('route:passport',ic('gem')+' Passport · 5 trips',full?'mint':'',full)+
   btn('route:'+(full?'cruise':draft.trip),'Single trip',full?'':'mint',!full)+'</div>'+
- (full?passportStrip({campaign:true,trip:'cruise',completed:[]})+
-  small('Four weeks per stop. Keep your wallet, boosts, family status, vouchers and credits. Points and payday raises reset. Miss a goal and the run ends.'):
+ (full?row('<b>'+trips.cruise.name+'</b>',pts(trips.cruise.goal))+
+  small('Four weeks per stop. Keep your wallet and credits. Points and payday raises reset. Miss a goal and the run ends.'):
   '<div class="col itineraries">'+routes.map(k=>btn('route:'+k,routeLine(k)+(k===draft.trip?ic('check'):ic('plus')),'triprow '+(k===draft.trip?'chosen':''))).join('')+
   small('Reach the target by the end of week 4.')+'</div>');
 }
@@ -4807,7 +4809,7 @@ function tender(name,d,prior,can,current){
   '" style="--stripe:'+color(name)+'" class="tender '+(chosen?'selected':'')+'">'+
   '<span class="tender-head">'+chipcard(name)+(chosen?ic('check'):current?small('Current'):'')+'</span>'+
   cardName(name)+(rate?'<span class="printed-rate">'+rate+'</span>':'')+
-  (name==='Seasonal'?'<span class="tender-rate">Featured · '+cardTag(name,prior)+'</span>':'')+
+  (name==='Seasonal'?'<span class="tender-rate">Featured · '+(d.cat===prior.cal[prior.week-1].cat&&rate?cats[d.cat]:cardTag(name,prior))+'</span>':'')+
   (offer?offerSeal(name,'Offer'):'')+'</button>';
 }
 function dealModal(id,i=-1,again=false){
