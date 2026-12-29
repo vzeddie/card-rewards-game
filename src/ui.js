@@ -174,7 +174,7 @@ function upgradePool(run){
  // Saves predating the new targets had no goal field, including runs
  // waiting at a booked stop for the player to press Continue.
  if(run?.phase==='done'||Array.isArray(run?.totals)){
-  run.finishedGoal??=({resort:185000,tour:195000,rail:225000,island:250000})[run.trip]??TARGET;
+  run.finishedGoal??=({resort:185000,tour:195000,rail:225000,island:250000})[run.trip]??150000;
  }
  if(run&&typeof run==='object'&&!run.poolVersion){
   run.unlocks=classicPool.concat(Array.isArray(run.unlocks)?run.unlocks:[]);
@@ -780,7 +780,7 @@ function render(top=false){
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
  '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At capacity, a replacement includes the same sale credit. After World Tour, a rare Wallet Expansion can open a sixth slot for 20,000 PT until the run ends. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
- '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 starts at 600,000 PT. Each new goal increases by 20,000 PT more than the last increase.</p>'+
+ '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 starts at '+pts(vacationTrip(6).goal)+'. Each new goal increases by 20,000 PT more than the last increase.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies to every card in the family while you hold at least two.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+

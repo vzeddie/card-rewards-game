@@ -659,7 +659,7 @@ check('Every unlocked points card has both a qualifying and a base purchase',()=
  }
 });
 check('Each month requires its exact target in both modes',()=>{
- eq(itinerary.map(k=>trips[k].goal),[150000,300000,345000,390000,570000]);
+ eq(itinerary.map(k=>trips[k].goal),[140000,245000,295000,345000,430000]);
  for(const trip of itinerary)for(const campaign of [true,false]){
   const x={trip,campaign,phase:'done',points:trips[trip].goal-1};
   assert(!booked(x));assert(!nextStop(x));
@@ -678,7 +678,9 @@ check('Only a booked intermediate destination can continue. Passport history rec
   x.cart=[line(1)];x=checkout(x).next;
   for(let j=0;j<4;j++){end(x);if(j<3)advance(x)}
   assert.throws(()=>continuePassport(x));
-  x.points=trips[trip].goal;
+  x.points=trips[trip].goal-1;
+  assert(!booked(x));assert(!nextStop(x));assert(!canExtend(x));
+  x.points++;assert(booked(x));
   if(i<4)x=continuePassport(copy(x));
   else{assert(booked(x));assert(!nextStop(x));assert.throws(()=>continuePassport(x))}
  }
@@ -743,7 +745,7 @@ check('Endless play is opt-in after Island, with fresh deterministic markets, in
   eq(y.completed.length,i-1);eq(y.week,1);eq(y.points,0);eq(y.raise,0);eq(y.loyal,{});
   eq(y.wallet,x.wallet);eq(y.credits,x.credits+5000);eq(y.voucher,2);eq(y.rank,x.rank);eq(y.bonus,x.bonus);
   eq(walletCapacity(y),6);eq(tripOf(y).name,'Vacation '+i);
-  if(i<=11)eq(tripOf(y).goal,[600000,650000,720000,810000,920000,1050000][i-6]);
+  if(i<=11)eq(tripOf(y).goal,[460000,510000,580000,670000,780000,910000][i-6]);
   seeds.add(JSON.stringify([y.deals,y.cal]));
   y.week=4;end(y);y.points=tripOf(y).goal-1;assert(!canExtend(y));y.points++;assert(canExtend(y));
   x=y;

@@ -6,11 +6,11 @@ The default run is a 20-week campaign. Start with one card from a draft, or choo
 
 | Stop | Target |
 | --- | ---: |
-| 5-day cruise | 150,000 PT |
-| Resort week | 300,000 PT |
-| World tour | 345,000 PT |
-| Luxury Rail Expedition | 390,000 PT |
-| Private Island Retreat | 570,000 PT |
+| 5-day cruise | 140,000 PT |
+| Resort week | 245,000 PT |
+| World tour | 295,000 PT |
+| Luxury Rail Expedition | 345,000 PT |
+| Private Island Retreat | 430,000 PT |
 
 Scoring is the same on every trip, including Endless Vacation. The destination sets the target. Weekly promotions, card offers, merchant loyalty and vouchers work throughout the run. Existing receipts and balances keep previously earned points. Unpaid carts use the current scoring rules.
 
@@ -24,14 +24,14 @@ Book Private Island at the end of a Passport to retire or continue with your bui
 
 | Vacation | Goal |
 | --- | ---: |
-| 6 | 600,000 PT |
-| 7 | 650,000 PT |
-| 8 | 720,000 PT |
-| 9 | 810,000 PT |
-| 10 | 920,000 PT |
-| 11 | 1,050,000 PT |
+| 6 | 460,000 PT |
+| 7 | 510,000 PT |
+| 8 | 580,000 PT |
+| 9 | 670,000 PT |
+| 10 | 780,000 PT |
+| 11 | 910,000 PT |
 
-There is no final vacation. For vacation number V, the target is 570,000 + 10,000 × (V − 5) × (V − 3). Six illustrated destinations repeat in order.
+There is no final vacation. For vacation number V, the target is 430,000 + 10,000 × (V − 5) × (V − 3). Six illustrated destinations repeat in order.
 
 ### Wallet Expansion
 
@@ -259,7 +259,7 @@ For a first-time playtest, choose **Reset Everything** from **Weeks** in the tut
 
 ## Rules being tested
 
-A four-week draft starts with one card. Earn 150,000 points for Cruise, 300,000 for Resort week or 345,000 for World tour by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per merchant per month. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
+A four-week draft starts with one card. Earn 140,000 points for Cruise, 245,000 for Resort week or 295,000 for World tour by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per merchant per month. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
 
 Provisional values include 5,000 base credits per week, +1,000 for Reserve, +1,500 per Higher payday upgrade, a 2,000-credit weekly promotion cap and once-weekly card offers. Calendar changes never guarantee the inventory. The prototype uses all ten cards from the start so players can test different combinations. No permanent power progression.
 

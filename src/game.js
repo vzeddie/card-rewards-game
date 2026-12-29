@@ -1,15 +1,15 @@
 // Discrete, deterministic game model. No DOM, storage or clock dependencies.
-const TARGET=150000, PAY=5000, WEEKS=4, PROMO_CAP=2000;
+const TARGET=140000, PAY=5000, WEEKS=4, PROMO_CAP=2000;
 const cats=['Groceries','Dining','Hotels','Airfare','Electronics'];
 const money=x=>x.toLocaleString('en-US'), copy=x=>JSON.parse(JSON.stringify(x));
 const def=(family,tag,rate,...effects)=>({family,tag,rate,effects});
 // Destinations set targets and market seeds. Purchases score the same everywhere.
 const trips={
  cruise:{name:'5-day cruise',goal:TARGET},
- resort:{name:'Resort week',goal:300000},
- tour:{name:'World tour',goal:345000},
- rail:{name:'Luxury Rail Expedition',goal:390000},
- island:{name:'Private Island Retreat',goal:570000}
+ resort:{name:'Resort week',goal:245000},
+ tour:{name:'World tour',goal:295000},
+ rail:{name:'Luxury Rail Expedition',goal:345000},
+ island:{name:'Private Island Retreat',goal:430000}
 };
 const itinerary=Object.keys(trips);
 // Keep the original stream for standalone months and the first passport stop.
