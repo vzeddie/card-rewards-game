@@ -1764,6 +1764,50 @@ button.week-loyal>span:last-child{margin-left:auto}
 .shelf-pass .flight-weeks i{min-width:12px;font-size:10px}
 .budget-shop{display:flex;align-items:center;font-size:12px;font-weight:700;color:#655d80}
 
+/* A compact payment picker anchored to the price or payment footer. */
+.quick-setting{text-align:left}
+.quick-setting small{display:block;font-size:13px;line-height:1.25;margin-top:3px}
+.quick-switch{background:var(--tint);border:2px solid var(--ink);border-radius:18px;min-width:55px;padding:4px;text-align:center}
+.quick-setting[aria-checked=true] .quick-switch{background:var(--mint)}
+.quick-submit{display:flex;flex:1;touch-action:manipulation}
+.quick-submit button:disabled{pointer-events:none}
+[data-quick-id]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.quick-picker{
+ position:fixed;inset:auto;margin:0;z-index:30;
+ width:clamp(250px,22px + 132px * var(--cols),100vw - 16px);max-height:calc(100dvh - 16px);
+ padding:8px 10px 12px;overflow:auto;overscroll-behavior:contain;
+ background:var(--travel-ink);color:#fffaf1;border:2px solid #151335;border-radius:16px;
+ box-shadow:inset 0 0 0 1px #ffffff38,0 3px #161435,0 10px 22px #0b08264d
+}
+.quick-picker>.row{font-size:15px;margin-bottom:6px;gap:6px}
+.quick-picker .credits{white-space:nowrap}
+.quick-picker .quick-close{color:white;width:30px;min-height:30px;flex-shrink:0}
+.quick-cards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px}
+.quick-card{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+ min-height:84px;gap:4px;min-width:0;padding:7px 8px;color:white;
+ background:linear-gradient(125deg,transparent 52%,#ffffff1c 52% 65%,transparent 65% 70%,#ffffff12 70%),var(--stripe);
+ border:1.5px solid #ffffff8a;border-radius:10px;box-shadow:0 2px #100d2c;
+ text-shadow:0 1px 2px #17123777;text-align:left
+}
+.quick-card>span{display:flex;align-items:center;justify-content:space-between}
+.quick-card>span:before{content:'';width:19px;height:13px;border-radius:3px;background:linear-gradient(110deg,#ffc457,#fff3bc,#ffb539)}
+.quick-card .ic{width:17px;height:17px}
+.quick-card .card-word{font-size:16px;line-height:1.15;letter-spacing:-.25px;overflow-wrap:anywhere}
+.quick-card>b{font-size:12px;line-height:1.15}
+.quick-card:focus-visible,.quick-card:hover{outline:2px solid var(--yellow);outline-offset:1px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .quick-card:hover{transform:translateY(-3px)}
+}
+
+.mini .sortrow{flex-wrap:nowrap}
+.mini .sortrow>.grow{min-width:0}
+.mini .sidebar-remove{
+ flex:none;width:36px;min-height:36px;padding:6px;
+ border:1px solid #f0b9bf;border-radius:9px;box-shadow:none;color:#9e2e43;background:#fff2f2
+}
+.mini .sidebar-remove:is(:hover,:focus-visible){background:#ffd9dc;border-color:#9e2e43}
+
 /* A single card counter for the draft and each between-week visit. */
 #panel:has(.draft-screen){width:min(770px,96vw);max-height:95dvh}
 #panel:has(.draft-screen) .dfoot{padding-block:10px max(13px,env(safe-area-inset-bottom))}
@@ -1957,15 +2001,18 @@ body{background:#181639;--travel-ink:#25224b}
 @keyframes land-rise{from{transform:translateY(20px)}to{transform:translateY(-20px)}}
 @keyframes land-drift{from{transform:translateX(-42px)}to{transform:translateX(90px)}}
 @keyframes land-glint{from{opacity:.34;transform:translateX(-5px)}to{opacity:.8;transform:translateX(8px)}}
-@keyframes land-cross{0%{transform:translate(-1850px,310px)}48%,100%{transform:translate(68px,90px)}}
+@keyframes land-cross{0%{offset-distance:0%}48%,100%{offset-distance:100%}}
 @keyframes land-shine{from{opacity:.45;transform:translateY(-22px)}to{opacity:1;transform:translateY(25px)}}
 @keyframes land-ride{from{transform:translateX(-1400px)}to{transform:translateX(1300px)}}
 @keyframes land-bloom{from{transform:translate(-15px,-85px);opacity:0}25%,75%{opacity:.9}to{transform:translate(64px,99px);opacity:0}}
 .land-waves{opacity:.58}
+.land-flight{display:none}
 @media(prefers-reduced-motion:no-preference){
  #scenery .land-earth{animation:land-rise 38s ease-in-out infinite alternate}
  #scenery .land-clouds{animation:land-drift 32s ease-in-out infinite alternate}
- #scenery .land-flight{animation:land-cross 55s linear -3s infinite}
+ @supports (offset-path:path('M0 0L1 1')){
+  #scenery .land-flight{display:inline;offset-anchor:0 0;offset-rotate:auto;animation:land-cross 55s linear -2.2s infinite}
+ }
  #scenery .land-waves{animation:land-glint 4.8s ease-in-out infinite alternate}
  #scenery .land-lights,#scenery .land-hover{animation:land-shine 11s ease-in-out infinite alternate}
  #scenery .land-train{animation:land-ride 33s linear -16s infinite}
@@ -3483,7 +3530,7 @@ const resetButton=btn('ask-reset',ic('trash')+'Reset Everything','reset-button d
 function askReset(){
  dialog('Reset everything?',
   '<p>You’ll start at week 1 of the tutorial with just Signature.</p>'+
-  '<p>This erases your tutorial progress, current run, unlocks, passport and run history in this browser. Sound and layout return to their defaults.</p>'+
+  '<p>This erases your tutorial progress, current run, unlocks, passport and run history in this browser. Settings return to their defaults.</p>'+
   '<strong class="danger">This can’t be undone.</strong>',
   btn('close','Cancel')+btn('reset-all','Erase & restart','pink big'));
  panel.querySelector('.dfoot button').focus({preventScroll:true});
@@ -3496,7 +3543,7 @@ function restartFromScratch(){
 function resetEverything(){
  // Only remove this game's saves. Remove the practice month last to signal other tabs.
  try{
-  for(const key of [storage,storage+'-recent',storage+'-mute',storage+'-layout',tripKey,unlockKey,legacyGuideKey,guideKey]){
+  for(const key of [storage,storage+'-recent',storage+'-mute',storage+'-layout',storage+'-quick-add',tripKey,unlockKey,legacyGuideKey,guideKey]){
    localStorage.removeItem(key);
   }
  }catch(error){
@@ -3635,7 +3682,7 @@ function markCurrencies(root){
  }
 }
 function say(text){let n=$('notice');n.textContent=text;markCurrencies(n);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.textContent='',2100)}
-function close(){pendingSale=null;if(panel.open)panel.close();panel.innerHTML=''}
+function close(){quickAdd.dismiss();pendingSale=null;if(panel.open)panel.close();panel.innerHTML=''}
 function dialog(title,body,footer='',keep=false){
  let scroll=keep?panel.scrollTop:0;
  panel.innerHTML='<div class="dhead spread"><h2 id="dialogtitle">'+title+'</h2>'+btn('close',ic('cross'),'ghost',false,'Close')+'</div><div class="gutter col">'+body+'</div>'+(footer?'<div class="dfoot row">'+footer+'</div>':'');
@@ -4103,6 +4150,7 @@ function welcomePage(){
    '<div class="row gutter">'+btn('new','New Game (5 Trips)','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
+ quickAdd.dismiss();
  scenery.update(s);
  finishFlight?.();
  cancelCardDrag();
@@ -4183,10 +4231,22 @@ function newDialog(reset=false,keep=false){
 }
 let walletExpanded=false;
 function goto(t,expanded=false){close();walletExpanded=expanded;tab=t;filter='All';save();render(true)}
-function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New Game (5 Trips)')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
+function showMenu(keep=false){
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+quickAdd.setting()+btn('retry','Restart this seed')+btn('new','New Game (5 Trips)')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton,'',keep)
+}
+// Full payment and Quick Add reserve the same stock and play the same feedback.
+function commitPayment(payment,pos,origin){
+  let lines=s.cart.slice();
+  if(pos===-1)lines.push(payment);
+  else if(lines[pos]?.id===payment.id)lines[pos]=payment;
+  else return;
+  const cart=preview(s,lines);
+  s.cart=lines;close();render();save();
+  if(pos===-1){cartAdded(cart,origin);stockFeedback(cart)}
+  else{blip(2);cartDialog();pressMark(panel.querySelector('[data-do="edit:'+pos+'"]'))}
 }
 function input(action){
+ quickAdd.dismiss();
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
@@ -4206,6 +4266,7 @@ function input(action){
  case 'ask-reset':askReset();return;
  case 'reset-all':resetEverything();return;
  case 'help':help();return;
+ case 'quick-add':quickAdd.toggle();showMenu(true);panel.querySelector('[data-do="quick-add"]')?.focus?.({preventScroll:true});return;
  case 'sound':muted=!muted;try{localStorage.setItem(storage+'-mute',muted?'1':'0')}catch{}blip();showMenu();return;
  case 'recent':pastRuns();return;
  case 'passport':passport();return;
@@ -4308,17 +4369,26 @@ function input(action){
   const payment={id,card,v};
   if(!card)return;
   if(inGuide){learn('add',id+'.'+pos+'.'+card);return}
-  let lines=s.cart.slice();
-  if(pos===-1)lines.push(payment);
-  else if(lines[pos]?.id===id)lines[pos]=payment;
-  else return;
-  const cart=preview(s,lines),origin=pos===-1?addOrigin():null;
-  s.cart=lines;close();render();save();
-  if(pos===-1){cartAdded(cart,origin);stockFeedback(cart)}
-  else{blip(2);cartDialog();pressMark(panel.querySelector('[data-do="edit:'+pos+'"]'))}
+  commitPayment(payment,pos,pos===-1?addOrigin():null);
   return;
  }
  case 'cart':cartDialog();return;
+ case 'sidebar-remove':{
+  if(inGuide||tab!=='shop'||locked()||panel.open||b!==undefined||!s.cart[i]||String(i)!==a)return;
+  const cart=withoutLine(s,a);
+  if(!cart){say('Remove a later item first. This purchase funds it.');return}
+  const list=app.querySelector('.basketlist'),top=list?.scrollTop||0;
+  const keyboard=document.activeElement?.matches('.sidebar-remove:focus-visible');
+  const name=findDeal(s,s.cart[i].id).title;
+  s.cart=cart;save();render();
+  const next=app.querySelector('.basketlist');
+  if(next)next.scrollTop=top;
+  if(keyboard){
+   const button=next?.querySelector('[data-do="sidebar-remove:'+Math.min(i,cart.length-1)+'"]')||app.querySelector('.carthead .link');
+   button?.focus({preventScroll:true});
+  }
+  say('Removed '+name);return;
+ }
  case 'undo-last':
  case 'remove':{
   if(inGuide||b!==undefined)return;
@@ -4574,9 +4644,11 @@ const scenery=(()=>{
   const aurora=`<g class="land-lights" fill="url(#ss-light)">
    <path d="M0 0H1600V180C1301 784 1089 3 614 391S247 352 0 442Z"/>
    <path d="M0 86H1600V449Q1394 611 1187 341C915 99 530 800 0 329Z"/></g>`;
-  const jet=`<g class="land-flight" color="#ffe69d">
-   <path d="M-23 72Q315 225 920 36T1740 93" stroke="currentColor" fill="none" stroke-width="3" stroke-dasharray="10 13" opacity=".62"/>
-   ${use('jet',1740,93,.84)}</g>`;
+  // One curve for both the printed route and the jet's position and heading.
+  const route='M-64 188 C136 431 413 170 720 202 S1390 448 1664 166';
+  const jet=`<g color="#ffe69d">
+   <path d="${route}" stroke="currentColor" fill="none" stroke-width="3" stroke-dasharray="10 13" opacity=".62"/>
+   <g class="land-flight" style="offset-path:path('${route}')">${use('jet',0,0,.84)}</g></g>`;
   const hills=`<path fill="#6b4980" d="M0 628L128 531 258 607 358 557 482 659 715 670 1231 618 1401 652 1525 537 1600 633V722H0Z"/>
    <path fill="${deep}" d="M0 625L105 595 230 639 486 689 804 663 1007 554 1135 613 1307 659 1497 611 1600 593V707H0Z"/>`;
   const waves=`<path fill="url(#ss-water)" d="M0 694H1600V1000H0Z"/>
@@ -4872,7 +4944,8 @@ function product(d,x){
  const artPanel='<span class="photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+(art[d.img]||'var(--wash)')+'">'+spr(d.img)+'</span>';
  const badges='<span class="shelf-badges">'+(stock?stockLabel(stock):'<b class="sold">'+state+'</b>')+
   '<span class="shelf-category">'+(bonus?'<b>'+bonus+'</b>':'')+categoryMark(d.cat)+'</span></span>';
- const price='<span class="shelf-price"><span class="price row">'+coin+money(d.price)+'</span>'+
+ const shortcut=quickAdd.enabled&&stock&&afford?' data-quick-id="'+d.id+'"':'';
+ const price='<span class="shelf-price"'+shortcut+'><span class="price row">'+coin+money(d.price)+'</span>'+
   (stock?ic(afford?'plus':'eye'):ic(d.stock?'cart':'lock'))+'</span>';
  const name='<span class="shelf-name">'+(d.carried?'<em>Held</em> ':'')+dealName(d)+'</span>';
  return '<article class="shelf-item box tone-'+d.cat+(featured?' featured':'')+(!stock?' unavailable':!afford?' costly':'')+'" data-deal="'+d.id+'">'+
@@ -5008,6 +5081,146 @@ function purchaseFeedback(action,key,arg){
   if(key==='bias')pressMark(app.querySelector('[data-do="buycal:bias:'+arg+'"]'));
  }else if(action==='redirect')pressMark(app.querySelector('.weekly-banner'));
 }
+
+// Opt-in shortcut for the price on a shelf or Add to cart in a payment dialog.
+const quickAdd=(()=>{
+ let enabled=false,tray,anchor,anchorTop,hold,hoverTimer,leaveTimer,blockTap=false;
+ try{enabled=localStorage.getItem(storage+'-quick-add')==='1'}catch{}
+ function setting(){
+  return '<button type="button" data-do="quick-add" role="switch" aria-checked="'+enabled+'" class="quick-setting">'+
+   ic('cart')+'<span class="grow">Quick Add To Cart'+small('Hover over + or hold for 1 second, then pick a card.')+
+   '</span><span class="quick-switch">'+(enabled?'On':'Off')+'</span></button>';
+ }
+ function toggle(){
+  enabled=!enabled;
+  try{localStorage.setItem(storage+'-quick-add',enabled?'1':'0')}catch{}
+  render();
+ }
+ function cancelHold(){
+  if(hold)clearTimeout(hold.timer);
+  hold=null;
+ }
+ function dismiss(){
+  clearTimeout(hoverTimer);hoverTimer=null;clearTimeout(leaveTimer);cancelHold();
+  tray?.remove();tray=anchor=null;
+ }
+ function target(el){
+  return enabled?el.closest?.('[data-quick-id]'):null;
+ }
+ function available(el){
+  if(!enabled||!el.isConnected||inGuide||locked()||tab!=='shop'||checkoutPlaying)return;
+  const id=Number(el.dataset.quickId);
+  if(panel.open?(!panel.contains(el)||queued?.id!==id||queued.i!==-1):!app.contains(el))return;
+  const prior=preview(s).next,d=findDeal(prior,id);
+  if(!d?.stock||d.price>spendingPower(prior))return;
+  return {prior,d,v:panel.open&&queued.v};
+ }
+ function position(){
+  const r=anchor.getBoundingClientRect(),w=tray.offsetWidth,h=tray.offsetHeight;
+  anchorTop=r.top;
+  const above=r.top>=h+10||r.top>innerHeight-r.bottom;
+  const x=Math.max(8,Math.min(innerWidth-w-8,r.left+(r.width-w)/2));
+  const y=Math.max(8,Math.min(innerHeight-h-8,above?r.top-h-4:r.bottom+4));
+  tray.style.left=x+'px';tray.style.top=y+'px';
+  tray.style.transformOrigin=(r.left+r.width/2-x)+'px '+(above?'bottom':'top');
+ }
+ function open(el,mode){
+  dismiss();
+  const state=available(el);
+  if(!state)return;
+  const {d,prior,v}=state;
+  anchor=el;
+  tray=document.createElement('div');
+  tray.className='quick-picker';
+  tray.dataset.mode=mode;
+  tray.setAttribute('role','group');
+  tray.setAttribute('aria-label','Add '+d.title+' to cart with');
+  tray.setAttribute('popover','manual');
+  const columns=Math.min(s.wallet.length,innerWidth<370?2:3);
+  tray.style.setProperty('--cols',columns);
+  tray.innerHTML='<div class="row">'+ic('cart')+'<b class="grow">'+dealName(d)+'</b>'+
+   (v?ic('gift'):'')+'<span class="unit credits">'+cr(d.price)+'</span>'+
+   '<button class="plain quick-close" aria-label="Close quick add">'+ic('cross')+'</button></div>'+
+   '<div class="quick-cards">'+s.wallet.map(card=>{
+    const rate=printedRate(prior,{id:d.id,card,v});
+    return '<button class="quick-card" data-pay="'+card+'" style="--stripe:'+color(card)+'" aria-label="Add with '+card+' · '+rate+'">'+
+     '<span>'+ic(cardMarks[card])+'</span>'+cardName(card)+'<b>'+rate+'</b></button>';
+   }).join('')+'</div>';
+  tray.addEventListener('click',e=>{
+   e.stopPropagation();
+   const button=e.target.closest('[data-pay]');
+   if(!button){if(e.target.closest('.quick-close'))dismiss();return}
+   if(!tray?.contains(button)||!available(el))return;
+   const card=button.dataset.pay;
+   if(!has(s,card))return;
+   const origin=button.getBoundingClientRect();
+   dismiss();queued=null;
+   commitPayment({id:d.id,card,v},-1,origin);
+  });
+  (panel.open?panel:app).append(tray);
+  tray.showPopover?.();
+  position();
+  if(canAnimate())tray.animate?.([{opacity:0,scale:'.87'},{opacity:1,scale:'1'}],{duration:160,easing:'cubic-bezier(.2,.8,.3,1.25)'});
+  if(mode==='keyboard')tray.querySelector('[data-pay]').focus({preventScroll:true});
+ }
+ // Leave a short bridge between the price and the floating cards.
+ function hover(e){
+  if(!enabled||e.pointerType!=='mouse'||e.buttons||tray&&tray.dataset.mode!=='mouse')return;
+  const el=target(e.target);
+  if(tray?.contains(e.target)||el&&anchor===el){clearTimeout(leaveTimer);return}
+  if(!el||hoverTimer)return;
+  dismiss();hoverTimer=setTimeout(()=>open(el,'mouse'),140);
+ }
+ document.addEventListener('pointerover',hover);
+ document.addEventListener('pointerout',e=>{
+  if(!enabled||e.pointerType!=='mouse')return;
+  const el=target(e.target);
+  if(el&&!el.contains(e.relatedTarget)){clearTimeout(hoverTimer);hoverTimer=null}
+  if(tray?.dataset.mode==='mouse'&&!anchor.contains(e.relatedTarget)&&!tray.contains(e.relatedTarget)){
+   clearTimeout(leaveTimer);leaveTimer=setTimeout(dismiss,220);
+  }
+ });
+ document.addEventListener('pointerdown',e=>{
+  blockTap=false;
+  if(!enabled||tray?.contains(e.target))return;
+  if(tray?.dataset.mode==='touch'){dismiss();blockTap=true;return}
+  dismiss();
+  const el=target(e.target);
+  if(!el||e.pointerType==='mouse'||e.button!==0||!e.isPrimary)return;
+  hold={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
+   open(el,'touch');blockTap=!!tray;
+  },1000)};
+ },true);
+ document.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&!tray&&!hoverTimer)hover(e);
+  if(hold?.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)cancelHold();
+ });
+ for(const type of ['pointerup','pointercancel'])document.addEventListener(type,cancelHold,true);
+ document.addEventListener('contextmenu',e=>{if(target(e.target))e.preventDefault()});
+ // Releasing a long press can synthesize a click on the original item.
+ document.addEventListener('click',e=>{
+  if(blockTap&&e.detail){blockTap=false;e.preventDefault();e.stopImmediatePropagation()}
+ },true);
+ document.addEventListener('keydown',e=>{
+  if(!enabled)return;
+  if(e.key==='Escape'&&tray){
+   e.preventDefault();const source=anchor.closest('button')||anchor.querySelector('button');
+   dismiss();source?.focus({preventScroll:true});
+  }else if(e.key==='ArrowDown'&&!tray){
+   const el=target(e.target)||e.target.closest?.('.shelf-pick')?.querySelector('[data-quick-id]');
+   if(el){e.preventDefault();open(el,'keyboard')}
+  }
+ });
+ // A focus scroll may arrive after the picker is already positioned.
+ document.addEventListener('scroll',e=>{
+  if(e.target!==document&&e.target!==panel)return;
+  cancelHold();
+  if(tray&&Math.abs(anchor.getBoundingClientRect().top-anchorTop)>3)dismiss();
+ },true);
+ window.addEventListener('resize',dismiss);
+ window.addEventListener('blur',dismiss);
+ return {setting,toggle,dismiss,get enabled(){return enabled}};
+})();
 
 // Opening hand and weekly shop share a three-position turntable. Keep the
 // rotation off the run object. A spin is never a purchase or a reveal.
@@ -5593,14 +5806,14 @@ function paymentOffer(d,prior,receipt){
 // Use the same row as checkout on a throwaway copy. Show the printed rate only,
 // never the numeric reward, and keep split rates distinct. Practice teaches
 // discovery by tapping, so it still waits for the player's selection.
+function printedRate(prior,line){
+ const row=transact(copy({...prior,completed:undefined}),line);
+ const [base]=effectTerms(row);
+ return base.includes(' on ')?base.split(' on ')[0]+' · split':base;
+}
 function tender(name,d,prior,can,current){
  const chosen=name===queued.card,offer=offerMatches(prior,d,name);
- let rate='';
- if(can&&!inGuide){
-  const row=transact(copy({...prior,completed:undefined}),{...queued,card:name});
-  const [base]=effectTerms(row);
-  rate=base.includes(' on ')?base.split(' on ')[0]+' · split':base;
- }
+ const rate=can&&!inGuide?printedRate(prior,{...queued,card:name}):'';
  const label=['Pay with '+name,rate,chosen?'selected':'',current?'current':'',offer?'weekly offer':''].filter(Boolean);
  return '<button type="button" data-do="choose:'+name+'" aria-pressed="'+chosen+'" aria-label="'+label.join(' · ')+
   '" style="--stripe:'+color(name)+'" class="tender '+(chosen?'selected':'')+'">'+
@@ -5630,12 +5843,14 @@ function dealModal(id,i=-1,again=false){
  const picker='<div class="choose-label">'+(inGuide?'Choose a card to see its effects':'Pay with')+'</div><div class="tenders">'+
   state.wallet.map(name=>tender(name,d,prior,can,i>=0&&state.cart[i].card===name)).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+(weeklyOffer(prior,c)?' rules & offers':' rules'))+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
+ let submit=btn('add',ic('cart')+(i<0?'Add to cart':'Update cart'),'yellow big',!can||!r);
+ if(i<0&&can&&!inGuide&&quickAdd.enabled)submit='<span class="quick-submit" data-quick-id="'+id+'">'+submit+'</span>';
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&balance<0?small('Overdraft · '+cr(-balance)+' owed at next payday'):'')+
   (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
   (r?effectPreview(r,prior,after)+(i>=0?changedAssignments(state,queued):'')+rules:''),
-  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',ic('cart')+(i<0?'Add to cart':'Update cart'),'yellow big',!can||!r),again);
+  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+submit,again);
  if(again){
   panel.querySelector(queued.card?'.tender.selected':'[data-do="voucher"]')?.focus({preventScroll:true});
   const effects=panel.querySelector('.effects');
@@ -5760,7 +5975,8 @@ function miniCart(cart){
   if(r.cashback||r.vip)focus.unshift(r.cashback?'+'+cr(r.cashback)+' back':'VIP active');
   if(setup)focus.unshift(merchName(r.shop)+' ready');
   return '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
-   tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+'</div>';
+   tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+
+   btn('sidebar-remove:'+i,ic('trash'),'sidebar-remove',false,'Remove #'+(i+1)+' '+r.kind)+'</div>';
  }).join('')+'</div>';
 }
 

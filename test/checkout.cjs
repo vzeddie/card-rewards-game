@@ -425,7 +425,13 @@ const samples=vm.runInContext(String.raw`(()=>{
  }
  assert.doesNotMatch(popup(),/grip|Drag |positionPicker|reorder/);
  assert.equal((popup().match(/data-do="remove:/g)||[]).length,2);
- input('remove:0');assert.deepEqual(s.cart.map(l=>l.id),[5]);
+ assert.equal((app.innerHTML.match(/data-do="sidebar-remove:/g)||[]).length,2);
+ input('sidebar-remove:0');assert.equal(s.cart.length,2); // Modal owns the cart.
+ input('close');
+ for(const invalid of ['-1','2','0:1','01',''])input('sidebar-remove:'+invalid);
+ assert.equal(s.cart.length,2);
+ input('sidebar-remove:0');assert.deepEqual(s.cart.map(l=>l.id),[5]);
+ assert(!panel.open);assert.match(app.innerHTML,/data-do="edit:0"/);
  input('item:4');input('choose:Signature');input('add');
  assert.deepEqual(s.cart.map(l=>l.id),[5,4]);
  input('remove:0');input('item:5');input('choose:Signature');input('add');
@@ -465,6 +471,12 @@ const samples=vm.runInContext(String.raw`(()=>{
   s.cart=[planned(35),planned(35,'Jubilee')];save();s=loadSave();
   assert.equal(s.credits,5000);assert.equal(preview(s).cashback,500);
   assert.equal(merchantStatus(preview(s),'Circuit').line,1);
+  const originalCart=s.cart;
+  input('sidebar-remove:0');
+  assert.deepEqual(s.cart,[planned(35,'Jubilee')]);
+  assert.equal(preview(s).cashback,0);
+  assert.equal(findDeal(preview(s).next,35).stock,findDeal(s,35).stock-1);
+  s.cart=originalCart;
   s.cart.push(planned(26),planned(26),planned(26));
   assert.equal(preview(s).next.credits,250);
   input('edit:1');input('choose:Companion');assert.doesNotMatch(popup(),/Short by/);input('add');

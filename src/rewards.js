@@ -130,14 +130,14 @@ function paymentOffer(d,prior,receipt){
 // Use the same row as checkout on a throwaway copy. Show the printed rate only,
 // never the numeric reward, and keep split rates distinct. Practice teaches
 // discovery by tapping, so it still waits for the player's selection.
+function printedRate(prior,line){
+ const row=transact(copy({...prior,completed:undefined}),line);
+ const [base]=effectTerms(row);
+ return base.includes(' on ')?base.split(' on ')[0]+' · split':base;
+}
 function tender(name,d,prior,can,current){
  const chosen=name===queued.card,offer=offerMatches(prior,d,name);
- let rate='';
- if(can&&!inGuide){
-  const row=transact(copy({...prior,completed:undefined}),{...queued,card:name});
-  const [base]=effectTerms(row);
-  rate=base.includes(' on ')?base.split(' on ')[0]+' · split':base;
- }
+ const rate=can&&!inGuide?printedRate(prior,{...queued,card:name}):'';
  const label=['Pay with '+name,rate,chosen?'selected':'',current?'current':'',offer?'weekly offer':''].filter(Boolean);
  return '<button type="button" data-do="choose:'+name+'" aria-pressed="'+chosen+'" aria-label="'+label.join(' · ')+
   '" style="--stripe:'+color(name)+'" class="tender '+(chosen?'selected':'')+'">'+
@@ -167,12 +167,14 @@ function dealModal(id,i=-1,again=false){
  const picker='<div class="choose-label">'+(inGuide?'Choose a card to see its effects':'Pay with')+'</div><div class="tenders">'+
   state.wallet.map(name=>tender(name,d,prior,can,i>=0&&state.cart[i].card===name)).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+(weeklyOffer(prior,c)?' rules & offers':' rules'))+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
+ let submit=btn('add',ic('cart')+(i<0?'Add to cart':'Update cart'),'yellow big',!can||!r);
+ if(i<0&&can&&!inGuide&&quickAdd.enabled)submit='<span class="quick-submit" data-quick-id="'+id+'">'+submit+'</span>';
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&balance<0?small('Overdraft · '+cr(-balance)+' owed at next payday'):'')+
   (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
   (r?effectPreview(r,prior,after)+(i>=0?changedAssignments(state,queued):'')+rules:''),
-  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',ic('cart')+(i<0?'Add to cart':'Update cart'),'yellow big',!can||!r),again);
+  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+submit,again);
  if(again){
   panel.querySelector(queued.card?'.tender.selected':'[data-do="voucher"]')?.focus({preventScroll:true});
   const effects=panel.querySelector('.effects');

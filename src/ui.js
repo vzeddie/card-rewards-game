@@ -127,7 +127,7 @@ const resetButton=btn('ask-reset',ic('trash')+'Reset Everything','reset-button d
 function askReset(){
  dialog('Reset everything?',
   '<p>You’ll start at week 1 of the tutorial with just Signature.</p>'+
-  '<p>This erases your tutorial progress, current run, unlocks, passport and run history in this browser. Sound and layout return to their defaults.</p>'+
+  '<p>This erases your tutorial progress, current run, unlocks, passport and run history in this browser. Settings return to their defaults.</p>'+
   '<strong class="danger">This can’t be undone.</strong>',
   btn('close','Cancel')+btn('reset-all','Erase & restart','pink big'));
  panel.querySelector('.dfoot button').focus({preventScroll:true});
@@ -140,7 +140,7 @@ function restartFromScratch(){
 function resetEverything(){
  // Only remove this game's saves. Remove the practice month last to signal other tabs.
  try{
-  for(const key of [storage,storage+'-recent',storage+'-mute',storage+'-layout',tripKey,unlockKey,legacyGuideKey,guideKey]){
+  for(const key of [storage,storage+'-recent',storage+'-mute',storage+'-layout',storage+'-quick-add',tripKey,unlockKey,legacyGuideKey,guideKey]){
    localStorage.removeItem(key);
   }
  }catch(error){
@@ -279,7 +279,7 @@ function markCurrencies(root){
  }
 }
 function say(text){let n=$('notice');n.textContent=text;markCurrencies(n);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.textContent='',2100)}
-function close(){pendingSale=null;if(panel.open)panel.close();panel.innerHTML=''}
+function close(){quickAdd.dismiss();pendingSale=null;if(panel.open)panel.close();panel.innerHTML=''}
 function dialog(title,body,footer='',keep=false){
  let scroll=keep?panel.scrollTop:0;
  panel.innerHTML='<div class="dhead spread"><h2 id="dialogtitle">'+title+'</h2>'+btn('close',ic('cross'),'ghost',false,'Close')+'</div><div class="gutter col">'+body+'</div>'+(footer?'<div class="dfoot row">'+footer+'</div>':'');
@@ -747,6 +747,7 @@ function welcomePage(){
    '<div class="row gutter">'+btn('new','New Game (5 Trips)','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
+ quickAdd.dismiss();
  scenery.update(s);
  finishFlight?.();
  cancelCardDrag();
@@ -827,10 +828,22 @@ function newDialog(reset=false,keep=false){
 }
 let walletExpanded=false;
 function goto(t,expanded=false){close();walletExpanded=expanded;tab=t;filter='All';save();render(true)}
-function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New Game (5 Trips)')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
+function showMenu(keep=false){
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+quickAdd.setting()+btn('retry','Restart this seed')+btn('new','New Game (5 Trips)')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton,'',keep)
+}
+// Full payment and Quick Add reserve the same stock and play the same feedback.
+function commitPayment(payment,pos,origin){
+  let lines=s.cart.slice();
+  if(pos===-1)lines.push(payment);
+  else if(lines[pos]?.id===payment.id)lines[pos]=payment;
+  else return;
+  const cart=preview(s,lines);
+  s.cart=lines;close();render();save();
+  if(pos===-1){cartAdded(cart,origin);stockFeedback(cart)}
+  else{blip(2);cartDialog();pressMark(panel.querySelector('[data-do="edit:'+pos+'"]'))}
 }
 function input(action){
+ quickAdd.dismiss();
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
@@ -850,6 +863,7 @@ function input(action){
  case 'ask-reset':askReset();return;
  case 'reset-all':resetEverything();return;
  case 'help':help();return;
+ case 'quick-add':quickAdd.toggle();showMenu(true);panel.querySelector('[data-do="quick-add"]')?.focus?.({preventScroll:true});return;
  case 'sound':muted=!muted;try{localStorage.setItem(storage+'-mute',muted?'1':'0')}catch{}blip();showMenu();return;
  case 'recent':pastRuns();return;
  case 'passport':passport();return;
@@ -952,17 +966,26 @@ function input(action){
   const payment={id,card,v};
   if(!card)return;
   if(inGuide){learn('add',id+'.'+pos+'.'+card);return}
-  let lines=s.cart.slice();
-  if(pos===-1)lines.push(payment);
-  else if(lines[pos]?.id===id)lines[pos]=payment;
-  else return;
-  const cart=preview(s,lines),origin=pos===-1?addOrigin():null;
-  s.cart=lines;close();render();save();
-  if(pos===-1){cartAdded(cart,origin);stockFeedback(cart)}
-  else{blip(2);cartDialog();pressMark(panel.querySelector('[data-do="edit:'+pos+'"]'))}
+  commitPayment(payment,pos,pos===-1?addOrigin():null);
   return;
  }
  case 'cart':cartDialog();return;
+ case 'sidebar-remove':{
+  if(inGuide||tab!=='shop'||locked()||panel.open||b!==undefined||!s.cart[i]||String(i)!==a)return;
+  const cart=withoutLine(s,a);
+  if(!cart){say('Remove a later item first. This purchase funds it.');return}
+  const list=app.querySelector('.basketlist'),top=list?.scrollTop||0;
+  const keyboard=document.activeElement?.matches('.sidebar-remove:focus-visible');
+  const name=findDeal(s,s.cart[i].id).title;
+  s.cart=cart;save();render();
+  const next=app.querySelector('.basketlist');
+  if(next)next.scrollTop=top;
+  if(keyboard){
+   const button=next?.querySelector('[data-do="sidebar-remove:'+Math.min(i,cart.length-1)+'"]')||app.querySelector('.carthead .link');
+   button?.focus({preventScroll:true});
+  }
+  say('Removed '+name);return;
+ }
  case 'undo-last':
  case 'remove':{
   if(inGuide||b!==undefined)return;

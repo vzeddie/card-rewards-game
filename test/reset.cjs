@@ -27,11 +27,16 @@ for(const menu of ['menu','learn:options']){
  act('learn:exit');act('mode:custom');act('start');
  act('layout:list');
  act('sound');
+ assert.match(game.panel.innerHTML,/role="switch" aria-checked="false"/);
+ act('quick-add');
+ assert.equal(data.get('perk-mart-run-01-quick-add'),'1');
+ const resumed=boot();resumed.input('menu');
+ assert.match(resumed.panel.innerHTML,/role="switch" aria-checked="true"/);
  for(let i=1;i<=4;i++){act('finish');if(i<4)act('next')}
  assert.equal(JSON.parse(data.get('perk-mart-run-01-recent')).length,1);
  if(menu==='learn:options')act('learn:resume');
  data.set('perk-mart-run-01-tutorial-v1','{"active":false}');
- assert.equal(data.size,other.length+7);
+ assert.equal(data.size,other.length+8);
  const before=new Map(data);
  act(menu);
  assert.match(game.panel.innerHTML,/Reset Everything/);

@@ -49,7 +49,8 @@ function miniCart(cart){
   if(r.cashback||r.vip)focus.unshift(r.cashback?'+'+cr(r.cashback)+' back':'VIP active');
   if(setup)focus.unshift(merchName(r.shop)+' ready');
   return '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
-   tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+'</div>';
+   tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+
+   btn('sidebar-remove:'+i,ic('trash'),'sidebar-remove',false,'Remove #'+(i+1)+' '+r.kind)+'</div>';
  }).join('')+'</div>';
 }
 
