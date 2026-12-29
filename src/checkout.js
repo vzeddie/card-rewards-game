@@ -67,6 +67,51 @@ function ticketArt(dest,booked=false){
  (booked?'Boarding pass':'Trip fund')+'</small><strong>'+dest.name+'</strong>'+
  '<span class="unit points">'+pts(dest.goal)+'</span></div><i class="ink-stamp">'+(booked?'Booked':'Funded')+'</i></div>';
 }
+// The score timeline and the browser's animations share the same hold speed.
+// Changing the rate of a running animation preserves its current position.
+const fastCheckout=3;
+function syncCheckoutMotion(speed){
+ for(const animation of settlement.getAnimations?.({subtree:true})||[]){
+  if(animation.playbackRate!==speed)animation.playbackRate=speed;
+ }
+}
+function holdCheckout(source){
+ const play=checkoutPlaying;
+ if(!play||play.hold!==null)return;
+ play.hold=source;play.speed=fastCheckout;
+ const hint=$('speedHint');
+ hint.textContent=fastCheckout+'× speed';
+ hint.setAttribute('aria-pressed','true');
+ syncCheckoutMotion(play.speed);
+}
+function releaseCheckout(source){
+ const play=checkoutPlaying;
+ if(!play||play.hold===null||source!==play.hold)return;
+ play.hold=null;play.speed=1;
+ const hint=$('speedHint');
+ hint.textContent='Hold for '+fastCheckout+'×';
+ hint.setAttribute('aria-pressed','false');
+ syncCheckoutMotion(play.speed);
+}
+if(settlement){
+ settlement.onpointerdown=e=>{
+  if(!checkoutPlaying||e.button!==0||!e.isPrimary||e.target.closest('.skip-show'))return;
+  settlement.setPointerCapture(e.pointerId);
+  holdCheckout(e.pointerId);
+ };
+ settlement.onpointerup=settlement.onpointercancel=settlement.onlostpointercapture=e=>releaseCheckout(e.pointerId);
+ settlement.oncontextmenu=e=>{if(checkoutPlaying)e.preventDefault()};
+ settlement.onkeydown=e=>{
+  if(e.target.id!=='speedHint'||![' ','Enter'].includes(e.key))return;
+  e.preventDefault();
+  if(!e.repeat)holdCheckout('key');
+ };
+ settlement.onkeyup=e=>{if(e.key===' '||e.key==='Enter')releaseCheckout('key')};
+ settlement.onfocusout=e=>{if(e.target.id==='speedHint')releaseCheckout('key')};
+ const stop=()=>releaseCheckout(checkoutPlaying?.hold);
+ window.addEventListener('blur',stop);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+}
 function endCheckout(){
  const play=checkoutPlaying;if(!play)return;
  checkoutPlaying=null;
@@ -80,10 +125,12 @@ function playCheckout(cart,finish){
   blip(4,.13);finish();return;
  }
  const rows=cart.rows,trip=checkoutTrip(cart,inGuide);
- const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,trip};
+ const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,trip,hold:null,speed:1};
  settlement.classList.toggle('island',inGuide||cart.next.trip==='resort');
  settlement.innerHTML='<div class="till">'+
-  '<div class="checkout-head spread"><div class="grow" id="paying" role="status"></div>'+btn('skip-show','Skip','skip-show')+'</div>'+
+  '<div class="checkout-head spread"><div class="grow" id="paying" role="status"></div>'+
+  '<button type="button" id="speedHint" aria-pressed="false" title="Press and hold anywhere during checkout to speed up">Hold for '+fastCheckout+'×</button>'+
+  btn('skip-show','Skip','skip-show')+'</div>'+
   '<div class="ribbon-stack" aria-hidden="true"><div id="chainRoll"></div>'+
   rows.map(r=>'<div class="paystrip row">'+thumb(r.id)+
    '<div class="grow">'+small(merchName(r.shop))+'<b>'+dealName(r)+'</b></div>'+
@@ -265,11 +312,13 @@ function runSwipe(play){
   fill.style.transform='scaleX('+Math.min(1,amount/trip.goal)+')';
  };
  bank(0);
- let start=null,ripStart=null,prepared=-1,last=-1,power=1,banking=false,printed=false,stamped=false,punched=false;
+ if(play.speed!==1)syncCheckoutMotion(play.speed);
+ let previous=null,t=0,ripStart=null,prepared=-1,last=-1,power=1,banking=false,printed=false,stamped=false,punched=false;
  function frame(now){
   if(checkoutPlaying!==play)return;
-  start??=now;
-  const t=now-start;
+  // Integrate deltas so letting go never rewinds a swipe or replays a reward.
+  t+=(now-(previous??now))*play.speed;
+  previous=now;
   while(last+1<steps.length&&t>=steps[last+1].at){
    const next=steps[last+1];
    if(next.factor>1&&prepared!==last+1){
@@ -331,15 +380,17 @@ function runSwipe(play){
   }
   // Start the paper motion on an actual frame, even if a slow frame skipped a beat.
   if(t>=ripAt&&ripStart===null){
-   ripStart=now;
+   ripStart=t;
    strip.classList.add('cut');
    paperRip();
   }
-  if(ripStart!==null&&now-ripStart>=end-ripAt){
+  if(ripStart!==null&&t-ripStart>=end-ripAt){
    play.credit+=r.pts;strip.remove();
    if(++play.index>=rows.length){endCheckout();return}
    runSwipe(play);return;
   }
+  // Hits, the meter and the tear can start new animations while held.
+  if(play.speed!==1)syncCheckoutMotion(play.speed);
   play.frame=requestAnimationFrame(frame);
  }
  play.frame=requestAnimationFrame(frame);

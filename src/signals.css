@@ -321,3 +321,18 @@
  .trip-track{height:clamp(15px,2dvh,24px)}
  #chainRoll b{font-size:clamp(14px,1.9dvh,20px)}
 }
+
+/* Hold anywhere on the till, keeping Skip an independent action. */
+#settlement{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#speedHint{flex:none;min-width:111px;min-height:40px;padding:7px 10px;color:#efeaff;border:1px solid #a393d8;background:#3a2d68;box-shadow:0 2px #100c27;cursor:pointer}
+#speedHint[aria-pressed=true]{background:var(--mint);border-color:#def9f1;color:var(--ink);box-shadow:0 0 16px #79edcd66}
+#speedHint:focus-visible{outline:3px solid white;outline-offset:2px}
+@media(max-width:500px){
+ #settlement .checkout-head{padding-inline:10px;gap:6px}
+ #settlement .skip-show{min-width:48px;padding-inline:8px}
+ #speedHint{min-width:88px;padding-inline:4px;font-size:13px}
+ #paying{font-size:13px}
+}
+@media(max-height:470px){
+ #speedHint{min-height:32px;padding-block:3px}
+}

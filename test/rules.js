@@ -442,7 +442,7 @@ check('an unaffordable purchase leaves the shop intact',()=>{
  const start=copy(s);for(const i of [0,1,99])assert.throws(()=>buyUpgrade(s,i));
  eq(s,start);
 });
-check('reveal once, free to see, costs points to take, expires on advance',()=>{
+check('reveal once per shop, free to see, costs points to take, expires on advance',()=>{
  for(let w=1;w<=3;w++)for(let i=0;i<25;i++){
   const s=newRun('MORE'+i);s.points=20000;
   assert.throws(()=>revealCard(s));
@@ -457,13 +457,15 @@ check('reveal once, free to see, costs points to take, expires on advance',()=>{
   const broke={...copy(s),points:3999};
   assert.throws(()=>advance(broke,2,s.wallet[0]));
   const pass=copy(s);advance(pass);end(pass);
-  eq(canReveal(pass),false);eq(upgrades(pass).filter(o=>o.c).length,2);
+  eq(canReveal(pass),w<3);eq(upgrades(pass).filter(o=>o.c).length,2);
   const old=s.wallet[0];
   if(w===3)assert.throws(()=>advance(s,2));
   advance(s,2,w===3?old:undefined);
   eq(s.points,balance[1]-4000);assert(has(s,third.c));eq(has(s,old),w!==3);
   eq(s.wallet.length,Math.min(5,3+w));
-  end(s);assert.throws(()=>revealCard(s));
+  end(s);
+  if(w<3){revealCard(s);eq(s.revealWeek,w+1);assert.throws(()=>revealCard(s))}
+  else assert.throws(()=>revealCard(s));
  }
  const practice=practiceStock(newRun('BAY',['Signature']));end(practice);assert.throws(()=>revealCard(practice));
 });

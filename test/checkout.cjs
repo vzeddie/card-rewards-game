@@ -139,18 +139,21 @@ const samples=vm.runInContext(String.raw`(()=>{
  const beforeInspect=copy(s);
  input('inspect-upgrade:1');assert(popup().includes(cardSheet(upgrades(s)[1].c,s)));input('close');
  assert.deepEqual(s,beforeInspect);
- input('reveal');input('close');assert(canReveal(s));
- input('reveal');input('reveal-now');assert.match(app.innerHTML,/Revealed this week/);
+ assert(canReveal(s));assert.match(shopHTML,/One free reveal each week/);
+ const free=copy(s);input('reveal');input('reveal');
+ assert.deepEqual(s,{...free,revealWeek:1});assert.match(app.innerHTML,/Revealed this week/);
  assert(!app.innerHTML.includes('data-do="reveal"'));
  assert(app.innerHTML.indexOf('data-do="upgrade:2"')<app.innerHTML.indexOf('Other upgrades'));
  const offers=upgrades(s);s=loadSave();assert.deepEqual(upgrades(s),offers);
  input('tab:cal');input('tab:gift');assert(!canReveal(s));
- input('skip');input('next');input('finish');assert(!canReveal(s));
- assert.match(app.innerHTML,/data-do="reveal" disabled/);
- assert.match(app.innerHTML,/Used in week 1/);
+ for(const w of [2,3]){
+  input('skip');input('next');assert(!canReveal(s));input('finish');assert(canReveal(s));
+  assert.match(app.innerHTML,/data-do="reveal" >/);input('reveal');s=loadSave();
+  assert.equal(s.revealWeek,w);assert(!canReveal(s));assert.equal(upgrades(s).filter(u=>u.c).length,3);
+ }
  input('replay');assert.deepEqual(s,firstMonth);
  for(const id of [4,5]){input('item:'+id);input('choose:Reserve');input('add')}
- input('cart');input('pay');input('finish');input('reveal');input('reveal-now');
+ input('cart');input('pay');input('finish');input('reveal');
  const priceBefore=s.points,extra=upgrades(s)[2].c;
  assert(priceBefore>=4000);
  input('upgrade:2');assert.match(popup(),/data-do="buy:2"/);input('buy:2');
@@ -290,6 +293,22 @@ const samples=vm.runInContext(String.raw`(()=>{
   input('replay');assert.equal(s.trip,route);
  }
  // Read an old v1 cart and preserve both generations of discounted ledger entries.
+ // The pocket and comparison both reflect unpaid reservations and current boosts.
+ s=newRun('STACKED',['Seasonal','Trio','Reserve','Crown','Signature']);
+ s.rank.Foundation=1;s.bonus.Signature=1;
+ s.exclusive.Signature.cat=2;s.cart=[planned(4,'Signature')];
+ const beforeWallet=copy(s);
+ input('tab:shop');assert.match(app.innerHTML,/Show all cards and bonuses/);
+ input('tab:wallet');
+ assert.equal((app.innerHTML.match(/class="wallet-slot"/g)||[]).length,5);
+ for(const c of s.wallet)assert(app.innerHTML.includes('Inspect '+c+' bonuses'));
+ assert.match(app.innerHTML,/Offer on #1 in cart/);
+ input('card:Signature');assert.match(popup(),/your card boost/);input('close');
+ input('wallet-all');assert.match(app.innerHTML,/Back to wallet/);
+ assert.equal((app.innerHTML.match(/class="walletitem box"/g)||[]).length,5);
+ for(const c of s.wallet)assert(app.innerHTML.includes(cardSheet(c,s)));
+ assert.match(app.innerHTML,/Foundation status/);assert.match(app.innerHTML,/Offer on #1 in cart/);
+ input('tab:wallet');assert.match(app.innerHTML,/wallet-case/);assert.deepEqual(s,beforeWallet);
  // One shared exchange, including after a checkout and reloading the saved month.
  s=newRun('ONCE',['Exchange','Dividend','Reserve']);s.points=30000;
  input('tab:wallet');input('exchange');assert.match(popup(),/10,000 pts for 3,500 cr/);
@@ -482,10 +501,11 @@ console.log('Effect previews, edits, removals, Navigator, receipt playback, repe
 function checkPaper(cart){
  const stub=()=>({
   ...element,dataset:{},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},
-  animate(){},replaceChildren(){},append(){},getBoundingClientRect:()=>({top:0,left:0,width:50,height:50})
+  setAttribute(){},animate(){},replaceChildren(){},append(){},getBoundingClientRect:()=>({top:0,left:0,width:50,height:50})
  });
  const strips=[],till=stub(),printer=stub();
- const display={...stub(),querySelector:q=>q==='.paystrip'?strips[0]:till};
+ const animation={playbackRate:1};
+ const display={...stub(),getAnimations:()=>[animation],setPointerCapture(){},querySelector:q=>q==='.paystrip'?strips[0]:till};
  display.showModal=function(){
   strips.length=0;
   for(const match of this.innerHTML.matchAll(/class="paystrip row"/g)){
@@ -529,5 +549,33 @@ function checkPaper(cart){
  assert.equal(finished,1);assert.equal(frame,null);
  start();frame(0);frame(10000);assert(strips[0].cut);
  const stale=frame;run('endCheckout()');stale(11000);assert.equal(finished,2);
- reduced=true;start();assert.equal(finished,3);assert.equal(frame,null);
+ // Hold in the middle of a swipe, release at the start of the tear.
+ const down={pointerId:12,isPrimary:true,button:0,target:{closest:()=>null}};
+ const speed=()=>run('checkoutPlaying.speed');
+ const before=JSON.stringify(cart);
+ start();frame(0);
+ display.onpointerdown({...down,target:{closest:()=>true}});assert.equal(speed(),1);
+ display.onpointerdown({...down,button:2});assert.equal(speed(),1);
+ frame(100);display.onpointerdown(down);
+ assert.equal(speed(),3);assert.equal(animation.playbackRate,3);
+ assert.equal(nodes.speedHint.textContent,'3× speed');
+ display.onpointerup({pointerId:99});assert.equal(speed(),3);
+ const beat=run('paymentBeats(cart.rows[0],2)');
+ const fastRip=100+Math.ceil((beat.ripAt-100)/3);
+ frame(fastRip-1);assert(!strips[0].cut);assert(strips[0].points.textContent);
+ frame(fastRip);assert(strips[0].cut);
+ display.onpointerup(down);assert.equal(speed(),1);assert.equal(animation.playbackRate,1);
+ frame(fastRip+300);assert.equal(strips.length,2);
+ display.onpointerdown(down);frame(fastRip+400);
+ assert.equal(strips.length,1);assert.equal(speed(),3);
+ display.onpointercancel(down);assert.equal(speed(),1);
+ display.onpointerdown(down);display.onlostpointercapture(down);assert.equal(speed(),1);
+ const key={key:' ',target:{id:'speedHint'},preventDefault(){}};
+ display.onkeydown(key);assert.equal(speed(),3);
+ display.onkeyup(key);assert.equal(speed(),1);
+ display.onpointerdown(down);run('endCheckout()');
+ assert.equal(finished,3);assert.equal(frame,null);
+ start();assert.equal(speed(),1);run('endCheckout()');
+ assert.equal(JSON.stringify(cart),before);
+ reduced=true;start();assert.equal(finished,5);assert.equal(frame,null);
 }

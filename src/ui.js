@@ -209,8 +209,46 @@ function hero(){
  return '<div class="hero '+(s.trip==='resort'?'escape':'')+'"><div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+tripHint(preview(s).next)
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
-function walletMini(x=s){
- return '<div class="walletmini">'+row('<b>My wallet · '+s.wallet.length+'/5</b>',btn('tab:wallet','View cards','link'))+s.wallet.map(c=>btn('card:'+c,chipcard(c)+'<div>'+cardName(c)+small(cardTag(c,x))+boostLines(c,s).map(small).join('')+'</div>','cardline plain')).join('')+'</div>'
+// Use the same cart-aware status for a peek, a single card and the full grid.
+function walletStatus(c,cart){
+ const x=cart.next;
+ const held=!s.u.offers.includes(c)&&x.u.offers.includes(c);
+ const offer=held?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c,x);
+ const showProgress=x.phase!=='upgrade'||['Seasonal','Navigator','Trio','Reserve'].includes(c);
+ return '<div class="card-status">'+(showProgress?cardProgress(c,x):'')+small(offer)+'</div>';
+}
+function walletItem(c,cart){
+ return btn('card:'+c,cardSheet(c,s)+walletStatus(c,cart),'walletitem box');
+}
+function walletPocket(cart,mini=false){
+ const x=cart.next;
+ const slots=s.wallet.map(c=>
+  '<button type="button" class="wallet-slot" data-do="card:'+c+'" aria-label="Inspect '+c+' bonuses">'+
+   '<span class="pocket-face plastic face-'+cards[c].family+'" style="--color:'+color(c)+'">'+
+    '<span class="pocket-title"><i class="token"></i>'+cardName(c)+ic(cardMarks[c])+'</span>'+
+    '<span class="pocket-rate">'+cardTag(c,x)+'</span></span></button>').join('');
+ const notes=s.wallet.map((c,i)=>
+  '<div class="wallet-note'+(i===0?' current':'')+'">'+(mini?
+   '<b>'+cardName(c)+'</b> · '+cardTag(c,x)+boostLines(c,x).map(small).join('')+walletStatus(c,cart):
+   walletItem(c,cart))+'</div>').join('');
+ return '<div class="wallet-display'+(mini?' compact-wallet':'')+'">'+
+  '<div class="wallet-case" role="group" aria-label="Cards in your wallet">'+slots+
+   '<div class="wallet-lip" aria-hidden="true"><span>PerkMart</span><i></i></div></div>'+
+  '<div class="wallet-notes">'+notes+'</div></div>';
+}
+// Keep the preview in place as the card lifts. Touch opens the same details directly.
+function peekWallet(e){
+ const slot=e.target.closest?.('.wallet-slot');
+ if(!slot)return;
+ const display=slot.closest('.wallet-display');
+ const index=Array.from(display.querySelectorAll('.wallet-slot')).indexOf(slot);
+ display.querySelectorAll('.wallet-note').forEach((note,i)=>note.classList.toggle('current',index===i));
+}
+document.addEventListener('pointerover',peekWallet);
+document.addEventListener('focusin',peekWallet);
+const allBonuses=()=>btn('wallet-all','Show all cards and bonuses','wallet-all fit');
+function walletMini(cart=preview(s)){
+ return '<div class="walletmini"><b>My wallet · '+s.wallet.length+'/5</b>'+walletPocket(cart,true)+allBonuses()+'</div>';
 }
 const locked=()=>s.phase!=='shop';
 function exchangeButton(label,style){
@@ -222,7 +260,7 @@ function side(x){
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','View upgrades','yellow big fit')+'</div></aside>';
  return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+exchangeButton('Exchange','link')+'</div>'+
  (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
- '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x.next)+'</aside>';
+ '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x)+'</aside>';
 }
 let layout=window.matchMedia?.('(max-width: 740px)').matches?'list':'grid';
 try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
@@ -283,7 +321,10 @@ function showWallet(){
  const cart=preview(s),after=cart.next;
  return section('My wallet · '+s.wallet.length+'/5',exchangeButton('Exchange points','yellow'))+
  (s.cart.length?small('Progress includes reservations in your unpaid cart.'):'')+
- '<div class="walletgrid">'+s.wallet.map(c=>btn('card:'+c,cardSheet(c,s)+'<div class="card-status">'+cardProgress(c,after)+small(!s.u.offers.includes(c)&&after.u.offers.includes(c)?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c))+'</div>','walletitem box')).join('')+'</div>'+
+ (walletExpanded?
+  '<div class="wallet-tools">'+btn('tab:wallet',ic('wallet')+'Back to wallet','link')+'</div>'+
+  '<div class="walletgrid">'+s.wallet.map(c=>walletItem(c,cart)).join('')+'</div>':
+  '<div class="wallet-stage box">'+walletPocket(cart)+'<div class="wallet-tools">'+allBonuses()+'</div></div>')+
  section('Merchant loyalty',tag('Once per month'))+
  '<p class="loyal-intro">Each item earns one stamp at its merchant. Mirage tracks credits spent instead. Fill the target and your <b>next</b> purchase there earns double points. Each merchant pays out once, even across different weeks.</p>'+
  '<div class="support">'+Object.keys(merchants).map(m=>merchantPass(cart,m)).join('')+'</div>'+
@@ -388,13 +429,8 @@ function endModal(){
  '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Unspent credits roll over. This week’s stock and deals expire. Buy any upgrades you can afford or save for next week.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
 }
 function revealSlot(){
- const ready=canReveal(s);
- return btn('reveal',
-  '<span class="mystery-mark">'+(ready?'?':ic('lock'))+'</span>'+
-  '<b>'+(ready?'Reveal card':'Reveal used')+'</b>'+
-  small(ready?'One free reveal per month':'Used in week '+s.revealWeek)+
-  (ready?small('4,000 PT to buy'):''),
-  'mystery-slot',!ready);
+ return btn('reveal','<span class="mystery-mark" aria-hidden="true">?</span><b>Reveal card</b>'+
+  small('One free reveal each week')+small('4,000 PT to buy'),'mystery-slot',!canReveal(s));
 }
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
@@ -513,7 +549,7 @@ function render(top=false){
 }
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
- '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. At five cards, replace one to add another. Custom Mode lets you pick any three. After weeks 1–3 you can reveal one extra card offer once per month. It costs 4,000 PT to take it.</p>'+
+ '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. At five cards, replace one to add another. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies while you hold both cards in that family. If you replace one, the bonus pauses until you collect the pair again.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Tap Signature in your wallet to see its partners.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
@@ -559,7 +595,8 @@ function newDialog(reset=false,keep=false){
   small(hint)+'<div id="starter-options" class="col">'+starterButtons()+'</div>'+replace,
   btn('close','Cancel')+btn('start','Start month','yellow big',chosen.length!==(custom?3:1)),keep);
 }
-function goto(t){close();tab=t;filter='All';save();render(true)}
+let walletExpanded=false;
+function goto(t,expanded=false){close();walletExpanded=expanded;tab=t;filter='All';save();render(true)}
 function showMenu(){
  dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.8</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('catalog','Card collection')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
 }
@@ -611,6 +648,7 @@ function input(action){
   if(validStarters(seed,draft.cards,draft.mode)){s=newRun(seed,draft.cards,draft.trip,draft.mode);goto('shop')}return;
  }
  case 'tab':goto(a);return;
+ case 'wallet-all':goto('wallet',true);return;
  case 'offers':if(!inGuide&&s.phase==='shop')weeklyOffers(a==='cart');return;
  case 'loyal':showLoyalty(a);return;
  case 'dismiss':dismissFirstTip(a);return;
@@ -685,10 +723,7 @@ function input(action){
  case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');return;
  case 'reveal':
   if(inGuide||!canReveal(s))return;
-  confirmAction('Use your monthly reveal?', '<p>See one more card for free. The extra offer lasts only this week. Your other offers stay available.</p>'+small('Buying the new card costs 4,000 PT.'),'reveal-now','Reveal card');return;
- case 'reveal-now':
-  if(inGuide||!canReveal(s))return;
-  revealCard(s);goto('gift');
+  revealCard(s);save();render();
   app.querySelector('[data-do="upgrade:2"]')?.closest?.('.shopcard')?.scrollIntoView({block:'center'});
   say('Revealed '+upgrades(s)[2].c);return;
  case 'inspect-upgrade':{

@@ -229,7 +229,7 @@ function calendarBuy(s,type,i){
  }
 }
 function canReveal(s){
- return !s.practice&&s.phase==='upgrade'&&s.week<4&&!s.revealWeek;
+ return !s.practice&&s.phase==='upgrade'&&s.week<WEEKS&&s.revealWeek!==s.week;
 }
 function revealCard(s){
  if(!canReveal(s))throw Error('Reveal unavailable');

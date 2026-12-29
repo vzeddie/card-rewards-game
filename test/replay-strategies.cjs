@@ -23,7 +23,7 @@ function verify(r){
    s=paid.next;
   }
   end(s);assert.equal(s.points,w.pre);assert.equal(s.credits,w.cash);
-  if(r.reveal===s.week){revealCard(s);if(seed)console.log('Reveal')}
+  if(w.revealed??(r.reveal===s.week)){revealCard(s);if(seed)console.log('Reveal')}
   for(const [name,target,i,fee,unit] of w.bought){
    const u=upgrades(s)[i];assert.equal(u.c||u.t,name);assert.equal(u.fee,fee);assert.equal(u.unit,unit);
    buyUpgrade(s,i,target??undefined);

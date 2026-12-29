@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const [destination='cruise',policy='pair',first='900000',n='200',width='16',prefix='']=process.argv.slice(2);
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
-const {cards,cats,merchants,upgradeTargets,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,revealCard,buyUpgrade}=new Function(game+'\nreturn {cards,cats,merchants,upgradeTargets,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,revealCard,buyUpgrade}')();
+const {cards,cats,merchants,upgradeTargets,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {cards,cats,merchants,upgradeTargets,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
 const TARGET=trips[destination].goal;
 assert(['solo','pair','wide','economy','flex','greedy','single','common','first','plain','noReveal','soloFirst','soloOnce','soloBare','soloNoBoost','soloGreedy','duo','soloNoRank','soloNoRaise','soloNoVoucher'].includes(policy));
 // Boundary: no seed, no RNG, no unseen calendar slots, no unheld card offers, no shop draw.
@@ -194,7 +194,7 @@ function run(seed){
   const bought=[],cash=s.credits,pre=s.points;
   if(week<4){
    // Reveal before inspection of the third card. Keep the same timing across builds.
-   if(!policy.startsWith('solo')&&policy!=='noReveal'&&!s.revealWeek&&s.points>=4000)revealCard(s);
+   if(!policy.startsWith('solo')&&policy!=='noReveal'&&canReveal(s)&&s.points>=4000)revealCard(s);
    for(;;){
     const offers=upgrades(s),[i,target]=shop(view(s),offers);
     if(i<0)break;
@@ -203,7 +203,7 @@ function run(seed){
     if(policy==='single'||policy==='soloOnce')break;
    }
   }
-  weeks.push({actions,bought,cash,pre,net:s.points,wallet:[...s.wallet]});
+  weeks.push({actions,bought,revealed:s.revealWeek===week,cash,pre,net:s.points,wallet:[...s.wallet]});
   if(week<4)advance(s);
  }
  assert.equal(s.points,s.log.reduce((a,b)=>a+b.pts,0));

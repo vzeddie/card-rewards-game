@@ -10,11 +10,13 @@ After weeks 1–3, buy any number of affordable offers, once each, or move on wi
 
 Card boost adds 1 PT per CR once per card per run. A replaced card keeps its boost if you find it again. Family status requires both cards in the family. It can be upgraded again in later shops, pauses when the pair is split, and resumes when reunited. Locked offers stay in the shop and can become available if you buy a qualifying card there.
 
-Tap the gray third slot to reveal one extra card once per month. The reveal is free and the card costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Check the upcoming promotion above the cards and the next week’s budget below the upgrades. That budget includes your remaining credits and next payday. Start the next week when finished.
+After weeks 1–3, tap the gray third slot to reveal one extra card in each shop. Unused reveals do not carry forward. The reveal is free and the card costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Check the upcoming promotion above the cards and the next week’s budget below the upgrades. That budget includes your remaining credits and next payday. Start the next week when finished.
 
 Exchange is available once per shopping week, shared across all entry points. Trading 10,000 PT gives 1,500 CR by default. Exchange and Dividend change the amount, and the weekly limit stays the same.
 
 ### Weekly planning
+
+In **Wallet**, hover over or focus a card to lift it. Tap or click to inspect its rules, or choose **Show all cards and bonuses** to compare your entire wallet. On desktop the same pocket is available alongside the market and upgrades.
 
 Open **Week guide** in the market or cart to check the shared weekly promotion, each card’s conditions and first-purchase offer, and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion between weeks, and tracks its own 2,000 CR separately from the shared limit.
 
@@ -22,7 +24,7 @@ The promotion calendar covers four seven-day weeks. Reserve one visible future w
 
 After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and increases the selected category’s odds for future draws. Hidden weeks redraw immediately. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
 
-Checkout keeps the receipt item in view during the swipe, holds the final score for an extra 1.2 seconds, then prints the points as they enter the trip meter. The paper tears away before the next swipe. Skip and reduced motion still take you straight to the receipt. The shop no longer tracks bookmarks.
+Checkout keeps the receipt item in view during the swipe, holds the final score for an extra 1.2 seconds, then prints the points as they enter the trip meter. The paper tears away before the next swipe. Hold the mouse button or press and hold on the checkout panel for 3× speed. On a keyboard, hold Space on the speed control. Release to resume normal speed. Skip and reduced motion take you straight to the receipt. The shop no longer tracks bookmarks.
 
 ### Comparing strategies
 
