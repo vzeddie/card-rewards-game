@@ -1301,38 +1301,13 @@ dialog .passport-strip{margin:0;gap:4px}
  .travel-ticket,.ink-stamp,.receipt .details{animation:none}
 }
 
-.mobile-filter,.sig-short{display:none}
-.legend .siglegend{display:inline-flex;align-items:center}
-.listing .listtag,.listing .match-tags{display:inline-flex;vertical-align:middle;margin-right:4px}
-.listing .match-tags{flex-wrap:wrap}
-.listing .listtag .photoTag{margin:0}
-.listing .match-tags .offer-tap{min-height:26px}
 @media(max-width:740px){
- .layout .filters,.sig-long{display:none}
- .mobile-filter,.sig-short{display:inline}
- .legend{margin:0 0 8px;flex-wrap:nowrap;gap:6px}
- .legend .siglegend{font-size:13px;min-height:35px}
- .legend .mobile-filter{width:114px;min-width:78px;flex-shrink:1;background-color:white;font-size:14px;font-weight:700;padding:6px 3px;height:36px}
- .legend button{flex:none}
- .layout .promo{padding:7px 10px}
- .promo+.section{margin:11px 0 9px}
- main:has(.listgoods)>.hero{min-height:110px}
- main:has(.listgoods)>.hero .objective{padding:9px 12px}
- main:has(.listgoods)>.hero h1{margin:4px 0}
- .listing{padding:7px 8px;min-height:80px}
  .loyalty-board{margin-bottom:8px}
  .stamp-key{gap:3px;min-height:46px;padding-block:4px}
  .practiceoffers .stamp-key .shop-sign{font-size:13px;gap:4px}
  .fieldtip{font-size:13px;padding:6px 5px 6px 9px;margin-bottom:8px}
- .header+main:has(.listgoods){padding-top:9px}
 }
 @media(max-width:365px){
- .legend .offer-link{font-size:13px;padding:3px 5px}
- .legend .offer-link .ic{display:none}
- .legend .mobile-filter,.legend .siglegend{font-size:12px}
- .legend .mobile-filter{width:99px}
- .legend .siglegend{gap:3px}
- .legend .siglegend .sigheart{width:17px}
  .practiceoffers .stamp-key .shop-sign{font-size:11px;gap:2px}
 }
 
@@ -1426,8 +1401,6 @@ dialog .passport-strip{margin:0;gap:4px}
 }
 .stock-count.last-unit{background:#ffce5b;color:#331b12}
 .photo .stock-count{position:absolute;z-index:1;bottom:9px;right:9px;pointer-events:none}
-.listing .byline{flex-wrap:wrap;row-gap:5px}
-.listing .stock-count{font-size:13px;margin:2px 0}
 .logo,.brand .logo{display:block;width:53px;height:auto;flex:none;transform:none}
 .brand,.draft-brand{display:inline-flex;align-items:center;gap:7px}
 .brand .display{white-space:nowrap;line-height:1}
@@ -1546,6 +1519,241 @@ dialog .passport-strip{margin:0;gap:4px}
 }
 @keyframes center-bifold{from{transform:translateX(22%) scale(.9)}to{transform:none}}
 @keyframes six-glow{50%{box-shadow:0 0 15px 4px #ffe57a;background:#61418b}}
+
+/* Leave room for the art and the first two rows of choices. */
+main:has(.marketplace){padding-top:12px}
+main>.passport-strip{margin-bottom:9px}
+main>.passport-strip>div{padding:5px 1px}
+main>.passport-strip small{display:inline;margin-left:6px}
+main>.hero{min-height:128px}
+main>.hero .objective{padding:10px 18px}
+main>.hero h1{margin:5px 0;font-size:clamp(22px,2.3vw,31px)}
+main>.hero .week{padding:3px 7px}
+main>.hero .display{font-size:13px}
+main>.hero .progress{margin-top:6px;height:9px}
+.marketplace{margin-top:15px;gap:18px}
+.marketplace .empty{padding:16px}
+.marketplace .empty .bigicon{height:45px;margin-bottom:5px}
+.marketplace .empty h3{font-size:15px}
+.department{display:inline-grid;place-content:center;flex:none;width:30px;height:30px;
+ border-radius:9px;background:var(--wash,var(--tint));vertical-align:middle;color:var(--ink)}
+.department .ic{width:20px;height:20px;stroke-width:2.1}
+.week-summary .department,.planner-band .department,.buyhead .department{width:23px;height:23px;margin-right:5px}
+.week-summary .department .ic,.planner-band .department .ic,.buyhead .department .ic{width:17px;height:17px}
+button.week-loyal{display:flex;width:100%;justify-content:flex-start;min-height:44px}
+button.week-loyal>span:last-child{margin-left:auto}
+.weekly-banner,.shelf-tools,.aisles,.shelf-badges,.shelf-category,.shelf-price,.pass-cue,.seller{display:flex;align-items:center}
+.weekly-banner{background:#fff2be;gap:7px 14px;padding:5px 10px;border:var(--border);border-radius:12px;flex-wrap:wrap}
+.weekly-banner button{min-height:40px;min-width:40px}
+.weekly-banner .feature-link{font-size:17px;justify-content:flex-start;text-align:left}
+.feature-link .department{border:1.5px solid;border-radius:8px;rotate:-6deg}
+.feature-link b{margin-left:5px;font-size:.9em;white-space:nowrap}
+.promo-meter{min-width:110px;width:24%;margin-left:auto;font-size:13px}
+.promo-meter>span{display:block;margin-top:3px;background:#fff;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.promo-meter i{display:block;height:6px;background:repeating-linear-gradient(-50deg,#7054dd 0 7px,#9979fd 7px 11px)}
+.shelf-tools{gap:12px;margin:9px 0;flex-wrap:wrap}
+.shelf-tools>.plain{min-height:40px;gap:5px;padding:0 6px}
+.shelf-tools .mode{margin-left:0}
+.shelf-tools .price-sort{margin-left:auto}
+.shelf-tools .mode button{height:34px}
+.aisles{gap:7px;margin-bottom:14px;scroll-margin-top:10px}
+.aisles button{background:white;border:1.5px solid #b2afca;min-width:0;flex:auto;gap:5px;padding:5px 4px;border-radius:12px;min-height:44px}
+.aisles [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white;box-shadow:0 2px var(--ink)}
+.aisles [aria-pressed=true] .department:not([class*=tone]){background:var(--yellow)}
+.short-name{display:none}
+
+/* One deal button and one separate merchant button in either layout. */
+.shelves{display:grid;gap:14px 12px}
+.shelves.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shelf-item{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.shelf-pick{display:flex;flex:1;flex-direction:column;width:100%;align-items:stretch;gap:0;position:relative;border-radius:0}
+.shelf-pick .photo{min-height:0;height:clamp(98px,8.5vw,115px);border-radius:0}
+.shelf-pick .photo:not(.scenic) .sprite,.shelf-pick .guest-art{height:81%;bottom:1%}
+.shelf-pick .photo.scenic .sprite{height:auto;width:100%}
+.shelf-badges{position:absolute;top:6px;left:6px;right:6px;justify-content:space-between;pointer-events:none}
+.shelf-category{background:var(--wash);border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 1px var(--ink)}
+.shelf-category .department{width:25px;height:24px}
+.shelf-category .ic{width:17px;height:17px}
+.shelf-category b{padding:0 2px 0 6px;font-size:12px}
+.shelf-category .unit{background:none;color:inherit;padding:0}
+.featured .shelf-category{background:#5b3ac3;color:white}
+.sold{border-radius:7px;padding:4px 7px;background:var(--ink);color:white;font-size:13px}
+.shelf-name{padding:7px 4px;font-size:17px;line-height:1.12;margin-block:auto}
+.shelf-name em{display:inline-block;background:var(--mint);padding:1px 3px;border-radius:4px;font-size:12px}
+.shelf-price{margin:0 8px 8px;padding:4px 9px;justify-content:space-between;background:var(--yellow);border:1.6px solid var(--ink);border-radius:9px;min-height:36px;box-shadow:0 2px var(--ink)}
+.shelf-price .price{background:transparent;color:var(--ink);padding:0;gap:5px;letter-spacing:-.3px;font-size:17px}
+.shelf-price>.ic{stroke-width:3;width:18px}
+.costly .shelf-price,.unavailable .shelf-price{background:var(--tint);box-shadow:none;color:var(--muted)}
+.unavailable .photo{filter:grayscale(.9);opacity:.65}
+.shelf-pass{border-top:1.5px dashed #c2bed8;background:#fafaff;border-radius:0;justify-content:space-between;
+ min-height:40px;width:100%;padding:4px 8px;gap:4px;flex-wrap:wrap}
+.shelf-pass .shop-sign{font-size:13px;gap:3px;white-space:normal;text-align:left}
+.seller{gap:2px}
+.shelf-pass .punches{gap:2px;flex-wrap:nowrap}
+.shelf-pass .punches i{width:13px;height:13px;border-width:1.3px}
+.shelf-pass .punches .ic{width:10px;height:10px}
+.shelf-pass .spend-track{width:42px}
+.shelf-pass.ready{background:#b4fadd}
+.shelf-pass.attached{background:#fff2c8}
+.shelf-pass.ready .pass-cue{background:#075740;color:white;border-radius:7px;padding:1px 7px;font-size:16px}
+.shelf-pass.spent{color:var(--muted)}
+.pass-cue{gap:3px;font-size:13px}
+.pass-cue>.ic{width:16px;height:16px}
+.shelf-item .match-tags .offer-tap{min-height:32px}
+.shelf-item .match-tags{justify-content:center;margin:0 3px 5px}
+.shelf-item:focus-within{outline:3px solid var(--violet);outline-offset:2px}
+.shelf-item button:focus-visible{outline-offset:-3px}
+.shelves.list{gap:10px}
+.list .shelf-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,27%);align-items:center}
+.list .shelf-pick{display:grid;grid-template-columns:88px minmax(0,1fr) 119px;grid-template-rows:1fr auto;column-gap:11px;text-align:left;align-items:center}
+.list .shelf-pick .photo{height:100%;min-height:78px;border:0;border-right:var(--border);grid-row:1/3}
+.list .photo .sprite,.list .photo.scenic .sprite,.list .photo .guest-art{width:100%;height:auto;bottom:auto}
+.list .shelf-badges{position:static;flex-wrap:wrap;grid-column:2;grid-row:2;justify-content:flex-start;gap:7px;padding-bottom:8px}
+.list .shelf-name{padding:7px 0 5px;grid-column:2;grid-row:1}
+.list .shelf-price{grid-column:3;grid-row:1/3;margin:0 8px 0 0;min-height:41px}
+.list .shelf-pass{border:0;align-self:stretch;grid-column:2;grid-row:1;border-left:1.5px dashed var(--line)}
+.list .match-tags{grid-column:1/-1;margin:0;padding:3px;justify-content:flex-start;border-top:1px solid var(--line)}
+@media(min-width:901px) and (max-width:1180px),(min-width:581px) and (max-width:800px){
+ .shelves.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .aisles button{flex-direction:column;gap:2px;font-size:13px}
+}
+@media(max-width:900px){
+ main>.passport-strip small{display:block;margin:0}
+ .marketplace{margin-top:12px}
+ .shelf-tools{gap:6px}
+}
+@media(max-width:680px){
+ main:has(.marketplace){padding-top:8px}
+ main>.passport-strip>div{padding:4px 0}
+ main>.passport-strip>div>b{display:none}
+ main>.passport-strip .stamped>span:before{content:'✓ '}
+ main>.hero{min-height:105px}
+ main>.hero .objective{padding:9px 11px}
+ main>.hero h1{font-size:clamp(18px,5.2vw,24px);letter-spacing:-.6px}
+ .shelf-tools{margin:6px 0;gap:4px}
+ .shelf-tools>.plain,.shelf-tools .mobileonly{font-size:13px;padding:0 5px;min-height:39px}
+ .shelf-tools .partner-key span{display:none}
+ .shelf-tools .mode{gap:0}
+ .shelf-tools .mode button{width:35px}
+ .weekly-banner{gap:4px 7px;padding:4px 6px}
+ .weekly-banner .feature-link{font-size:14px;gap:5px}
+ .feature-link b{display:block;margin:0;font-size:13px}
+ .promo-meter{min-width:87px;font-size:12px;width:30%}
+ .weekly-banner:has(.pivot-state,.mint) .feature-link{flex:1 0 50%}
+ .weekly-banner :is(.pivot-state,.mint){order:2;width:100%;font-size:13px;min-height:0;padding:4px}
+ .aisles{gap:4px;margin-bottom:10px}
+ .aisles button{flex-direction:column;flex:1;padding:4px 1px;gap:1px;font-size:12px;letter-spacing:-.2px;border-radius:10px}
+ .aisles .short-name{display:inline}
+ .aisles .wide-name{display:none}
+ .list .shelf-item{display:flex}
+ .list .shelf-pick{grid-template-columns:74px minmax(0,1fr) 105px;column-gap:8px}
+ .list .shelf-pass{flex-wrap:nowrap;justify-content:center;gap:14px;min-height:36px}
+ .list .shelf-price{padding:3px 6px}
+ .list .shelf-name{font-size:16px}
+ .list .match-tags{justify-content:center}
+ .list .shelf-badges{gap:4px}
+ .list .shelf-badges .stock-count{padding:3px 4px;font-size:12px}
+}
+@media(max-width:580px){
+ .shelves.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 9px}
+ .shelf-pick .photo{height:clamp(92px,25vw,110px)}
+ .shelf-badges{top:5px;left:5px;right:5px}
+ .shelf-name{font-size:16px}
+ .shelf-pass{padding:4px 5px}
+ .shelf-pass .shop-sign{font-size:12px}
+ .shelf-pass .shop-sign svg,.shelf-pass .sigheart{width:16px;height:16px}
+ .shelf-badges .stock-count{padding:3px 6px;font-size:13px}
+ .shelf-category b{font-size:11px;padding:0 0 0 4px}
+ .shelf-category .department{width:21px;height:22px}
+}
+@media(max-width:395px){
+ .shelf-tools .plain{font-size:12px;padding:0 3px;gap:2px}
+ .shelf-tools .mode button{width:31px}
+ .shelf-tools .price-sort .ic{display:none}
+ .shelf-tools .partner-key{width:26px}
+ .shelf-tools .mobileonly{font-size:12px}
+ .list .shelf-pick{grid-template-columns:63px minmax(0,1fr) 92px;column-gap:5px}
+ .list .shelf-price .price{font-size:15px}
+ .shelf-tools:has(.partner-key) [data-do=offers] .ic{display:none}
+ .aisles button{font-size:11px}
+ .shelf-pass .punches i{width:11px;height:11px}
+ .shelf-pass .spend-track{width:32px}
+}
+
+/* Small payment cards use the same face colour and mark as the wallet. */
+.tenders .tender{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+ gap:4px;padding:8px 9px;text-align:left;min-width:0;overflow-wrap:anywhere;border-color:var(--stripe);
+ background:linear-gradient(135deg,color-mix(in srgb,var(--stripe) 10%,white),white 75%);box-shadow:0 3px var(--stripe)}
+.tender-head{display:flex;width:100%;align-items:center;justify-content:space-between}
+.tender .tender-head>.ic,.tender-head small{position:static}
+.tender-head>.ic{background:var(--ink);border-radius:50%;padding:2px;color:white}
+.tenders .tender:only-child{flex-direction:row;align-items:center;gap:8px}
+.tender:only-child .tender-head{width:auto;gap:4px}
+.tenders .tender.selected{background:#fff1a7;border-color:var(--ink);box-shadow:0 3px var(--ink)}
+@media(max-width:420px){.tenders .tender:only-child .tender-rate{width:auto}}
+.tender .printed-rate{font-weight:700;font-size:13px}
+.tender .printed-rate .unit{background:none;color:inherit;padding:0}
+.tender .tender-rate{font-size:12px}
+.cart-clues>span>.ic{width:15px;height:15px;margin:-2px 4px 0 0;stroke-width:2.4}
+.effects .effect-title{font-size:15px}
+.effects .effect-title>.ic,.salehint .ic{margin-right:5px;width:18px;height:18px}
+.effects .cart-clues>span{border-radius:7px;padding:4px 7px}
+.effects .cart-clues>span:has(.offer-seal){padding:0}
+.perk-icon{display:grid;place-content:center;flex:none;background:var(--perk,#91ebcc);border:var(--border);
+ border-radius:11px;width:38px;height:38px;box-shadow:0 2px var(--ink);rotate:-6deg}
+.perk-icon svg{width:24px;height:24px;stroke-width:2.4}
+.perk-rank{--perk:#cebeff}
+.perk-mod{--perk:#a1dcff}
+.perk-voucher{--perk:#ffda60}
+.perk-expand{--perk:#ffb484}
+.upgrade-offers .perk-set p{font-size:15px;font-weight:700}
+.upgrade-offers .purchased{color:#005c42;background:#c3ffe6;border:2px dashed #16745b;justify-content:center;border-radius:9px;padding:9px}
+.sampletext .department{width:20px;height:20px;margin-right:4px}
+.sampletext .department svg{width:15px;height:15px}
+@media(max-width:740px){.upgrade-intro .promo .department{display:none}}
+@media(max-width:360px){
+ .shelf-tools .price-sort{font-size:11px}
+ .shelf-badges .stock-count{font-size:12px;padding:3px 4px}
+ .shelf-tools .mode button{width:29px}
+ .list .shelf-badges{flex-wrap:wrap}
+ .shelf-pass{justify-content:center}
+}
+@media(max-width:450px){
+ .tenders .tender{gap:3px;padding:7px}
+ .tenders .tender:only-child{grid-column:1/-1}
+ .upgrade-intro .promo .department{display:none}
+ .perk-icon{width:30px;height:30px}
+ .perk-icon svg{width:20px;height:20px}
+ .upgrade-offers .perk-set p{font-size:14px}
+}
+@media(hover:hover){
+ .shelf-pick:hover:not(:disabled){transform:none;filter:none}
+ .shelf-pick:hover .shelf-price{box-shadow:0 4px var(--ink)}
+ .shelf-pass:hover,.shelf-tools .plain:hover{background:var(--tint)}
+ .shelf-pass.ready:hover{background:var(--mint)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .shelf-price,.shelf-pick .photo>*{transition:transform .18s cubic-bezier(.18,.8,.3,1.5),box-shadow .15s}
+ .shelf-pick:active .shelf-price{transform:translateY(2px);box-shadow:none}
+ .shelf-pick:active .photo>*{transform:scale(.91)}
+ .effects .cart-clues>span{animation:post-effect .24s ease-out backwards}
+ .effects .cart-clues>span:nth-child(2){animation-delay:50ms}
+ .effects .cart-clues>span:nth-child(n+3){animation-delay:100ms}
+ .effects .cart-clues>span.factor{animation-delay:145ms}
+ .effects .punches .filled:last-of-type{animation:post-effect .3s .12s backwards}
+ @keyframes deal-confirm{0%{transform:translateY(3px) scale(.96)}45%{transform:translateY(-2px) scale(1.03)}100%{transform:none}}
+ [data-do=add]:enabled{animation:deal-confirm .28s ease-out}
+ .mystery-slot:active:not(:disabled) .mystery-mark{transform:rotate(9deg) scale(.86)}
+ @keyframes post-effect{
+  from{transform:translateY(6px) scale(.8);opacity:.45}
+  60%{transform:translateY(-2px) scale(1.06);opacity:1}
+  to{transform:none}
+ }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .shelf-pick:hover:not(:active) .photo>*{transform:scale(1.075)}
+ .shelf-pick:hover:not(:active) .shelf-price{transform:translateY(-2px)}
+}
 </style>
 <!-- Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 
@@ -3328,10 +3536,10 @@ function side(x){
  let n=s.cart.length;
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','View upgrades','yellow big fit')+'</div></aside>';
  return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+exchangeButton('Exchange','link')+'</div>'+
- (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
+ (n?miniCart(x):'<div class="empty">'+basket+'<h3>Pick a deal to get started</h3></div>')+
  '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x)+'</aside>';
 }
-let layout=window.matchMedia?.('(max-width: 740px)').matches?'list':'grid';
+let layout='grid';
 try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
 const heart='<svg class="sigheart" viewBox="0 0 28 26" aria-hidden="true"><path fill="#7542ae" stroke="#321956" stroke-width="1.5" d="M14 24C-11 8 6-5 14 6C22-5 39 8 14 24Z"/><path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" d="M16 9q-5-1.7-4.6 1.4c.3 2 5.5 1.1 5.1 3.7q-.4 2.8-5 1.1"/></svg>';
 const isSig=(d,x=s)=>has(x,'Signature')&&partner(x,d.shop);
@@ -3342,36 +3550,6 @@ function viewControl(){
 }
 function stockLabel(n){
  return n?'<span class="stock-count'+(n===1?' last-unit':'')+'">'+n+' left</span>':'';
-}
-function product(d,x){
- const stock=findDeal(x.next,d.id).stock,afford=d.price<=spendingPower(x.next),feat=s.cal[s.week-1].cat===d.cat&&x.next.u.cap<PROMO_CAP;
- const matches=dealOffers(d,x.next);
- let t=!stock?(d.stock?'In cart':'Sold out'):feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
- const ribbon=t?'<span class="photoTag '+(!stock?'gone':'event')+'">'+t+'</span>':'';
- const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold',stock&&!afford?'view-only':'',!stock,'Choose '+d.title+', '+stock+' left');
- const tagPrice='<div class="row price">'+coin+money(d.price)+'</div>';
- const title=btn('item:'+d.id,'<h3>'+dealName(d)+'</h3>','plain itemtitle');
- const merchant='<div class="dealtext">'+merchantSign(d.shop)+(isSig(d)?sigLabel():'')+small((d.carried?'Held · ':'')+cats[d.cat])+'</div>';
- if(layout==='list')return '<article class="listing '+(!stock?'disabled':'')+'">'+
- btn('item:'+d.id,thumb(d.id),'plain listthumb',false,'Inspect '+d.title+', '+stock+' left')+
- '<div class="grow">'+title+'<div class="byline">'+merchant+stockLabel(stock)+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+matches+'</div>'+
- '<div class="action">'+tagPrice+buy+'</div>'+'</article>';
- return '<article class="product '+(!stock?'disabled':'')+'">'+
- '<button data-do="item:'+d.id+'" aria-label="Inspect '+d.title+', '+stock+' left" class="plain photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+art[d.img]+'">'+spr(d.img)+ribbon+stockLabel(stock)+'</button>'+
- '<div class="body"><div class="byline">'+merchant+'</div>'+title+matches+
- '<div class="spread action">'+tagPrice+buy+'</div></div></article>';
-}
-function market(x){
- const filters=['All',...cats];
- let cal=s.cal[s.week-1],show=s.deals.filter(d=>filter==='All'||cats[d.cat]===filter);
- return '<div class="layout"><div class="grow"><div class="promo">'+ic('tag')+'<div class="grow"><b>'+cats[cal.cat]+' week · +'+cal.rate+' pts per credit</b>'+small(cr(PROMO_CAP-x.next.u.cap)+' of bonus spend left'+(s.cart.length?' after cart':''))+'</div>'+pivotAction()+btn('tab:cal','Calendar','link')+'</div>'+
- section('Weekly deals','<div class="row dealtools">'+viewControl()+btn('end','End week '+s.week,'mobileonly mint')+'</div>')+
- '<div class="filters">'+filters.map(t=>btn('filter:'+t,t,'chip '+(filter===t?'active':''))).join('')+'</div>'+
- '<div class="legend"><select class="mobile-filter" id="dealFilter" aria-label="Filter deals">'+
- filters.map(t=>'<option '+(t===filter?'selected ':'')+'value="'+t+'">'+(t==='All'?'All deals':t)+'</option>').join('')+
- '</select>'+btn('offers',ic('tag')+'Week guide','plain offer-link')+(has(s,'Signature')?btn('card:Signature',heart+'<span class="sig-long">Signature partners earn 4 pts/cr</span><span class="sig-short">Partners</span>','plain siglegend'):'')+'</div>'+
- loyaltyBoard(x)+firstRunTip('market')+
- (show.length?'<div class="'+(layout==='list'?'listgoods box':'goods')+'">'+show.map(d=>product(d,x)).join('')+'</div>':'<div class="box empty"><h3>No deals in this category</h3></div>')+'</div>'+side(x)+'</div>';
 }
 function plastic(c,teaser=true,x=s){
  let f=cards[c].family;
@@ -3432,7 +3610,7 @@ function navigatorPicker(i){
  const p=s.cal[i];
  dialog('Week '+(i+1)+' promotion',
   '<b>Currently '+cats[p.cat]+' · +'+p.rate+' PT/CR</b><p>Choose a different category. Navigator keeps the rate and reserves the week for free.</p>'+
-  cats.map((name,j)=>j===p.cat?'':btn('plan:'+i+':'+j,name,'fit big')).join(''),
+  cats.map((name,j)=>j===p.cat?'':btn('plan:'+i+':'+j,categoryMark(j)+name,'fit big')).join(''),
   btn('close','Cancel'));
 }
 function calendar(){
@@ -3451,7 +3629,7 @@ function calendar(){
     '<div class="day-grid" aria-hidden="true">'+days.map((_,j)=>'<span>'+(7*i+j+1)+'</span>').join('')+'</div>'+
     '<div class="planner-band tone-'+(visibleWeek?p.cat:'hidden')+'"><div class="grow">'+
     '<div class="week-label">Week '+week+(status?' · '+status:'')+(p.locked?' · Reserved':'')+'</div>'+
-    '<b>'+(visibleWeek?cats[p.cat]+' · +'+p.rate+' PT/CR':'Reveals in week 2')+'</b></div>'+
+    '<b>'+(visibleWeek?categoryMark(p.cat)+cats[p.cat]+' · +'+p.rate+' PT/CR':'Reveals in week 2')+'</b></div>'+
     (action?'<div class="plan-actions">'+action+'</div>':'')+'</div></div>';
   }).join('')+'</div>';
  const note=reserved>=0?'Week '+(reserved+1)+' reserved · No reservations left':s.week===WEEKS?'Final week':'One reservation per month';
@@ -3501,7 +3679,7 @@ function cartDialog(keep=false){
  const x=preview(s);
  dialog('Your cart · '+s.cart.length,
  row('<b>'+cr(s.credits)+'</b>',exchangeButton('Exchange points','link'))+
- btn('offers:cart',ic('tag')+'Week guide','plain offer-link')+
+ btn('offers:cart',ic('index')+'Week guide','plain offer-link')+
  (s.cart.length?feeReminder(x)+cartList(x.rows)+
  cartTotals(x):'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
  s.cart.length?btn('close','Keep shopping')+btn('pay','Pay '+cr(x.cost),'big yellow'):btn('tab:shop','Shop deals','yellow big')+btn('end','End week '+s.week),keep);
@@ -3541,8 +3719,8 @@ function upgradeButton(u,i){
 function cardOffer(u,i){
  const compact=btn('inspect-upgrade:'+i,chipcard(u.c)+'<b>'+u.c+'</b>'+small(cardTag(u.c))+
   '<span>Details</span>','plain compact-offer',false,'View '+u.c+' details');
- return '<article class="shopcard box col">'+(i===2?tag('Revealed this week','minty'):'')+
-  cardSheet(u.c,s)+compact+'<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+
+ return '<article class="shopcard box col" data-upgrade="'+i+'">'+(i===2?tag('Revealed this week','minty'):'')+
+  cardSheet(u.c,s)+compact+(walletFull(s)&&!u.sold?small('Includes '+cr(SALE_PRICE)+' trade-in'):'')+
   upgradeButton(u,i)+'</article>';
 }
 function upgradeView(){
@@ -3550,12 +3728,10 @@ function upgradeView(){
  // The reveal inserts a card before the perks. Keep the original offer indices.
  const count=offers.filter(u=>u.c).length;
  const cardsRow=offers.slice(0,count).map(cardOffer).join('')+(count===2?revealSlot():'');
- const perks=offers.slice(count).map((u,i)=>
-  '<article class="shopcard box col'+(u.t==='expand'?' expansion-deal':'')+'"><h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem',expand:'wallet'})[u.t])+(u.t==='expand'?'Rare · ':'')+u.title+'</h3>'+
-  '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+upgradeButton(u,count+i)+'</article>').join('');
+ const perks=offers.slice(count).map((u,i)=>perkTile(u,count+i)).join('');
  return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
   '<p>Choose your upgrades for the next week</p>'+
-  '<div class="promo">'+ic('tag')+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
+  '<div class="promo">'+categoryMark(next.cat)+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
   btn('tab:cal',ic('cal')+'Plan promotions','link')+'</div></section>'+
   conciergeButton()+(canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
@@ -3608,14 +3784,11 @@ function upgradeDialog(i,target){
  dialog(u.title,(u.c?cardSheet(u.c,s):'')+'<p>'+u.desc+'</p>'+
   (choices?upgradePicker(i,u,choices,target):'')+summary,
   btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),u.c&&choices?'Confirm trade':'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
- if(picking)panel.querySelector('.upgrade-choice[aria-pressed="true"]')?.focus({preventScroll:true});
-}
-document.addEventListener('change',e=>{
- if(e.target.id==='dealFilter'){
-  input('filter:'+e.target.value);
-  $('dealFilter')?.focus({preventScroll:true});
+ if(picking){
+  const choice=panel.querySelector('.upgrade-choice[aria-pressed="true"]');
+  choice?.focus({preventScroll:true});pressMark(choice);
  }
-});
+}
 function recap(){
  const won=s.points>=tripOf(s).goal,tx=s.log.filter(r=>r.card),best=tx.slice().sort((a,b)=>b.pts-a.pts)[0],nets=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
  return passportStrip(s)+'<div class="endcard box '+(s.trip==='resort'?'island':'')+'">'+(s.vacation?vacationArt(s.vacation,'scene'):'<div class="scene"></div>')+'<div class="gutter col">'+
@@ -3742,7 +3915,9 @@ function input(action){
    draft.cards=[a];
   }else if(draft.cards.includes(a))draft.cards=draft.cards.filter(c=>c!==a);
   else if(draft.cards.length<3&&runCards(draft.pool).includes(a))draft.cards.push(a);
-  newDialog(false,true);return;
+  newDialog(false,true);
+  const choice=panel.querySelector('[data-do="select:'+a+'"]');
+  choice?.focus?.({preventScroll:true});pressMark(choice);return;
  }
  case 'retry':confirmAction('Replay '+s.seed+'?','<p>Start week 1 with the same cards and seed. Your current run will be replaced.</p>','replay','Replay');return;
  case 'replay':{
@@ -3752,7 +3927,7 @@ function input(action){
  }
  case 'start':{
   const seed=currentSeed()||freshSeed();
-  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){newRewards=[];s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);if(seed===draft.classicSeed)delete s.signaturePartners;goto('shop')}return;
+  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){newRewards=[];s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);if(seed===draft.classicSeed)delete s.signaturePartners;goto('shop');dealWeek()}return;
  }
  case 'tab':if(a==='index')openIndex();else goto(a);return;
  case 'index':if(!inGuide)openIndex(a==='draft');return;
@@ -3782,9 +3957,10 @@ function input(action){
  case 'loyal':showLoyalty(a);return;
  case 'dismiss':dismissFirstTip(a);return;
  case 'tabletips':tableTips.off=!tableTips.off;tableTips.seen=[];storeGuide();render();showMenu();return;
- case 'offer':close();filter=cats[i];render();app.querySelector('.legend')?.scrollIntoView({block:'center'});return;
- case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}render();return;
- case 'filter':filter=a;render();return;
+ case 'offer':close();filter=cats[i];render();app.querySelector('.aisles')?.scrollIntoView({block:'center'});return;
+ case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}browseShelf('.mode [aria-pressed=true]');return;
+ case 'filter':filter=a;browseShelf('.aisles [aria-pressed=true]');return;
+ case 'sort':priceOrder=priceOrder===0?1:priceOrder===1?-1:0;browseShelf('.price-sort');return;
  case 'card':viewCard(a);return;
  case 'sell-picker':sellPicker();return;
  case 'sell':saleDialog(a);return;
@@ -3793,8 +3969,8 @@ function input(action){
   sellCard(s,a);close();blip(3,.14);say('Sold '+a+' · +'+cr(SALE_PRICE));break;
  case 'item':dealModal(i);return;
  case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
- case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
- case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);return;
+ case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);blip(1,.045);return;
+ case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);pressMark(panel.querySelector('[data-do="voucher"]'));return;
  case 'add':{
   let {id,card,v,i:pos}=queued;
   const payment={id,card,v};
@@ -3806,8 +3982,8 @@ function input(action){
   else return;
   const cart=preview(s,lines),origin=pos===-1?addOrigin():null;
   s.cart=lines;close();render();save();
-  if(pos===-1)cartAdded(cart,origin);
-  else{blip(2);cartDialog()}
+  if(pos===-1){cartAdded(cart,origin);stockFeedback(cart)}
+  else{blip(2);cartDialog();pressMark(panel.querySelector('[data-do="edit:'+pos+'"]'))}
   return;
  }
  case 'cart':cartDialog();return;
@@ -3872,12 +4048,16 @@ function input(action){
  case 'hold':
   if(inGuide||!panel.open||s.phase!=='upgrade'||!has(s,'Concierge'))return;
   holdDeal(s,a==='none'?null:i);close();break;
- case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');return;
- case 'reveal':
+ case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();return;
+ case 'reveal':{
   if(inGuide||!canReveal(s))return;
   revealCard(s);save();render();
-  app.querySelector('[data-do="upgrade:2"]')?.closest?.('.shopcard')?.scrollIntoView({block:'center'});
+  const revealed=app.querySelector('[data-upgrade="2"]');
+  revealed?.scrollIntoView?.({block:'nearest'});
+  revealed?.querySelector?.('button:not(:disabled):not(.compact-offer)')?.focus?.({preventScroll:true});
+  turnOffer(revealed);
   say('Revealed '+upgrades(s)[2].c);return;
+ }
  case 'inspect-upgrade':{
   if(inGuide||s.phase!=='upgrade')return;
   const u=upgrades(s)[i];
@@ -3905,9 +4085,10 @@ function input(action){
   say(u.title+' purchased');break;
  }
  case 'skip':confirmAction('Start week '+(s.week+1)+'?',row('Credits saved',cr(s.credits))+row('Payday',cr(income(s)))+row('Starting budget',cr(s.credits+income(s)))+'<p>Remaining offers expire when you leave.</p>','next','Start week '+(s.week+1));return;
- case 'next':advance(s);blip(3,.14);goto('shop');say('Week '+s.week+' · Payday +'+cr(income(s)));return;
+ case 'next':advance(s);blip(3,.14);goto('shop');dealWeek();say('Week '+s.week+' · Payday +'+cr(income(s)));return;
  }
  save();render();
+ purchaseFeedback(k,a,b);
 }
 document.addEventListener('click',e=>{
  if(ignoreDragClick&&e.detail){ignoreDragClick=false;return}
@@ -4018,7 +4199,7 @@ function weeklyOffers(fromCart=false){
  const left=PROMO_CAP-u.cap;
  const meter=(value,max)=>'<meter min="0" max="'+max+'" value="'+value+'" aria-label="Bonus credits remaining"></meter>';
  const summary='<div class="week-summary">'+
-  row('<b>'+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
+  row('<b>'+categoryMark(promo.cat)+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
   meter(left,PROMO_CAP)+small(cr(left)+' of '+cr(PROMO_CAP)+' left across all cards')+
   '<p><b>'+tripOf(x).name+'</b> · '+pts(tripOf(x).goal)+' by the end of week 4</p>'+
   (x.voucher?small('Gold voucher ×1.5 · '+x.voucher+' available'):'')+'</div>';
@@ -4057,7 +4238,7 @@ function weeklyOffers(fromCart=false){
  }).join('');
  const shops=runShops(s).map(m=>{
   const {caption,state,count,spent}=merchantStatus(cart,m);
-  return row('<span class="row">'+merchantSign(m)+(spent?'':punches(m,count))+'</span>',caption,'week-loyal '+state);
+  return btn('loyal:'+m,merchantSign(m)+(spent?'':punches(m,count))+'<span>'+caption+'</span>','plain week-loyal '+state);
  }).join('');
  dialog('Week '+x.week+' guide',
   (s.cart.length?'<b>Includes '+s.cart.length+' unpaid item'+(s.cart.length===1?'':'s')+' in checkout order.</b>':'')+
@@ -4096,6 +4277,191 @@ const collectionMarks={
 };
 for(const [c,[ink,path]] of Object.entries(collectionMarks)){
  inks[c]=ink;cardMarks[c]=c;paths[c]=path;
+}
+
+// The same category mark follows the player from calendar to shelf to payment.
+Object.assign(paths,{
+ produce:'M3 10h18l-2 11H5ZM7 10Q7 2 3 3q-2 6 4 7ZM12 10Q10 5 17 2Q18 9 12 10M9 14v3m6-3v3',
+ dining:'M3 3v5q0 3 4 3t4-3V3M7 3v18M20 21V3q-5 3-5 12h5',
+ stay:'M2 5v15m20 0v-8q0-4-4-4h-7v7m-9 0h20M8 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ flight:'M2 14v-3l8-4V4q2-5 4 0v3l8 4v3l-8-2v5l3 2v2l-5-1-5 1v-2l3-2v-5z',
+ tech:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ sort:'M3 6h11M3 12h8M3 18h5m10-14v16l-4-4m4 4 4-4',
+ ticket:'M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM15 5v3m0 3v2m0 3v3',
+ eye:'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+});
+const departments=['produce','dining','stay','flight','tech'];
+const categoryMark=i=>'<span class="department tone-'+i+'" title="'+cats[i]+'" role="img" aria-label="'+cats[i]+'">'+ic(departments[i])+'</span>';
+let priceOrder=0;
+function shelfProducts(deals){
+ const result=deals.filter(d=>filter==='All'||cats[d.cat]===filter);
+ if(priceOrder)result.sort((a,b)=>priceOrder*(a.price-b.price));
+ return result;
+}
+function shelfTabs(){
+ const short=['All','Grocery','Dining','Hotels','Flights','Tech'];
+ return '<div class="aisles" role="group" aria-label="Filter deals">'+['All',...cats].map((t,i)=>
+  '<button class="plain" data-do="filter:'+t+'" aria-pressed="'+(filter===t)+'" aria-label="'+t+'">'+
+  (i?categoryMark(i-1):'<span class="department">'+ic('shop')+'</span>')+
+  '<span class="wide-name">'+t+'</span><span class="short-name">'+short[i]+'</span></button>').join('')+'</div>';
+}
+function shelfPass(d,cart){
+ const m=d.shop,a=merchants[m],status=merchantStatus(cart,m);
+ // Warehouse counts copies of this item, even if another SKU has more stamps.
+ const count=a.bulk?(loyalty(cart.next,m).units?.[d.img]||0):status.count;
+ const ready=!status.spent&&(a.bulk?count===a.goal-1:status.ready);
+ const caption=ready?'Next earns ×'+loyaltyFactor(m):a.bulk&&!status.spent?count+' of 3 identical':status.caption;
+ const cue=ready?'×'+loyaltyFactor(m):status.state==='attached'?ic('cart')+'#'+(status.line+1):
+  status.spent?ic('check')+'Used':punches(m,count);
+ return btn('loyal:'+m,'<span class="seller">'+merchantSign(m)+(isSig(d)?sigLabel():'')+'</span>'+
+  '<span class="pass-cue">'+cue+'</span>','plain shelf-pass '+(ready?'ready':status.state),false,
+  merchName(m)+' loyalty · '+caption+(isSig(d)?' · Signature partner':''));
+}
+function product(d,x){
+ const stock=findDeal(x.next,d.id).stock,afford=d.price<=spendingPower(x.next);
+ const promo=s.cal[s.week-1],featured=stock&&promo.cat===d.cat&&x.next.u.cap<PROMO_CAP;
+ const bonus=featured?'+'+promo.rate+' PT/CR':'';
+ const state=stock?stock+' left':d.stock?'In cart':'Sold out';
+ const label=[d.title,cr(d.price),cats[d.cat],state,bonus,d.carried?'Held':'',stock&&!afford?'Over budget':''].filter(Boolean).join(', ');
+ const artPanel='<span class="photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+(art[d.img]||'var(--wash)')+'">'+spr(d.img)+'</span>';
+ const badges='<span class="shelf-badges">'+(stock?stockLabel(stock):'<b class="sold">'+state+'</b>')+
+  '<span class="shelf-category">'+(bonus?'<b>'+bonus+'</b>':'')+categoryMark(d.cat)+'</span></span>';
+ const price='<span class="shelf-price"><span class="price row">'+coin+money(d.price)+'</span>'+
+  (stock?ic(afford?'plus':'eye'):ic(d.stock?'cart':'lock'))+'</span>';
+ const name='<span class="shelf-name">'+(d.carried?'<em>Held</em> ':'')+dealName(d)+'</span>';
+ return '<article class="shelf-item box tone-'+d.cat+(featured?' featured':'')+(!stock?' unavailable':!afford?' costly':'')+'" data-deal="'+d.id+'">'+
+  btn('item:'+d.id,artPanel+badges+name+price,'plain shelf-pick',false,label)+
+  dealOffers(d,x.next)+shelfPass(d,x)+'</article>';
+}
+function market(x){
+ const cal=s.cal[s.week-1],show=shelfProducts(s.deals),left=PROMO_CAP-x.next.u.cap;
+ const promo='<div class="weekly-banner">'+btn('filter:'+cats[cal.cat],categoryMark(cal.cat)+
+  '<span>'+cats[cal.cat]+' week <b>+'+cal.rate+' PT/CR</b></span>','plain feature-link',false,'Filter '+cats[cal.cat]+' · +'+cal.rate+' PT/CR')+
+  '<div class="promo-meter" title="Weekly bonus on up to '+cr(PROMO_CAP)+' across all cards"><b>'+cr(left)+' left</b><span><i style="width:'+100*left/PROMO_CAP+'%"></i></span></div>'+
+  pivotAction()+btn('tab:cal',ic('cal'),'plain',false,'Promotion calendar')+'</div>';
+ const sort=btn('sort',ic('sort')+(priceOrder===0?'Price':priceOrder===1?'Low first':'High first'),'plain price-sort',false,
+  priceOrder===0?'Sort by lowest price':priceOrder===1?'Lowest first. Sort by highest price':'Highest first. Restore original order');
+ const tools='<div class="shelf-tools">'+btn('offers',ic('index')+'Week guide','plain')+
+  (has(s,'Signature')?btn('card:Signature',heart+'<span>Partners</span>','plain partner-key',false,'Signature partners earn 4 PT/CR'):'')+
+  sort+viewControl()+btn('end','End week '+s.week,'mobileonly mint')+'</div>';
+ return '<div class="layout marketplace"><div class="grow">'+promo+tools+shelfTabs()+firstRunTip('market')+
+  (show.length?'<div class="shelves '+layout+'" role="region" aria-label="Weekly deals">'+show.map(d=>product(d,x)).join('')+'</div>':
+   '<div class="box empty"><h3>No deals in this category</h3></div>')+'</div>'+side(x)+'</div>';
+}
+function browseShelf(control){
+ render();
+ app.querySelector(control)?.focus?.({preventScroll:true});
+ if(!canAnimate())return;
+ app.querySelectorAll?.('.shelf-item')?.forEach((item,i)=>{
+  item.animate?.([{transform:'translateY(8px) scale(.97)',opacity:.55},{transform:'none',opacity:1}],
+   {duration:185,delay:Math.min(i,6)*18,fill:'backwards',easing:'ease-out'});
+ });
+}
+
+// Keep full conditions in the purchase confirmation.
+function perkTile(u,i){
+ const [mark,benefit]={
+  raise:['growth','+1,500 CR each payday'],
+  rank:['gem','+1 PT/CR · Family of 2+'],
+  mod:['plus','+1 PT/CR · One card'],
+  voucher:['ticket','×1.5 · One purchase'],
+  expand:['wallet','+1 slot · This run']
+ }[u.t];
+ return '<article data-upgrade="'+i+'" class="shopcard box col perk-'+u.t+(u.t==='expand'?' expansion-deal':'')+'">'+
+  '<h3 class="row"><span class="perk-icon">'+ic(mark)+'</span>'+(u.t==='expand'?'Rare · ':'')+u.title+'</h3>'+
+  '<p class="grow">'+benefit+'</p>'+upgradeButton(u,i)+'</article>';
+}
+
+// Accent only the action that happened. No animation controls the game state,
+// queues an input or needs a timeout to restore the UI after a quick re-render.
+const canAnimate=()=>!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function pressMark(node,delay=0){
+ if(!node?.animate||!canAnimate())return;
+ node.animate([
+  {scale:'0.88',rotate:'-2deg'},{scale:'1.06',rotate:'1deg',offset:.38},
+  {scale:'1.06',rotate:'1deg',offset:.48},{scale:'0.985',rotate:'0deg',offset:.78},{scale:'1',rotate:'0deg'}
+ ],{duration:290,delay,easing:'ease-out'});
+}
+function inkStamp(node,delay=0){
+ if(!node?.animate||!canAnimate())return;
+ node.animate([
+  {opacity:.2,scale:'1.65',rotate:'-14deg'},
+  {opacity:1,scale:'.86',rotate:'-4deg',offset:.26,boxShadow:'0 0 0 0 #38d596'},
+  {scale:'.86',rotate:'-4deg',offset:.37},{scale:'1.08',rotate:'2deg',offset:.6},
+  {scale:'1',rotate:'0deg',boxShadow:'0 0 0 9px #38d59600'}
+ ],{duration:380,delay,fill:'backwards',easing:'ease-out'});
+}
+function stockFeedback(cart){
+ if(!canAnimate())return;
+ const r=cart.rows.at(-1);
+ pressMark(app.querySelector('[data-deal="'+r.id+'"] .shelf-badges > :first-child'));
+ pressMark(app.querySelector('.bank .metric'),165);
+ const before=preview(s,s.cart.slice(0,-1)).next;
+ if(before.u.cap!==cart.next.u.cap){
+  app.querySelector('.promo-meter i')?.animate?.([
+   {width:100*(1-before.u.cap/PROMO_CAP)+'%'},{width:100*(1-cart.next.u.cap/PROMO_CAP)+'%'}
+  ],{duration:385,easing:'ease-out'});
+ }
+ for(const m of [r.shop,...(r.shared||[])]){
+  const old=loyalty(before,m),now=loyalty(cart.next,m);
+  if(old.spent)continue;
+  app.querySelectorAll?.('.shelf-pass[data-do="loyal:'+m+'"]')?.forEach(pass=>{
+   const cue=pass.querySelector('.pass-cue'),a=merchants[m];
+   if(a.bulk&&!now.spent&&Number(pass.closest('[data-deal]').dataset.deal)%100!==r.id%100)return;
+   if(now.spent||cue.closest('.ready')){
+    inkStamp(cue,90);
+   }else if(a.spend){
+    cue.querySelector('.spend-track i')?.animate([{width:100*old.count/a.goal+'%'},{width:100*now.count/a.goal+'%'}],{duration:350});
+   }else{
+    const start=a.bulk?old.units?.[r.id%100]||0:old.count;
+    cue.querySelectorAll('.filled').forEach((stamp,i)=>{if(i>=start)inkStamp(stamp,80+(i-start)*100)});
+   }
+  });
+ }
+}
+function turnOffer(card){
+ blip(0,.075);
+ blip(6,.13,canAnimate() ? .21 : .06);
+ if(!card?.animate||!canAnimate())return;
+ card.animate([
+  {transform:'perspective(800px) rotateY(-89deg) scale(.91)',filter:'brightness(.5)'},
+  {transform:'perspective(800px) rotateY(-78deg) scale(.92)',offset:.2},
+  {transform:'perspective(800px) rotateY(8deg) scale(1.03)',filter:'brightness(1.16)',offset:.63},
+  {transform:'perspective(800px) rotateY(0) scale(1)',filter:'brightness(1)'}
+ ],{duration:470,easing:'ease-out'});
+ inkStamp(card.querySelector('.tag'),190);
+}
+function dealWeek(){
+ if(!canAnimate())return;
+ pressMark(app.querySelector('.bank .metric'));
+ const selector=s.phase==='upgrade'?'.upgrade-offers .cardset:first-child > *':'.shelf-item';
+ app.querySelectorAll?.(selector)?.forEach((card,i)=>{
+  if(i<8)card.animate?.([
+   {transform:'translateY(15px) rotate(-2deg)',opacity:.3},
+   {transform:'translateY(-2px) rotate(.4deg)',opacity:1,offset:.72},
+   {transform:'none',opacity:1}
+  ],{duration:275,delay:i*33,fill:'backwards',easing:'ease-out'});
+ });
+}
+function purchaseFeedback(action,key,arg){
+ if(!canAnimate())return;
+ if(action==='buy'){
+  const offer=upgrades(s)[Number(key)];
+  inkStamp(app.querySelector('[data-upgrade="'+key+'"] .purchased'));
+  pressMark(app.querySelector('.bank .metric:'+(offer.unit==='credits'?'first':'last')+'-child'));
+  if(offer.c)pressMark(app.querySelector('.wallet-slot[data-do="card:'+offer.c+'"]'),150);
+  if(offer.t==='raise')pressMark(app.querySelector('.shop-summary h3'),150);
+ }else if(action==='confirm-sale'||action==='convert'){
+  pressMark(app.querySelector('.bank .metric'));
+  if(action==='convert')pressMark(app.querySelector('.bank .metric:last-child'),65);
+ }else if(action==='commitcal'||action==='setpromo'){
+  const slot=action==='setpromo'?key:key==='lock'?arg:null;
+  app.querySelectorAll?.('.planner-week')?.forEach((week,i)=>{
+   if(slot!==null?i===Number(slot):key==='roll'&&i>=s.week&&!s.cal[i].locked)
+    pressMark(week.querySelector('.planner-band'),i*45);
+  });
+  if(key==='bias')pressMark(app.querySelector('[data-do="buycal:bias:'+arg+'"]'));
+ }else if(action==='redirect')pressMark(app.querySelector('.weekly-banner'));
 }
 
 // Local passport. Scores belong to a destination and never buy power.
@@ -4418,11 +4784,31 @@ function paymentOffer(d,prior,receipt){
  const due=!l.spent&&(merchants[d.shop].bulk?l.units?.[d.img]===2:l.count>=merchants[d.shop].goal);
  const promo=prior.cal[prior.week-1],remaining=PROMO_CAP-prior.u.cap;
  const factor=receipt?.details.find(([key])=>key.includes(' loyalty'))?.[1]||'×'+loyaltyFactor(d.shop);
- const intro=due?'Loyalty reward':l.spent?'Loyalty used this month':loyaltyText(prior,d.shop);
- return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
-  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+stampTrack(prior,d.shop)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
+ const bulk=merchants[d.shop].bulk,count=bulk?(l.units?.[d.img]||0):l.count;
+ const intro=due?'Loyalty reward':l.spent?'Loyalty used this month':bulk?count+' / 3 identical':loyaltyText(prior,d.shop);
+ return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+categoryMark(d.cat)+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
+  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+punches(d.shop,count,l.spent)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
   (!stampVendor(d.shop)?'':'<p>Earn 1 stamp per item. Stamps carry over between weeks.</p>')+'</details>')+
-  (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?cats[d.cat]+' week · +'+promo.rate+' pts per credit on '+cr(Math.min(remaining,d.price))+' of this purchase.':'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
+  (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?ic('tag')+cats[d.cat]+' week · +'+promo.rate+' PT/CR on '+cr(Math.min(remaining,d.price)):'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
+}
+// Use the same row as checkout on a throwaway copy. Show the printed rate only,
+// never the numeric reward, and keep split rates distinct. Practice teaches
+// discovery by tapping, so it still waits for the player's selection.
+function tender(name,d,prior,can,current){
+ const chosen=name===queued.card,offer=offerMatches(prior,d,name);
+ let rate='';
+ if(can&&!inGuide){
+  const row=transact(copy({...prior,completed:undefined}),{...queued,card:name});
+  const [base]=effectTerms(row);
+  rate=base.includes(' on ')?base.split(' on ')[0]+' · split':base;
+ }
+ const label=['Pay with '+name,rate,chosen?'selected':'',current?'current':'',offer?'weekly offer':''].filter(Boolean);
+ return '<button type="button" data-do="choose:'+name+'" aria-pressed="'+chosen+'" aria-label="'+label.join(' · ')+
+  '" style="--stripe:'+color(name)+'" class="tender '+(chosen?'selected':'')+'">'+
+  '<span class="tender-head">'+chipcard(name)+(chosen?ic('check'):current?small('Current'):'')+'</span>'+
+  cardName(name)+(rate?'<span class="printed-rate">'+rate+'</span>':'')+
+  (name==='Seasonal'?'<span class="tender-rate">Featured · '+cardTag(name,prior)+'</span>':'')+
+  (offer?offerSeal(name,'Offer'):'')+'</button>';
 }
 function dealModal(id,i=-1,again=false){
  const state=inGuide?practiceModel(guide).s:s;
@@ -4438,16 +4824,15 @@ function dealModal(id,i=-1,again=false){
  const can=d.price<=spendingPower(available),c=queued.card;
  const after=copy(prior);
  const r=c&&can?transact(after,queued):null;
- const picker='<div class="choose-label">'+(c?'Pay with':'Choose a card to see its effects')+'</div><div class="tenders">'+state.wallet.map(name=>
-  btn('choose:'+name,chipcard(name)+cardName(name)+(name==='Seasonal'?'<span class="tender-rate">'+cardTag(name,prior)+'</span>':'')+(offerMatches(prior,d,name)?offerSeal(name,'Offer'):'')+(name===c?ic('check'):i>=0&&state.cart[i].card===name?small('Current'):''),
-   'tender '+(name===c?'selected':''),false,'Pay with '+name+(name===c?' · selected':'')+(i>=0&&state.cart[i].card===name?' · current':'')+(offerMatches(prior,d,name)?' · weekly offer':''))).join('')+'</div>';
+ const picker='<div class="choose-label">'+(inGuide?'Choose a card to see its effects':'Pay with')+'</div><div class="tenders">'+
+  state.wallet.map(name=>tender(name,d,prior,can,i>=0&&state.cart[i].card===name)).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+(weeklyOffer(prior,c)?' rules & offers':' rules'))+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&d.price>available.credits?small('Overdraft · '+cr(d.price-available.credits)+' owed at next payday'):'')+
   (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
   (r?effectPreview(r,prior,after)+(i>=0?changedAssignments(state,queued):'')+rules:''),
-  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',i<0?'Add to cart':'Update cart','yellow big',!can||!r),again);
+  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',ic('cart')+(i<0?'Add to cart':'Update cart'),'yellow big',!can||!r),again);
  if(again){
   panel.querySelector(queued.card?'.tender.selected':'[data-do="voucher"]')?.focus({preventScroll:true});
   const effects=panel.querySelector('.effects');
@@ -4475,8 +4860,15 @@ function effectTerms(r){
  }
  return terms;
 }
+function effectMark(text){
+ if(text.includes('offer-seal'))return '';
+ const mark=text.includes('week ·')?'tag':text.includes('voucher')?'ticket':
+  /loyalty|ready/.test(text)?'gift':text.includes('Crown')?'crown':
+  text.includes('Trio')?'triple':text.includes('status')?'gem':text.includes('boost')?'growth':'wallet';
+ return ic(mark);
+}
 function tokens(terms){
- return '<div class="cart-clues">'+terms.map(t=>'<span class="'+(t.startsWith('×')?'factor':'')+'">'+t+'</span>').join('')+'</div>';
+ return '<div class="cart-clues">'+terms.map(t=>'<span class="'+(t.startsWith('×')?'factor':'')+'">'+effectMark(t)+t+'</span>').join('')+'</div>';
 }
 function progressClues(r,prior,after){
  const c=r.card,a=prior.u,b=after.u,cat=merchants[r.shop].cat,notes=[];
@@ -4510,7 +4902,7 @@ function effectPreview(r,prior,after){
    (r.stamps.extra?(delta===2?' · Signature extra':' · extra stamp used, only one fits'):'')+
    (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×'+loyaltyFactor(r.shop):'')+'</span>');
  }
- return '<div class="ticket effects col" role="status"><b>On this purchase</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
+ return '<div class="ticket effects col" role="status"><b class="effect-title">'+ic(cardMarks[r.card])+' '+r.card+' effects</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
 }
 
 // Payments resolve in the order deals are added. Changes to a payment can
@@ -5271,7 +5663,7 @@ function practiceWallet(m){
  if(s.week===3)return '<div id="lesson-stamps">'+merchantPass(cart,'Evergreen')+'</div>'+purse;
  if(s.week===4){
   const remaining=PROMO_CAP-cart.next.u.cap;
-  return '<div class="stampbox" id="lesson-promo"><b>'+ic('tag')+' Dining week</b>'+
+  return '<div class="stampbox" id="lesson-promo"><b>'+categoryMark(1)+' Dining week</b>'+
    small(remaining?'Earn 2 extra points per credit on the next '+cr(remaining)+' of dining. The limit is shared across cards.':'Dining bonus used up. The rest of your meals earn the usual card rate.')+'</div>'+purse;
  }
  return purse+(has(s,'Trio')?'<div class="stampbox trio-track">'+trioTrack(cart.next)+'</div>':'');
@@ -5289,7 +5681,7 @@ function shopLesson(m){
    '<div class="photo '+([4,5,6,7].includes(d.id)?'scenic':'')+'" style="background-color:'+art[d.id]+'">'+spr(d.id)+stockLabel(stock)+
    (label?tag(label,!stock?'minty':''):'')+'</div>'+
    '<div class="sampletext">'+row(merchantSign(d.shop),match?sigLabel():'','samplestore')+
-   '<b>'+dealName(d)+'</b>'+row('<strong>'+cr(d.price)+'</strong>',enabled?ic('plus'):added&&!stock?ic('check'):'View','sampleprice')+'</div></button>';
+   '<b>'+categoryMark(d.cat)+dealName(d)+'</b>'+row('<strong>'+cr(d.price)+'</strong>',enabled?ic('plus'):added&&!stock?ic('check'):'View','sampleprice')+'</div></button>';
  }).join('')+'</div></section></div>'+
  '<div class="weekbar"><div class="row"><div class="grow"><b>'+ic('cart')+' Cart · '+s.cart.length+'</b>'+small(s.cart.length?cr(cart.cost):'Pick a deal to start')+'</div>'+
  btn('learn:review','Review cart','big yellow',!s.cart.length)+'</div></div>';
@@ -5427,7 +5819,10 @@ function learn(action,arg){
    const next={...t,cart};if(!validPractice(next))return;
    const origin=edit<0?addOrigin():null;
    priorPracticeCart=null;enterGuide(next,false);
-   if(edit<0)cartAdded(practiceModel(next).cart,origin);
+   if(edit<0){
+    cartAdded(practiceModel(next).cart,origin);
+    pressMark(app.querySelector('[data-do="learn:deal:'+id+'"] .stock-count'));
+   }
    else blip(2);
    return
   }

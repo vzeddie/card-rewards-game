@@ -220,38 +220,13 @@
  .travel-ticket,.ink-stamp,.receipt .details{animation:none}
 }
 
-.mobile-filter,.sig-short{display:none}
-.legend .siglegend{display:inline-flex;align-items:center}
-.listing .listtag,.listing .match-tags{display:inline-flex;vertical-align:middle;margin-right:4px}
-.listing .match-tags{flex-wrap:wrap}
-.listing .listtag .photoTag{margin:0}
-.listing .match-tags .offer-tap{min-height:26px}
 @media(max-width:740px){
- .layout .filters,.sig-long{display:none}
- .mobile-filter,.sig-short{display:inline}
- .legend{margin:0 0 8px;flex-wrap:nowrap;gap:6px}
- .legend .siglegend{font-size:13px;min-height:35px}
- .legend .mobile-filter{width:114px;min-width:78px;flex-shrink:1;background-color:white;font-size:14px;font-weight:700;padding:6px 3px;height:36px}
- .legend button{flex:none}
- .layout .promo{padding:7px 10px}
- .promo+.section{margin:11px 0 9px}
- main:has(.listgoods)>.hero{min-height:110px}
- main:has(.listgoods)>.hero .objective{padding:9px 12px}
- main:has(.listgoods)>.hero h1{margin:4px 0}
- .listing{padding:7px 8px;min-height:80px}
  .loyalty-board{margin-bottom:8px}
  .stamp-key{gap:3px;min-height:46px;padding-block:4px}
  .practiceoffers .stamp-key .shop-sign{font-size:13px;gap:4px}
  .fieldtip{font-size:13px;padding:6px 5px 6px 9px;margin-bottom:8px}
- .header+main:has(.listgoods){padding-top:9px}
 }
 @media(max-width:365px){
- .legend .offer-link{font-size:13px;padding:3px 5px}
- .legend .offer-link .ic{display:none}
- .legend .mobile-filter,.legend .siglegend{font-size:12px}
- .legend .mobile-filter{width:99px}
- .legend .siglegend{gap:3px}
- .legend .siglegend .sigheart{width:17px}
  .practiceoffers .stamp-key .shop-sign{font-size:11px;gap:2px}
 }
 
@@ -345,8 +320,6 @@
 }
 .stock-count.last-unit{background:#ffce5b;color:#331b12}
 .photo .stock-count{position:absolute;z-index:1;bottom:9px;right:9px;pointer-events:none}
-.listing .byline{flex-wrap:wrap;row-gap:5px}
-.listing .stock-count{font-size:13px;margin:2px 0}
 .logo,.brand .logo{display:block;width:53px;height:auto;flex:none;transform:none}
 .brand,.draft-brand{display:inline-flex;align-items:center;gap:7px}
 .brand .display{white-space:nowrap;line-height:1}

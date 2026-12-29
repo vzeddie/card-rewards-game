@@ -213,6 +213,45 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('upgrade:0');assert.match(popup(),/4 PT per CR at Byte Shop & Cloudline/);
  input('buy:0');s=loadSave();assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
  input('next');assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
+ // Shelf operations do not reorder the engine's stock, consume rewards or change the cart.
+ {
+  const prior=s;
+  s=classicRun('SHELF',['Signature','Seasonal','Companion']);delete s.signaturePartners;
+  s.cal[0]={cat:2,rate:3};s.credits=20000;
+  s.cart=[{id:4,card:'Signature',v:false}];
+  const original=copy(s),projected=preview(s);
+  assert.equal(merchantStatus(projected,'Evergreen').state,'ready');
+  assert.match(product(findDeal(s,5),projected),/pass-cue">×2/);
+  for(const mode of ['list','grid']){
+   input('layout:'+mode);input('filter:Hotels');
+   assert(app.innerHTML.includes('shelves '+mode));
+   assert.equal((app.innerHTML.match(/data-deal=/g)||[]).length,s.deals.filter(d=>d.cat===2).length);
+   for(const order of [1,-1,0]){
+    input('sort');
+    const ids=[...app.innerHTML.matchAll(/data-deal="(\d+)"/g)].map(m=>Number(m[1]));
+    assert.deepEqual(ids,s.deals.filter(d=>d.cat===2).sort((a,b)=>order*(a.price-b.price)).map(d=>d.id));
+   }
+   input('filter:All');
+  }
+  input('item:5');noChoice();
+  assert.match(popup(),/Pay with Signature · 4 PT\/CR/);
+  assert.match(popup(),/Pay with Seasonal · 5 PT\/CR/);
+  assert.match(popup(),/Pay with Companion · 2 PT\/CR/);
+  input('choose:Companion');assert.match(popup(),/×2.5 Evergreen loyalty/);input('close');
+  assert.deepEqual(s,original);
+  s.cart.push({id:5,card:'Companion'});
+  assert.match(shelfPass(findDeal(s,4),preview(s)),/attached.*#2/);
+  s=checkout(s).next;
+  assert.match(shelfPass(findDeal(s,4),preview(s)),/spent.*Used/);
+  // Two identical items reserve a bonus for that SKU only.
+  s=classicRun('BULK',['Trio']);
+  for(const id of [26,27])s.deals.push({id,img:id,cat:0,price:500,stock:4,shop:'Warehouse',title:'Bulk '+id});
+  s.cart=[26,26].map(id=>({id,card:'Trio'}));
+  assert.match(shelfPass(findDeal(s,26),preview(s)),/pass-cue">×2/);
+  assert.match(shelfPass(findDeal(s,27),preview(s)),/0 of 3 identical/);
+  input('item:27');assert.match(popup(),/0 \/ 3 identical/);input('close');
+  s=prior;render();
+ }
  // Preserve the original partners and unpaid purchases of a pre-update save.
  s=classicRun('ROAM');delete s.signaturePartners;s.cart=[{id:4,card:'Signature',v:false}];save();s=loadSave();
  assert(preview(s).rows[0].stamps.extra);
@@ -723,5 +762,16 @@ function checkPaper(cart){
  vm.runInContext('cartAdded({rows:[{id:0,kind:"Fruit",card:"Trio",note:"",details:[]}]},{})',page);
  assert.match(nodes.notice.textContent,/Added Fruit/);
  assert.equal(landings.length,3);
+}
+{
+ let calls=0;
+ context.target={animate(){calls++},querySelector(){return this}};
+ context.window.matchMedia=()=>({matches:true});
+ const accents='pressMark(target);inkStamp(target);turnOffer(target);';
+ vm.runInContext(accents,context);
+ assert.equal(calls,0);
+ context.window.matchMedia=()=>({matches:false});
+ vm.runInContext(accents,context);
+ assert.equal(calls,4);
 }
 console.log('Cart feedback, flight cleanup and reduced motion passed');

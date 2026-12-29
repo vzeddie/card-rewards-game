@@ -100,7 +100,7 @@ function weeklyOffers(fromCart=false){
  const left=PROMO_CAP-u.cap;
  const meter=(value,max)=>'<meter min="0" max="'+max+'" value="'+value+'" aria-label="Bonus credits remaining"></meter>';
  const summary='<div class="week-summary">'+
-  row('<b>'+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
+  row('<b>'+categoryMark(promo.cat)+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
   meter(left,PROMO_CAP)+small(cr(left)+' of '+cr(PROMO_CAP)+' left across all cards')+
   '<p><b>'+tripOf(x).name+'</b> · '+pts(tripOf(x).goal)+' by the end of week 4</p>'+
   (x.voucher?small('Gold voucher ×1.5 · '+x.voucher+' available'):'')+'</div>';
@@ -139,7 +139,7 @@ function weeklyOffers(fromCart=false){
  }).join('');
  const shops=runShops(s).map(m=>{
   const {caption,state,count,spent}=merchantStatus(cart,m);
-  return row('<span class="row">'+merchantSign(m)+(spent?'':punches(m,count))+'</span>',caption,'week-loyal '+state);
+  return btn('loyal:'+m,merchantSign(m)+(spent?'':punches(m,count))+'<span>'+caption+'</span>','plain week-loyal '+state);
  }).join('');
  dialog('Week '+x.week+' guide',
   (s.cart.length?'<b>Includes '+s.cart.length+' unpaid item'+(s.cart.length===1?'':'s')+' in checkout order.</b>':'')+
