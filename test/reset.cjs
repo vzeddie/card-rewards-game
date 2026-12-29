@@ -177,7 +177,7 @@ console.log('Five-stop save, completion, standard scoring, replay and single-tri
 const demo='?dev=1&preview=endless';
 profile(demo)(`
  assert(vacationDemo);assert.equal(s.phase,'upgrade');assert.equal(s.trip,'island');
- assert.match(app.innerHTML,/Rare · Wallet Expansion/);
+ assert.match(app.innerHTML,/Rare · This run.*Wallet Expansion/);
  const i=upgrades(s).findIndex(o=>o.t==='expand');
  input('upgrade:'+i);assert(!s.expanded);input('close');assert(!s.expanded);
  input('upgrade:'+i);input('buy:'+i);

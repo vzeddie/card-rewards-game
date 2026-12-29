@@ -487,6 +487,7 @@ check('buy once per offer, stable after late reveal, replace at five, reset on p
   revealCard(expected);
   const take=j=>{
    const u=upgrades(s)[j],balance=s[u.unit],target=['rank','mod'].includes(u.t)?s.wallet[0]:undefined;
+   if(pocketFull(s,u.t))usePerk(s,s.voucher?'voucher':s.pocket[0]);
    buyUpgrade(s,j,target);
    eq(s[u.unit],balance-u.fee);eq(s.phase,'upgrade');eq(s.week,1);
    assert.throws(()=>buyUpgrade(s,j,target));
@@ -963,5 +964,96 @@ check('Jubilee counts the third matching Warehouse unit across carts, even with 
  const [third,fourth]=checkout(next).rows;
  eq(third.details[0][1],3300);eq(third.details.at(-1)[1],'×2');
  eq(fourth.details[0][1],1100);assert(!fourth.details.some(([k])=>k.includes(' loyalty')));
+});
+check('Seeded shop offers all 13 perks without duplicates, with two carry slots',()=>{
+ const seen=new Set();
+ for(let i=0;i<160;i++){
+  const s=newRun('RANDOM'+i,['Trio','Pocket'],'cruise','custom',[],true);
+  s.points=60000;end(s);
+  const list=upgrades(s).slice(2);
+  eq(new Set(list.map(a=>a.t)).size,3);
+  revealCard(s);eq(upgrades(copy(s)).slice(3),list);
+  for(const [j,o] of list.entries()){
+   seen.add(o.t);
+   if(pocketFull(s,o.t)){
+    const prior=copy(s);
+    assert.throws(()=>buyUpgrade(s,j+3));eq(s,prior);
+    usePerk(s,s.voucher?'voucher':s.pocket[0]);
+   }
+   buyUpgrade(s,j+3,upgradeTargets(s,o.t)?.[0]);
+   assert(pocketCount(s)<=2);
+  }
+  const effects=list.filter(o=>o.week).map(o=>o.t);
+  advance(s);eq(s.u.active||[],effects);
+  end(s);advance(s);assert(!s.u.active);
+  s.points=TARGET;s.phase='done';
+  const next=continuePassport(s);eq(next.pocket,s.pocket);eq(next.voucher,s.voucher);
+ }
+ eq(seen.size,13);
+ const old=newRun('OLD',['Trio'],'cruise','custom',[],false,4);end(old);
+ eq(upgrades(old).at(-1).t,'voucher');
+});
+check('BOGO is a separate zero-spend swipe and never burns a ready stamp reward',()=>{
+ const x=newRun('JOY61',['Trio','Signature']);x.pocket=['bogo'];x.signaturePartners=['Orchard'];
+ const d=findDeal(x,0),qty=d.stock;x.credits=d.price;
+ x.cart=[{...line(0),pair:true},{...line(0,'Signature'),free:true}];
+ const before=copy(x),q=preview(x);eq(x,before);
+ const {rows,next}=checkout(x);eq(q.rows,rows);
+ eq([rows[1].pts,rows[1].cr,next.credits,next.loyal.Orchard.count],[0,0,0,3]);
+ eq(next.pocket,[]);eq(findDeal(next,0).stock,qty-2);
+ assert.throws(()=>preview(x,[x.cart[1]]));assert.throws(()=>preview(x,[x.cart[0],{...x.cart[1],id:1}]));
+ x.loyal.Orchard={count:2,spent:false};assert(!checkout(x).next.loyal.Orchard.spent);
+ x.credits=5000;findDeal(x,6).stock=2;
+ x.cart=x.cart.map(a=>({...a,id:6}));eq(checkout(x).next.loyal.Mirage.count,Math.min(2500,findDeal(x,6).price));
+});
+check('Scale combines stock into one discounted charge and one stamp. Restock recovers opening quantity',()=>{
+ const x=newRun('SCALE',['Trio']);x.pocket=['scale','restock'];
+ const d=findDeal(x,0),n=d.stock;
+ assert.throws(()=>usePerk(x,'restock',0));
+ const r=transact(x,{...line(0),scale:n});
+ eq(r.cr,-Math.round(.9*n*d.price));eq(d.stock,0);eq(x.loyal.Orchard.count,1);
+ usePerk(x,'restock',0);eq(d.stock,n);eq(x.pocket,[]);
+ assert.throws(()=>usePerk(x,'restock',0));
+ const w=fixture(['Trio']);w.pocket=['scale'];w.deals.push({id:26,img:26,shop:'Warehouse',price:500,stock:4,cat:0,title:'Pantry'});
+ const bulk=transact(w,{...line(26),scale:4});eq(bulk.pts,10800);assert(w.loyal.Warehouse.spent);
+});
+check('Counterfeit + Double Dip rewards both cards on face value with one vendor and promotion',()=>{
+ const x=fixture(['Summit','Crown'],2);x.pocket=['fake','dip'];
+ x.u.used=['Summit','Crown'];x.credits=1600;findDeal(x,5).price=3200;
+ x.loyal.Evergreen={count:2,spent:false};
+ const bad={...line(5,'Summit'),dip:'Summit',fake:true},before=copy(x);
+ assert.throws(()=>transact(x,bad));eq(x,before);
+ const r=transact(x,{...bad,dip:'Crown'});
+ eq(r.pts,(3200*8+2000*3)*2*1.5);eq(r.cr,-1600);eq(x.credits,0);
+ eq(x.u.cap,2000);assert(x.u.summit&&x.u.crown);eq(x.pocket,[]);
+ const vip=fixture(['Trio','Signature']);vip.pocket=['dip'];
+ vip.loyal.Regent={count:5000,spent:true};
+ vip.deals.push({id:36,img:36,title:'Garden suite',price:1900,shop:'Regent',stock:2,cat:2});
+ eq(transact(vip,{...line(36),dip:'Signature'}).pts,1900*(2+2+2));
+ const y=fixture(['Trio']);y.pocket=['fake'];findDeal(y,6).price=2600;
+ eq(transact(y,{...line(6),fake:true}).cr,-1300);eq(y.loyal.Mirage.count,2500);
+});
+check('Another resets redeemed programs only and cannot refresh a second vendor',()=>{
+ const x=fixture(['Trio']);x.pocket=['another'];x.loyal.Mirage={count:1200,spent:false};
+ assert.throws(()=>usePerk(x,'another','Mirage'));eq(x.pocket,['another']);
+ x.loyal.Orchard={count:3,spent:true};usePerk(x,'another','Orchard');
+ play(x,0);eq(x.loyal.Orchard.count,1);eq(x.loyal.Mirage.count,1200);
+ assert.throws(()=>usePerk(x,'another','Orchard'));
+});
+check('Weekly conditions settle once after all checkouts, before booking, excluding debt and exchanges',()=>{
+ const x=fixture(['Trio'],0);x.u.active=['opportunity','capitalism'];x.credits=1049;
+ function paid(s,id){s.cart=[line(id)];return checkout(s).next}
+ const y=paid(paid(x,0),1);eq(y.credits,99);
+ const bonus=Math.round(y.points/2);eq(weekReward(y),{pts:bonus,cr:190});
+ const miss=paid({...copy(y),credits:5000},2);eq(weekReward(miss).pts,0);
+ for(const credits of [-1,100])eq(weekReward({...y,credits}).cr,0);
+ y.week=4;y.points=TARGET-bonus;end(y);eq(y.credits,289);assert(booked(y));assert.throws(()=>end(y));
+});
+check('Shopping Spree builds to ×2 across payments and resets on any repeated category',()=>{
+ let x=fixture(['Trio']);x.u.active=['spree'];
+ for(const [i,id] of [0,2,4,7,8,2].entries()){
+  x.cart=[line(id)];const {rows,next}=checkout(x);
+  eq(rows[0].details.find(([k])=>k==='Shopping Spree')?.[1],[undefined,'×1.25','×1.5','×1.75','×2',undefined][i]);x=next;
+ }
 });
 console.log(checked+' rule groups passed');

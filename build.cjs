@@ -9,9 +9,9 @@ function data(file){
 const licenses=fs.readdirSync('assets').filter(name=>/^OFL.*\.txt$/.test(name))
  .sort().map(name=>'<!-- '+read('assets/'+name).trim()+' -->').join('\n');
 const html=read('src/index.html')
- .replace('/*styles*/',()=>read('src/look.css')+'\n'+read('src/interactions.css')+'\n'+read('src/signals.css')+'\n'+read('src/shelves.css')+'\n'+read('src/carousel.css')+'\n'+read('src/scenery.css'))
+ .replace('/*styles*/',()=>read('src/look.css')+'\n'+read('src/interactions.css')+'\n'+read('src/signals.css')+'\n'+read('src/shelves.css')+'\n'+read('src/carousel.css')+'\n'+read('src/scenery.css')+'\n'+read('src/perks.css'))
  .replace('//engine',()=>require('./scripts/engine.cjs'))
- .replace('//view',()=>['brands','ui','scenery','market-signals','shelves','quick-add','carousel','journeys','collection','rewards','ordering','checkout','coach','guide'].map(name=>read('src/'+name+'.js')).join('\n'))
+ .replace('//view',()=>['brands','perks','ui','scenery','market-signals','shelves','quick-add','carousel','journeys','collection','rewards','ordering','checkout','coach','guide'].map(name=>read('src/'+name+'.js')).join('\n'))
  .replaceAll(/@@([\w.]+)/g,(_,file)=>data(file))
  .replace('<!--license-->',()=>licenses);
 fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.html',html);

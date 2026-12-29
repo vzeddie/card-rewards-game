@@ -28,7 +28,7 @@ const family=c=>cards[c].family;
 const choose=offers=>policy==='randomStart'?offers[0]:policy==='second'?offers[1]:policy==='third'?offers[2]:priority.find(c=>offers.includes(c));
 function view(s){
  const {trip,week,phase,credits,points,raise,rank,bonus,loyal,signaturePartners,unlocks,u,voucher,wallet,navigatorUsed}=s;
- return {expanded:s.expanded,trip,week,phase,credits,points,raise,rank,bonus,loyal,signaturePartners,unlocks,u,voucher,wallet,navigatorUsed,
+ return {poolVersion:s.poolVersion,pocket:s.pocket,expanded:s.expanded,trip,week,phase,credits,points,raise,rank,bonus,loyal,signaturePartners,unlocks,u,voucher,wallet,navigatorUsed,
   deals:s.deals,cal:s.cal.map((p,i)=>visible(s,i)?p:null),exclusive:Object.fromEntries(wallet.map(c=>[c,s.exclusive[c]]))};
 }
 function step(z,i,c){
@@ -172,6 +172,7 @@ function decision(s,offers,early=policy==='earlyVoucher'){
   }else if(o.t==='voucher'){
    if(policy==='noVoucher'||s.voucher||(s.week<3&&(!early||s.trip==='cruise')))continue;score=16;
   }
+  if(!o.c&&!['expand','rank','mod','raise','voucher'].includes(o.t))continue;
   options.push({i,target,score});
  }
  return options.sort((a,b)=>b.score-a.score)[0];

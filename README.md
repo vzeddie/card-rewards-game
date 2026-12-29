@@ -16,7 +16,7 @@ Scoring is the same on every trip, including Endless Vacation. The destination s
 
 Passport and Single trip use the same goals. Unfinished months use the current targets. Completed months and recent results keep their original targets.
 
-Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Market Influence, Signature partners and unused vouchers travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
+Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Market Influence, Signature partners and unused single-use perks travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
 
 ### Travel scenery
 
@@ -73,7 +73,7 @@ Arguments are profile, policy, first numeric seed, count, beam width and optiona
 
 The driver keeps the seed, hidden promotions, future inventory and unrevealed shop cards outside decisions. It reveals the free card before evaluating each shop. All proposed carts settle through the game and must reconcile with the ledger. The planner searches current stock, scores partial loyalty and retained credits heuristically and can make one midweek exchange. It puts one available voucher on the largest planned transaction. It does not optimize paid calendar changes, intentional standalone sales or future inventory.
 
-The benchmark stops after Island. The `earlyVoucher` policy uses adaptive decisions but considers buying vouchers from the first shop after Cruise instead of waiting for the third shop of each month. Only the wide policy buys Wallet Expansion. Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (starter family only), wide (broad wallet), economy (economic cards), noRank, noTrade, noBank, noRaise, noBoost, noVoucher, noPivot or noHold. The last eight change decisions without modifying rules. Use randomStart, second and third to force each displayed starter under the same shopping policy. Conditional results for later destinations exclude earlier losses. These policies measure achievable outcomes, not optimal play or human win rates.
+The benchmark stops after Island. Its shop policy still evaluates the original upgrades and skips the nine new perks. It cannot measure the value of the new combinations yet. The `earlyVoucher` policy uses adaptive decisions but considers buying vouchers from the first shop after Cruise instead of waiting for the third shop of each month. Only the wide policy buys Wallet Expansion. Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (starter family only), wide (broad wallet), economy (economic cards), noRank, noTrade, noBank, noRaise, noBoost, noVoucher, noPivot or noHold. The last eight change decisions without modifying rules. Use randomStart, second and third to force each displayed starter under the same shopping policy. Conditional results for later destinations exclude earlier losses. These policies measure achievable outcomes, not optimal play or human win rates.
 
 ## Index and unlocks
 
@@ -133,11 +133,25 @@ After weeks 1–3, buy any number of affordable offers, once each, or move on wi
 
 Card boost adds 1 PT per CR once per card per run. A sold or replaced card keeps its boost if you find it again. Family status applies to every held card in the family while you have at least two. It can be upgraded again in later shops. Locked offers stay in the shop and can become available if you buy a qualifying card there.
 
-Corner and Deli sell one inexpensive item each week. Normal card rates and promotions apply. They give no stamps or loyalty rewards.
+### Perk shop
 
-Jubilee earns 6 PT/CR on the purchase that triggers a reward, including Warehouse’s third identical item, the qualifying flight, cashback or VIP activation. Companion only boosts point multipliers. Pay the qualifying Circuit item in full first. The refund can fund later items in the same cart. Regent VIP applies before multipliers. These rewards trigger once per vendor each month.
+Each new run draws three different perks between weeks. A regular option has weight 6 and a rare option has weight 2 on each draw. Offers stay fixed when you reload, reveal a card or trade. Wallet Expansion still has its separate chance to appear. Existing runs and replays from earlier versions keep their original shop. The tutorial keeps its fixed offers.
 
-For a quick test, unlock all in the developer Index, then start a Custom Cruise with seed `PERKS30`, Trio, Companion and Jubilee. The first week includes Warehouse, Skyway, Circuit and Regent.
+Carry two single-use perks through trips and Endless Vacation, including Gold vouchers. Tap a saved perk to read its rules or discard it without a refund. Select item perks in the normal payment picker. Quick Add uses a regular payment. Removing an unpaid purchase restores the perk. To use Restock or Another, empty your cart and tap the saved perk in the market.
+
+| Perk | Price | Effect |
+|---|---:|---|
+| BOGO | 1,200 PT | Choose a card for each of two identical items. The second costs 0 CR, earns no PT and can add stamps. A ready multiplier waits for a paid item. Removing the first removes both. |
+| Economies of Scale | 1,500 PT | Pay 90% for all remaining copies (at least two) as one purchase. One stamp, but Warehouse counts each unit. |
+| Another | 1,800 PT | Reset a redeemed vendor program to zero. This also ends active VIP status at that vendor. |
+| Counterfeit · rare | 4,000 PT | Pay half for one item and earn on its full price, including spending thresholds. |
+| Restock | 1,500 PT | Restore one item to its opening stock for the week. |
+| Double Dip · rare | 5,000 PT | Earn on two different cards. Charge once and apply the shared promotion and vendor program once. Can combine with Counterfeit. |
+| Gold voucher | 5,500 PT | Multiply one purchase by 1.5. |
+
+Week perks start at the next payday, last across all checkouts that week and take no slots. Capitalism (2,500 PT) refunds 20% of item spending, rounded down, if you finish with 0–99 CR. Opportunity (3,500 PT) awards an extra 50% of purchase points at week end if you bought only in the promoted category. Shopping Spree (3,000 PT) rewards consecutive distinct categories at ×1, ×1.25, ×1.5, ×1.75 and ×2. Repeating a category starts a new chain. Weekly payouts settle before the trip goal check.
+
+Try Custom Mode on the Cruise with seed `JOY61` and Trio, Signature and Seasonal. Pay for Alpine cabin with Seasonal for 10,000 PT. End the week and buy Counterfeit, BOGO and Shopping Spree for 8,200 PT total. In week two, use Trio for Market haul and put its free BOGO copy on Signature. Orchard is a partner on this seed.
 
 After weeks 1–3, tap the gray third slot to reveal one extra card in each shop. Unused reveals do not carry forward. The reveal is free and the card costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Check the upcoming promotion above the cards and the next week’s budget below the upgrades. That budget includes your remaining credits and next payday. Start the next week when finished.
 

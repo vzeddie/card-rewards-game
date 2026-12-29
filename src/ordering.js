@@ -31,7 +31,7 @@ function cartList(rows){
   const clues=cartClues(r,rows,prior,after);prior=after;
   return '<div class="sortrow"><div class="grow col orderline">'+
    '<div class="row">'+thumb(r.id)+'<div class="grow">'+merchantSign(r.shop)+'<b class="line-name">'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+'</div></div>'+
-   stampOnLine(r,rows,i)+clues+
+   perkReceipt(r)+stampOnLine(r,rows,i)+clues+
    '<div class="row lineactions">'+
    btn(prefix+'remove:'+i,'Remove','link danger',false,'Remove #'+(i+1)+' '+r.kind)+
    (inGuide&&!guide.past.length?'':btn(prefix+'edit:'+i,'Edit payment','link',false,'Edit payment for #'+(i+1)+' '+r.kind))+
@@ -49,7 +49,7 @@ function miniCart(cart){
   if(r.cashback||r.vip)focus.unshift(r.cashback?'+'+cr(r.cashback)+' back':'VIP active');
   if(setup)focus.unshift(merchName(r.shop)+' ready');
   return '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
-   tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+
+   perkReceipt(r)+tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+
    btn('sidebar-remove:'+i,ic('trash'),'sidebar-remove',false,'Remove #'+(i+1)+' '+r.kind)+'</div>';
  }).join('')+'</div>';
 }
@@ -59,7 +59,10 @@ function withoutLine(state,arg){
  const i=Number(arg);
  if(state.phase!=='shop'||!Number.isInteger(i)||String(i)!==arg||!state.cart[i])return null;
  const cart=state.cart.slice();
- cart.splice(i,1);
+ if(cart[i].free&&cart[i-1]?.pair){
+  cart[i-1]={...cart[i-1]};delete cart[i-1].pair;
+ }
+ cart.splice(i,cart[i].pair?2:1);
  try{preview(state,cart)}catch{return null}
  return cart;
 }
