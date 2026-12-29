@@ -296,7 +296,7 @@ function nav(mobile=false){
 const progress=(val,max)=>'<div class="progress" role="progressbar" aria-label="Trip points" aria-valuenow="'+Math.min(max,val)+'" aria-valuemin="0" aria-valuemax="'+max+'"><div style="width:'+Math.min(100,val/max*100)+'%"></div></div>';
 function hero(){
  const dest=tripOf(s);
- return '<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+overdraftHint(s)
+ return '<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+scenery.panel(s,'vista')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+overdraftHint(s)
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
 // Use the same cart-aware status for a peek, a single card and the full grid.
@@ -735,7 +735,7 @@ function upgradeDialog(i,target){
 }
 function recap(){
  const won=s.points>=tripOf(s).goal,tx=s.log.filter(r=>r.card),best=tx.slice().sort((a,b)=>b.pts-a.pts)[0],nets=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
- return '<div class="endcard box '+(s.trip==='resort'?'island':'')+'">'+(s.vacation?vacationArt(s.vacation,'scene'):'<div class="scene"></div>')+'<div class="gutter col">'+
+ return '<div class="endcard box '+(s.trip==='resort'?'island':'')+'">'+scenery.panel(s,'scene')+'<div class="gutter col">'+
  (won?ticketArt(tripOf(s),true):'')+
  '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':s.vacation?'Vacation '+s.vacation+' ended':s.campaign?'Passport run ended':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
  '<p>'+(won?pts(s.points-tripOf(s).goal)+' above goal.'+(nextStop(s)?' All points reset at the next stop.':''):pts(tripOf(s).goal-s.points)+' short of the trip.')+'</p>'+connection()+'<h3>Net points per week</h3><div class="plots">'+nets.map((n,i)=>'<div class="plot">Week '+(i+1)+'<div><div style="width:'+Math.max(0,n)/Math.max(1,...nets)*100+'%"></div></div><b>'+money(n)+'</b></div>').join('')+'</div>'+
@@ -747,6 +747,7 @@ function welcomePage(){
    '<div class="row gutter">'+btn('new','New Game (5 Trips)','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
+ scenery.update(s);
  finishFlight?.();
  cancelCardDrag();
  if(tab==='index'){

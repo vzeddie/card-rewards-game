@@ -18,6 +18,10 @@ Passport and Single trip use the same goals. Unfinished months use the current t
 
 Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Signature partners and unused vouchers travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
 
+### Travel scenery
+
+Each Passport stop has its own illustrated backdrop. Endless Vacation follows the six postcards from overwater bungalows through the lunar resort, with a new sky and star pattern each time the sequence repeats. The artwork follows the destination independently of the market seed. Turn on reduced motion on your device to keep the scenes still.
+
 ### Endless Vacation
 
 Book Private Island at the end of a Passport to retire or continue with your build. A missed vacation ends the run and preserves the Passport win. Each new four-week month carries the ordinary Passport benefits and starts a new seeded market. The Passport records the furthest vacation reached and the furthest booked separately. Recent runs keep one entry for the whole campaign.

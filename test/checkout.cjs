@@ -5,14 +5,39 @@ const code=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8').spl
 const data=new Map();
 const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
 const element={querySelector:()=>null,showModal(){this.open=true},close(){this.open=false}};
-const elements={'starter-options':{},seed:{value:'DRAFT8'},app:{...element,querySelector:()=>({focus(){}})},panel:{...element,querySelector:sel=>sel==='[data-do="start"]'?{}:null},notice:{}};
-const document={getElementById:id=>elements[id],addEventListener(){},createTreeWalker:()=>({nextNode:()=>false})};
+const elements={scenery:{dataset:{},style:{setProperty(){}}},'starter-options':{},seed:{value:'DRAFT8'},app:{...element,querySelector:()=>({focus(){}})},panel:{...element,querySelector:sel=>sel==='[data-do="start"]'?{}:null},notice:{}};
+const document={body:{style:{setProperty(){}}},getElementById:id=>elements[id],addEventListener(){},createTreeWalker:()=>({nextNode:()=>false})};
 const window={location:{reload(){}},scrollTo(){},addEventListener(){}};
 const context=vm.createContext({checkPaper,localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
 new vm.Script(code).runInContext(context);
 const samples=vm.runInContext(String.raw`(()=>{
  const classicRun=(seed,wallet,trip,mode)=>newRun(seed,wallet,trip,mode,classicPool);
  const popup=()=>panel.innerHTML;
+ // Follow the Passport and the postcard rotation, including later cycles.
+ const layer=$('scenery');
+ for(const trip of itinerary){
+  scenery.update({trip});
+  assert.equal(layer.dataset.kind,trip);
+  assert.match(layer.innerHTML,/id="trip-poster"/);
+  if(['tour','rail','island'].includes(trip))assert.match(scenery.panel({trip},'vista'),/#trip-poster/);
+ }
+ const views=['lagoon','alpine','blossom','aurora','orbit','moon'];
+ assert.equal(views.length,vacationViews.length);
+ views.forEach((kind,i)=>{
+  const trip={trip:'vacation',vacation:6+i};
+  scenery.update(trip);
+  assert.equal(layer.dataset.kind,kind);
+  const first=layer.innerHTML;
+  layer.innerHTML='untouched';
+  scenery.update(trip);
+  assert.equal(layer.innerHTML,'untouched');
+  scenery.update({...trip,vacation:trip.vacation+views.length});
+  assert.equal(layer.dataset.kind,kind);
+  assert.notEqual(layer.innerHTML,first);
+  scenery.update(trip);
+  assert.equal(layer.innerHTML,first);
+ });
+ scenery.update(s);
  const noChoice=()=>{
   assert.doesNotMatch(popup(),/ticket effects|ticket quote|tender selected/);
   assert.match(popup(),/data-do="add" disabled/);
@@ -562,7 +587,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   const e={pointerId:8,button:0,isPrimary:true,target:slot,clientX:180,clientY:80};
   const out={...e,clientX:33};
   const mock={style:{},setAttribute(){},classList:{toggle(){}},remove(){}};
-  document.createElement=()=>mock;document.body={append(){}};
+  document.createElement=()=>mock;document.body.append=()=>{};
   startCardDrag(e);moveCardDrag({...e,clientX:182});dropCard(e);
   assert(!panel.open);assert(!ignoreDragClick);
   startCardDrag(e);moveCardDrag(out);cancelCardDrag();dropCard(out);assert(!panel.open);
@@ -570,7 +595,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   startCardDrag(e);moveCardDrag(out);dropCard(out);
   assert.match(popup(),/Sell Reserve\?/);assert.deepEqual(s,beforeSale);
   assert(ignoreDragClick);assert(!cardDrag);ignoreDragClick=false;
-  delete document.createElement;delete document.body;
+  delete document.createElement;delete document.body.append;
  }
  input('confirm-sale:Reserve');input('confirm-sale:Reserve');
  assert.deepEqual(s.wallet,['Trio','Exchange']);assert.equal(s.credits,6150);
@@ -911,7 +936,7 @@ function checkPaper(cart){
  const nodes={...elements,app:{...element},notice:{}};
  const parcel=()=>({style:{},setAttribute(){},animate(frames){flight.frames=frames;return flight},
   remove(){removed.push(this)}});
- const screen={...document,getElementById:id=>nodes[id],createElement:parcel,body:{append(){}}};
+ const screen={...document,getElementById:id=>nodes[id],createElement:parcel,body:{...document.body,append(){}}};
  let reduced=false;
  const page=vm.createContext({document:screen,window:{...window,innerHeight:800,matchMedia:()=>({matches:reduced})},
   localStorage:{getItem:()=>null,setItem(){}},NodeFilter:{},setTimeout(){},clearTimeout(){}});
@@ -967,7 +992,7 @@ console.log('Cart feedback, flight cleanup and reduced motion passed');
  mobile.getBoundingClientRect=()=>({width:125,height:37,top:50+parseFloat(tray.style.top||0),bottom:87,left:195});
  tray.querySelector=q=>q===key?mobile:piece('notes');
  const screen={...document,getElementById:id=>id==='app'?root:elements[id],
-  createElement:()=>piece('flight'),body:{append(el){routes.push(el)}}};
+  createElement:()=>piece('flight'),body:{...document.body,append(el){routes.push(el)}}};
  const page=vm.createContext({document:screen,window:{...window,innerHeight:800,innerWidth:1000,
   addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k),matchMedia:()=>({matches:reduced})},
   localStorage:{getItem:()=>null,setItem(){}},NodeFilter:{},setTimeout(){},clearTimeout(){}});

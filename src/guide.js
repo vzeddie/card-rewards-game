@@ -179,6 +179,7 @@ function repairLesson(m,back){
  btn('learn:recover','Review week '+w+(back.stage==='cart'?' cart':' upgrades'),'big fit yellow')+btn('learn:exit',fullLabel(),'fit')+'</div>';
 }
 function paintLesson(top=false){
+ scenery.update({trip:'resort'});
  const m=practiceModel(guide),stage=guide.stage,done=stage==='done';
  const header='<header class="header"><div class="bar page row"><div class="brand learnbrand">'+wordmark+'</div>'+
  btn('learn:options',ic('list')+'Weeks','lessonbutton')+btn('learn:exit',done?fullLabel():'Skip tutorial','leavebutton')+'</div></header>';
