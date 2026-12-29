@@ -1910,14 +1910,19 @@ button.week-loyal>span:last-child{margin-left:auto}
 
 /* Travel posters sit outside #app so their motion survives every cart edit. */
 body{background:#181639;--travel-ink:#25224b}
-#scenery{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;contain:strict}
+/* Keep the poster and its crop stable when mobile browser bars slide in or out. */
+#scenery{
+ position:fixed;inset:0 0 auto;height:100vh;height:100lvh;
+ overflow:hidden;pointer-events:none;z-index:-1;contain:strict;
+ container:poster / size;transform:translateZ(0)
+}
 #scenery>svg{display:block;position:absolute;width:100%;height:100%;filter:var(--sky-filter,none)}
 #scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 4%,#18123657 30% 70%,transparent 96%)}
 /* Keep a circular horizon and enough of the scenery in narrow gutters. */
-@media(max-aspect-ratio:6/5){
+@container poster (max-aspect-ratio:6/5){
  #scenery>svg{width:150%;right:0}
 }
-@media(max-aspect-ratio:4/5){
+@container poster (max-aspect-ratio:4/5){
  #scenery>svg{width:245%;right:-6%}
  #scenery[data-kind="orbit"]>svg,#scenery[data-kind="resort"]>svg{right:auto;left:-5%}
  #scenery:after{background:#18123633}
