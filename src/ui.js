@@ -29,7 +29,18 @@ const ic=k=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" 
 const symbol=(content,cls='glyph')=>'<svg class="'+cls+'" aria-hidden="true" viewBox="0 0 32 32" stroke="#211d43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
 const coin=symbol('<circle cx="16" cy="16" r="14" fill="#f4a734"/><circle cx="15" cy="14.5" r="12.5" fill="#ffdb54"/><path d="M19 10a6 6 0 1 0 0 9" stroke-width="3" fill="none"/><path d="M6 12l3-5" stroke="#fffbc0"/>');
 const star=symbol('<path fill="#a486fd" d="m16 2 4.8 8.8 10 2-7 7.5 1.2 10-9-4.6-9 4.6 1.3-10-7-7.5 10-2Z"/><path d="M16 7l-2.8 6-6.2 1" stroke="#fff" fill="none"/>');
-const logo=symbol('<path fill="#ffbd3d" d="M3 9h26l2 19-4 2H5l-4-2z"/><path d="M3 9h24l-1 19H2Z" fill="#ffdc5b"/><path fill="none" d="M9 12V7a6 6 0 0 1 12 0v5"/><path fill="#fff" d="M14 13l2.1 4 4.9.8-3.5 3.5.6 4.4-4.1-2.2-4.1 2.2.7-4.4L7 17.8l4.8-.8Z" stroke-width="1.6"/>','logo');
+// One vector mark for the wordmark, welcome screen and browser tab.
+const logo='<svg class="logo" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="-5 0 118 90" stroke="#211d43" stroke-width="4" stroke-linejoin="round">'+
+ [-39,0,39].map((angle,i)=>'<g transform="rotate('+angle+' 54 71)">'+
+  '<rect x="33" y="6" width="42" height="66" rx="7" fill="'+['#60e7c1','#ac93ff','#ffd259'][i]+'"/>'+
+  '<path d="M39 13h20" stroke="#fff" stroke-opacity=".75" stroke-linecap="round"/>'+
+  '<rect x="40" y="19" width="16" height="12" rx="3" fill="#fff2ae" stroke-width="2.7"/>'+
+  '<path d="M45 19v12m6-12v12M40 25h5m6 0h5" stroke-width="1.7"/>'+
+  '<path d="M42 38v21m7-21v10" stroke-linecap="round"/>'+
+  '<circle cx="62" cy="55" r="6" fill="#f06b8b" stroke-width="2"/><circle cx="62" cy="62" r="6" fill="#fff9ee" stroke-width="2"/></g>').join('')+'</svg>';
+const wordmark=logo+'<span class="display">Swipe &amp; <span>Scheme</span></span>';
+const favicon=$('game-icon');
+if(favicon)favicon.href='data:image/svg+xml,'+encodeURIComponent(logo);
 const basket=symbol('<path d="M2 12h28l-4 16H6Z" fill="#b3a3fa"/><path d="M6 20h21l-1 8H6Z" fill="#8672cf" stroke="none"/><path d="M2 12h28v4H2z" fill="#efeaff"/><path d="M9 13l5-9m9 9-5-9M10 20l1 4m5-4v4m6-4-1 4" fill="none"/>','bigicon');
 const btn=(a,t,cl='',disabled=false,label='')=>'<button type="button" class="'+cl+'" data-do="'+a+'" '+(disabled?'disabled ':'')+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>';
 const row=(a,b,cl='')=>'<div class="spread '+cl+'"><div>'+a+'</div><div>'+b+'</div></div>';
@@ -147,10 +158,17 @@ function readStored(raw){
  }
  return d;
 }
+function upgradePool(run){
+ if(run&&typeof run==='object'&&!run.poolVersion){
+  run.unlocks=classicPool.concat(Array.isArray(run.unlocks)?run.unlocks:[]);
+  run.poolVersion=2;
+ }
+ return run;
+}
 let recent=[];
 try{
  const data=readStored(localStorage.getItem(storage+'-recent'));
- if(Array.isArray(data))recent=data.filter(r=>r&&/^[A-Z0-9-]{1,18}$/.test(r.seed)&&
+ if(Array.isArray(data))recent=data.map(upgradePool).filter(r=>r&&/^[A-Z0-9-]{1,18}$/.test(r.seed)&&
   Array.isArray(r.starters)&&[1,3].includes(r.starters.length)&&r.starters.every(c=>runCards(r.unlocks).includes(c))&&
   Array.isArray(r.totals)&&r.totals.length===4&&r.totals.every(Number.isFinite)&&Number.isFinite(r.points)&&Number.isFinite(r.exchanges)).slice(0,3);
 }catch{}
@@ -158,7 +176,7 @@ function recordRun(){
  recordTrip();
  const totals=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
  if(nextStop(s))return;
- recent.unshift({campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
+ recent.unshift({poolVersion:2,campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
  recent=recent.slice(0,3);
  try{localStorage.setItem(storage+'-recent',JSON.stringify(recent))}catch{}
 }
@@ -170,7 +188,7 @@ function pastRuns(){
 }
 
 const freshSeed=()=>Math.floor(100000+Math.random()*900000).toString();
-function loadSave(){try{let d=readStored(localStorage.getItem(storage));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>runCards(d.unlocks).includes(c))){delete d.pins;if(d.signaturePartners)d.signaturePartners=drawPartners(d.seed);d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return {...newRun(freshSeed()),needsWallet:true}}
+function loadSave(){try{let d=upgradePool(readStored(localStorage.getItem(storage)));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>runCards(d.unlocks).includes(c))){delete d.pins;if(d.signaturePartners)d.signaturePartners=drawPartners(d.seed);d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return {...newRun(freshSeed()),needsWallet:true}}
 let s=loadSave(),tab='shop',filter='All',draft,queued,muted=false,stored=true,audioCtx,toastTimer;
 try{muted=localStorage.getItem(storage+'-mute')==='1'}catch{}
 function save(){try{updateProfile();localStorage.setItem(storage,JSON.stringify(s));stored=true}catch{stored=false}}
@@ -266,7 +284,7 @@ function walletPocket(cart,mini=false){
    walletItem(c,cart))+'</div>').join('');
  return '<div class="wallet-display'+(mini?' compact-wallet':'')+'">'+
   '<div class="wallet-case" role="group" aria-label="Cards in your wallet"'+(selling?' data-selling':'')+'>'+
-   '<div class="wallet-panel">'+slots+'<div class="wallet-front"><span aria-hidden="true">PerkMart</span>'+
+   '<div class="wallet-panel">'+slots+'<div class="wallet-front"><span aria-hidden="true">Swipe &amp; Scheme</span>'+
    (selling?sellButton('leather-tag'):'')+'</div></div></div>'+
   '<div class="wallet-notes">'+notes+'</div><div class="wallet-actions">'+
   (selling?small('Drag a card out to sell or tap it for details.'):'')+allBonuses()+'</div></div>';
@@ -401,21 +419,24 @@ const ptChip=n=>'<span class="unit points">'+n+'</span>';
 function viewControl(){
  return '<div class="mode" role="group" aria-label="Weekly deals layout">'+['grid','list'].map(k=>'<button class="plain" aria-label="'+(k==='grid'?'Grid':'List')+' view" aria-pressed="'+(layout===k)+'" data-do="layout:'+k+'">'+ic(k)+'</button>').join('')+'</div>';
 }
+function stockLabel(n){
+ return n?'<span class="stock-count'+(n===1?' last-unit':'')+'">'+n+' left</span>':'';
+}
 function product(d,x){
  const stock=findDeal(x.next,d.id).stock,afford=d.price<=spendingPower(x.next),feat=s.cal[s.week-1].cat===d.cat&&x.next.u.cap<PROMO_CAP;
  const matches=dealOffers(d,x.next);
  let t=!stock?(d.stock?'In cart':'Sold out'):feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
  const ribbon=t?'<span class="photoTag '+(!stock?'gone':'event')+'">'+t+'</span>':'';
- const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold',stock&&!afford?'view-only':'',!stock,'Choose '+d.title);
+ const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold',stock&&!afford?'view-only':'',!stock,'Choose '+d.title+', '+stock+' left');
  const tagPrice='<div class="row price">'+coin+money(d.price)+'</div>';
  const title=btn('item:'+d.id,'<h3>'+dealName(d)+'</h3>','plain itemtitle');
- const merchant='<div class="dealtext">'+merchantSign(d.shop)+(isSig(d)?sigLabel():'')+small((d.carried?'Held · ':'')+cats[d.cat]+' · '+stock+' left')+'</div>';
+ const merchant='<div class="dealtext">'+merchantSign(d.shop)+(isSig(d)?sigLabel():'')+small((d.carried?'Held · ':'')+cats[d.cat])+'</div>';
  if(layout==='list')return '<article class="listing '+(!stock?'disabled':'')+'">'+
- btn('item:'+d.id,thumb(d.id),'plain listthumb',false,'Inspect '+d.title)+
- '<div class="grow">'+title+'<div class="byline">'+merchant+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+matches+'</div>'+
+ btn('item:'+d.id,thumb(d.id),'plain listthumb',false,'Inspect '+d.title+', '+stock+' left')+
+ '<div class="grow">'+title+'<div class="byline">'+merchant+stockLabel(stock)+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+matches+'</div>'+
  '<div class="action">'+tagPrice+buy+'</div>'+'</article>';
  return '<article class="product '+(!stock?'disabled':'')+'">'+
- '<button data-do="item:'+d.id+'" aria-label="Inspect '+d.title+'" class="plain photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+art[d.img]+'">'+spr(d.img)+ribbon+'</button>'+
+ '<button data-do="item:'+d.id+'" aria-label="Inspect '+d.title+', '+stock+' left" class="plain photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+art[d.img]+'">'+spr(d.img)+ribbon+stockLabel(stock)+'</button>'+
  '<div class="body"><div class="byline">'+merchant+'</div>'+title+matches+
  '<div class="spread action">'+tagPrice+buy+'</div></div></article>';
 }
@@ -461,6 +482,10 @@ function cardProgress(c,x=s){
  }
  return ({Reserve:cr(income(x))+' per week',Trio:u.diverse?'Monthly bonus used':Object.keys(u.marks).length+' / 3 categories this month',Signature:u.partner?'Extra stamp used':'Extra stamp ready',Companion:u.companion?'Multiplier used':'Multiplier ready',Navigator:navigatorStatus(x),Summit:u.summit?'Big purchase used':'6 pts/cr ready',Crown:u.crown?'Sequence used':Math.min(2,u.used.length)+' / 2 setup cards used'})[c]||(u.converted?'Exchanged this week':cr(Math.round(value(x)))+' per exchange');
 }
+function missingFamily(f){
+ const available=runCards(s.unlocks).filter(c=>cards[c].family===f);
+ return available.length===2?available.filter(c=>!has(s,c)).join(' and '):'two '+f+' cards';
+}
 function showWallet(){
  const cart=preview(s),after=cart.next;
  return section('My wallet · '+s.wallet.length+'/5',exchangeButton('Exchange points','yellow'))+
@@ -472,7 +497,7 @@ function showWallet(){
  section('Merchant loyalty',tag('Once per month'))+
  '<p class="loyal-intro">Fill a stamp or spending target for a multiplier on the <b>next</b> purchase. Check each vendor for exceptions. Each merchant pays out once, even across different weeks.</p>'+
  '<div class="support">'+runShops(s).map(m=>merchantPass(cart,m)).join('')+'</div>'+
- section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+(runCards(s.unlocks).some(c=>milestones[c]&&cards[c].family===k)?'two '+k+' cards':familyMembers[k].filter(c=>!has(s,c)).join(' and ')))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
+ section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
 }
 function navigatorStatus(x){
  if(x.navigatorUsed)return 'Used this month';
@@ -678,7 +703,7 @@ function recap(){
  btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry',s.campaign?'Restart passport':'Replay seed','grow big')+btn('new','New run',nextStop(s)?'grow big':'grow big yellow')+'</div></div></div>'
 }
 function welcomePage(){
- return '<main class="page"><div class="hero"><div class="objective"><h1>PerkMart</h1><p>Pick a trip and build your wallet.</p></div></div>'+
+ return '<main class="page"><div class="hero"><div class="objective"><h1 class="brand">'+wordmark+'</h1><p>Pick a trip and build your wallet.</p></div></div>'+
    '<div class="row gutter">'+btn('new','New run','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
@@ -692,12 +717,12 @@ function render(top=false){
  if(s.phase==='upgrade'&&tab==='shop')tab='gift';
  if(s.phase==='done'&&tab==='shop')tab='done';
  const projecting=s.cart.length>0&&tab==='shop';
- let header='<header class="header"><div class="bar page row">'+btn('tab:shop',logo+'<span class="display">PerkMart</span>','brand plain')+nav()+
+ let header='<header class="header"><div class="bar page row">'+btn('tab:shop',wordmark,'brand plain')+nav()+
  '<div class="bank"><div class="metric">'+coin+'<div><b>'+money(projecting?preview(s).next.credits:s.credits)+'</b>'+small(projecting?'After cart':'Credits')+'</div></div><div class="metric">'+star+'<div><b>'+money(s.points)+'</b>'+small(s.phase==='done'?'Final pts':'Points')+'</div></div></div>'+btn('menu',ic('menu'),'ghost',false,'Game menu')+'</div></header>';
  let page=tab==='shop'?market(preview(s)):tab==='cal'?calendar():tab==='wallet'?showWallet():tab==='receipt'?ledger():tab==='gift'?upgradeView():recap();
  app.innerHTML=header+'<main class="page">'+unlockNotice()+(tab==='shop'?hero():'')+
  (s.phase!=='shop'&&tab!=='done'&&tab!=='gift'?'<div style="margin-bottom:18px">'+btn('tab:shop',s.phase==='done'?'Run results':'Return to upgrades','yellow')+'</div>':'')+page+
- '<div class="foot"><span>Pre-alpha 0.8 · '+(s.mode==='draft'?'Draft':'Custom')+' · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
+ '<div class="foot"><span>Swipe &amp; Scheme · '+(s.mode==='draft'?'Draft':'Custom')+' · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
  markCurrencies(app);if(top)window.scrollTo(0,0)
 }
 function help(){
@@ -709,7 +734,7 @@ function help(){
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
  '<p>A colored ticket names the card with an offer on that deal. A <b>card offer</b> pays once on that card’s first purchase in its listed category each week. Tap a wallet card for its offer.</p>'+
  '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Some vendors use spending or matching items instead. Standard rewards double your next purchase there, bonuses included. Check progress in Wallet.</p>'+
- '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty, Crown and gold vouchers multiply your points after bonuses.</p>'+
+ '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
  '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. Between weeks you can buy each offer once or keep your balance. Stock expires each week. Navigator reveals all four promotions. Reserve one week per month. Navigator can use that reservation to change a future category for free. Reroll and Market Influence open between weeks. Rates stay fixed and deals remain a surprise.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip='passport',prior){
@@ -747,14 +772,14 @@ function newDialog(reset=false,keep=false){
  const title=custom?'Choose any three · '+chosen.length+'/3':'Pick one of three';
  const hint=custom?'Tap a selected card to free a slot.':'Start with one card. Buy more cards or upgrades between weeks.';
  const replace=s.needsWallet?'':'<small>Starting a run replaces your current run.</small>';
- dialog('New run',row(small(devBuild?'Developer save':'Your collection'),btn('index:draft',ic('index')+'Index','link'))+config+row('<h3>'+title+'</h3>',custom?btn('shuffle','Deal three','link'):'')+
+ dialog('<span class="brand draft-brand">'+wordmark+'</span>',row(small(devBuild?'New run · Developer save':'New run'),btn('index:draft',ic('index')+'Index','link'))+config+row('<h3>'+title+'</h3>',custom?btn('shuffle','Deal three','link'):'')+
   small(hint)+'<div id="starter-options" class="col">'+starterButtons()+'</div>'+replace,
   btn('close','Cancel')+btn('start',draft.campaign?'Start passport':'Start month','yellow big',chosen.length!==(custom?3:1)),keep);
 }
 let walletExpanded=false;
 function goto(t,expanded=false){close();walletExpanded=expanded;tab=t;filter='All';save();render(true)}
 function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>PerkMart · Pre-alpha 0.8</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
 }
 function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}

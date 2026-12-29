@@ -50,7 +50,7 @@ const cards={
   'Spend 500 CR or more in one purchase on each of two cards this week. Crown can be one.',
   'Then earn 1.5× on your next Crown purchase of 3,000 CR or more. Once a week.')
 };
-const names=Object.keys(cards),families=[...new Set(names.map(c=>cards[c].family))];
+const classicNames=Object.keys(cards),families=[...new Set(classicNames.map(c=>cards[c].family))];
 const merchants={
  Orchard:{cat:0,goal:3},Noodle:{cat:1,goal:3},Evergreen:{cat:2,goal:2},Mirage:{cat:2,goal:2500,spend:true},Cloudline:{cat:3,goal:2},Byte:{cat:4,goal:2}
 };
@@ -70,9 +70,7 @@ function rng(seed,...tags){
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 function shuffle(r,a){let out=[...a];for(let i=out.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 const has=(s,c)=>s.wallet.includes(c);
-const familyMembers=Object.fromEntries(families.map(f=>[f,names.filter(c=>cards[c].family===f)]));
-// The original lists remain the complete starter pool. Unlock IDs live in the
-// profile, and each month (including its replays) takes a snapshot of that pool.
+// Unlocks are snapshotted when a run begins.
 const baseShops=Object.keys(merchants);
 const compact={5:['Villa day pass',1800],6:['Palace day spa',1550],7:['Island shuttle',2000],11:['Laptop rental',1650]};
 const branches={
@@ -102,37 +100,36 @@ const win=trip=>({hint:'Win '+(trip==='cruise'?'the ':'')+trips[trip].name+'.',t
  (s.phase==='done'&&(s.trip||'cruise')===trip&&s.points>=trips[trip].goal)});
 const milestones={
  Pivot:win('cruise'),Patron:win('resort'),Relay:win('tour'),
- Vault:{hint:'Fill all five wallet slots.',earned:s=>s.wallet.length===5},
+ Reserve:{earned:s=>s.wallet.length===5},
+ Dividend:{earned:s=>heldFamily(s,'Cycle').length>=2},
  Mosaic:{hint:'Hold one card from each family at once.',earned:s=>familyCount(s)===families.length}
 };
-// A family starts with two cards. The pair and trio awards plus the
-// independent milestone above make the five-card mastery goal reachable.
 const specialRates={};
 function unlockCard(name,family,count,tag,rate,condition,active){
  if(count)milestones[name]={hint:'Hold '+count+' '+family+' cards at once.',earned:s=>heldFamily(s,family).length>=count};
  cards[name]=def(family,tag,rate+' PT per CR '+condition,'2 PT per CR elsewhere.');
  specialRates[name]=(s,d,l,featured)=>active(s,d,l,featured)?rate:2;
 }
-unlockCard('Pocket','Foundation',2,'4× small buys',4,'on purchases of 500 CR or less',(_,d)=>d.price<=500);
+unlockCard('Pocket','Foundation',0,'4× small buys',4,'on purchases of 500 CR or less',(_,d)=>d.price<=500);
 unlockCard('Daybreak','Foundation',3,'4× opening buy',4,'on the first purchase of the week',s=>!s.u.previous);
 unlockCard('Mosaic','Foundation',0,'4× mixed wallet',4,'while holding at least four different families',s=>familyCount(s)>=4);
 unlockCard('Keystone','Foundation',5,'5× three allies',5,'while holding at least three Foundation cards',s=>heldFamily(s,'Foundation').length>=3);
-unlockCard('Echo','Cycle',2,'4× repeat item',4,'when repeating the previous item this week',(s,d)=>s.u.previous?.id===d.id);
+unlockCard('Echo','Cycle',0,'4× repeat item',4,'when repeating the previous item this week',(s,d)=>s.u.previous?.id===d.id);
 unlockCard('Flux','Cycle',3,'4× after exchange',4,'after exchanging points this week',s=>s.u.converted);
 unlockCard('Relay','Cycle',0,'4× switch cards',4,'when switching cards within the same category this week',(s,d)=>s.u.previous?.cat===d.cat&&s.u.previous.card!=='Relay');
 unlockCard('Orbit','Cycle',5,'6× return trip',6,'when returning to a category after one purchase outside it this week',(s,d)=>s.u.penultimate===d.cat&&s.u.previous?.cat!==d.cat);
-unlockCard('Scout','Affinity',2,'4× first visit',4,'on your first visit to each vendor this month',(_,d,l)=>!l.count&&!l.spent);
+unlockCard('Scout','Affinity',0,'4× first visit',4,'on your first visit to each vendor this month',(_,d,l)=>!l.count&&!l.spent);
 unlockCard('Regular','Affinity',3,'4× repeat visits',4,'at vendors with partial loyalty progress',(_,d,l)=>l.count>0&&l.count<merchants[d.shop].goal);
 unlockCard('Patron','Affinity',0,'5× after loyalty',5,'at vendors where you already redeemed loyalty this month',(_,d,l)=>l.spent);
 unlockCard('Jubilee','Affinity',5,'6× loyalty payout',6,'on the purchase that redeems loyalty, before doubling',(_,d,l)=>!l.spent&&l.count>=merchants[d.shop].goal);
-unlockCard('Eclipse','Solstice',2,'3× off promo',3,'outside the weekly promotion category',(_s,_d,_l,featured)=>!featured);
+unlockCard('Eclipse','Solstice',0,'3× off promo',3,'outside the weekly promotion category',(_s,_d,_l,featured)=>!featured);
 unlockCard('Afterglow','Solstice',3,'5× after cap',5,'in the promoted category if its weekly cap was already spent',(s,d,l,featured)=>featured&&s.u.cap>=PROMO_CAP);
 cards.Pivot=def('Solstice','Redirect this week','2 PT per CR','Change this week’s promotion category for free before the first purchase. Empty cart required. Once a week. Keeps the rate and your monthly reservation.');
 unlockCard('Equinox','Solstice',5,'6× promo switch',6,'in the promoted category right after a different category this week',(s,d,l,featured)=>featured&&!!s.u.previous&&s.u.previous.cat!==d.cat);
-unlockCard('Crest','Pinnacle',2,'4× last in stock',4,'on the last unit of an item',(_,d)=>d.stock===1);
-unlockCard('Vista','Pinnacle',3,'4× midrange',4,'on purchases from 1,500 through 2,499 CR',(_,d)=>d.price>=1500&&d.price<2500);
+unlockCard('Crest','Pinnacle',0,'4× last in stock',4,'on the last unit of an item',(_,d)=>d.stock===1);
+unlockCard('Vista','Pinnacle',0,'4× midrange',4,'on purchases from 1,500 through 2,499 CR',(_,d)=>d.price>=1500&&d.price<2500);
 unlockCard('Vault','Pinnacle',0,'4× full wallet',4,'on purchases of 1,000 CR or more with a full wallet',(s,d)=>s.wallet.length===5&&d.price>=1000);
-unlockCard('Zenith','Pinnacle',5,'7× big finale',7,'on purchases of 2,500 CR or more that leave under 500 CR',(s,d)=>d.price>=2500&&s.credits-d.price<500);
+unlockCard('Zenith','Pinnacle',0,'7× big finale',7,'on purchases of 2,500 CR or more that leave under 500 CR',(s,d)=>d.price>=2500&&s.credits-d.price<500);
 Object.assign(cards,{
  Overdraft:def('Cycle','2,000 CR credit line','2 PT per CR','Spend up to 2,000 CR below zero on market purchases. Your balance carries into the next payday.'),
  Concierge:def('Solstice','Hold an item','2 PT per CR','Between weeks, keep one remaining unit at its current price for next week.'),
@@ -144,12 +141,24 @@ Object.assign(milestones,{
  Concierge:win('rail'),Compound:win('island'),
  Ambassador:{hint:'Redeem loyalty at three vendors in one destination.',earned:s=>Object.values(s.loyal).filter(l=>l.spent).length>=3}
 });
+// One booked destination opens the entire Pinnacle family on the next run.
+const pinnacle=Object.keys(cards).filter(c=>cards[c].family==='Pinnacle');
+const firstBooking={trip:'any',earned:(s,best)=>itinerary.some(k=>best[k]>=trips[k].goal)||booked(s)};
+for(const name of pinnacle)milestones[name]=firstBooking;
 for(const [name,{from}] of Object.entries(branches)){
  milestones[name]={hint:'Redeem the loyalty bonus at '+({Noodle:'Noodle Club',Byte:'Byte Shop'}[from]||from)+'.',earned:s=>!!s.loyal[from]?.spent};
 }
 const rewardIds=Object.keys(milestones);
 const allNames=Object.keys(cards);
-const runCards=(ids=[])=>Array.isArray(ids)&&ids.length?allNames.filter(c=>!milestones[c]||ids.includes(c)):names;
+const names=allNames.filter(c=>!milestones[c]);
+const familyMembers=Object.fromEntries(families.map(f=>[f,names.filter(c=>cards[c].family===f)]));
+// Old runs and the fixed tutorial keep the old ordered pool, even on replay.
+const classicPool=['@classic'];
+function runCards(ids=[]){
+ if(!Array.isArray(ids)||!ids.length)return names;
+ const base=ids.includes(classicPool[0])?classicNames:names;
+ return allNames.filter(c=>base.includes(c)||ids.includes(c));
+}
 const runShops=s=>baseShops.concat(Object.keys(branches).filter(m=>s.unlocks?.includes(m)));
 const earnedRewards=(s,best={})=>rewardIds.filter(id=>milestones[id].earned(s,best));
 function visitingDeals(s){
@@ -219,7 +228,7 @@ function newRun(seed,wallet=['Trio','Signature','Exchange'],trip='cruise',mode='
  if(wallet.some(c=>!runCards(unlocks).includes(c)))throw Error('Locked card');
  if(mode==='draft'&&!validStarters(seed,wallet,mode,unlocks))throw Error('Invalid draft');
  if(campaign&&trip!=='cruise')throw Error('Start the passport at the cruise');
- let s={v:1,unlocks:[...unlocks],seed,trip,mode,signaturePartners:drawPartners(seed),revealWeek:0,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',peek:false,navigatorUsed:false};
+ let s={v:1,poolVersion:2,unlocks:[...unlocks],seed,trip,mode,signaturePartners:drawPartners(seed),revealWeek:0,week:1,credits:0,points:0,starters:[...wallet],wallet:[...wallet],raise:0,roll:0,weights:cats.map(()=>0),bonus:{},rank:{},loyal:{},voucher:0,cart:[],log:[],phase:'shop',peek:false,navigatorUsed:false};
  if(campaign){s.campaign=true;s.completed=[]}
  s.cal=cats.slice(0,4).map((_,i)=>forecast(s,i));
  return startWeek(s);
@@ -230,7 +239,7 @@ function continuePassport(s){
  const trip=nextStop(s);
  if(!trip)throw Error('No next destination');
  const {seed,mode,starters,signaturePartners,unlocks,wallet,credits,bonus,rank,voucher}=s;
- const next={v:1,campaign:true,trip,seed,mode,starters:[...starters],signaturePartners:[...signaturePartners],
+ const next={v:1,poolVersion:2,campaign:true,trip,seed,mode,starters:[...starters],signaturePartners:[...signaturePartners],
   unlocks:[...unlocks],wallet:[...wallet],credits,bonus:{...bonus},rank:{...rank},voucher,
   completed:[...s.completed,{trip:s.trip,points:s.points,credits,log:s.log}],
   week:1,points:0,raise:0,roll:0,weights:cats.map(()=>0),loyal:{},cart:[],log:[],
@@ -305,7 +314,7 @@ function transact(s,line){
  }
  if(qualifiesTour(s,c,cat))add('World tour · +2/cr',2*p);
  if(s.trip==='tour')u.last={card:c,cat};
- if(s.unlocks?.length){u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id}}
+ u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id};
  let note='',usedExtra=false;
  if(!l.spent){
   if(m.bulk){

@@ -4,7 +4,13 @@ const unlockKey=storage+'-index';
 function savedRewards(){
  try{
   const ids=JSON.parse(localStorage.getItem(unlockKey));
-  if(Array.isArray(ids))return rewardIds.filter(id=>ids.includes(id));
+  if(Array.isArray(ids)){
+   // Prior pair awards moved into the starter set. Keep the player's old
+   // economy cards in their collection when they had earned those pairs.
+   if(ids.includes('Pocket'))ids.push('Reserve');
+   if(ids.includes('Echo'))ids.push('Dividend');
+   return rewardIds.filter(id=>ids.includes(id));
+  }
  }catch{}
  return [];
 }
@@ -24,8 +30,11 @@ function updateProfile(){
 }
 function unlockNotice(){
  if(!newRewards.length)return '';
+ const labels=newRewards.filter(id=>!pinnacle.includes(id)).map(id=>branches[id]?id+' + 2 items':id);
+ const opened=newRewards.filter(id=>pinnacle.includes(id));
+ if(opened.length)labels.unshift('Pinnacle · '+opened.length+' new card'+(opened.length===1?'':'s'));
  return '<aside class="unlock-note" role="status">'+ic('gem')+'<div class="grow"><b>Unlocked · '+
-  newRewards.map(id=>branches[id]?id+' + 2 items':id).join(' · ')+'</b>'+small('Available next run')+'</div>'+
+  labels.join(' · ')+'</b>'+small('Available next run')+'</div>'+
   btn('index','Index','mint')+btn('dismiss-unlocks',ic('cross'),'plain',false,'Dismiss unlocks')+'</aside>';
 }
 function openIndex(fromDraft=false){
@@ -50,7 +59,7 @@ function indexEntry(id,category,contents){
  const status=!award?'Starter':!owned?'Locked':s.needsWallet||indexOrigin?.fromDraft||s.unlocks?.includes(id)?'Unlocked':'Next run';
  return '<article class="index-entry box '+(owned?'':'sealed')+'">'+row('<b>'+category+'</b>','<span class="index-badge">'+status+'</span>')+
   (visible?contents():'<div class="index-mystery">'+ic('padlock')+'<b>Undiscovered</b></div>')+
-  (award?'<div class="index-goal">'+(owned?ic('check'):'')+(id==='Warehouse'&&!unlocked.includes('Harvest')&&!showHidden?'Redeem loyalty at the second grocery vendor.':award.hint)+'</div>':'')+'</article>';
+  (award&&branches[id]?'<div class="index-goal">'+(owned?ic('check'):'')+(id==='Warehouse'&&!unlocked.includes('Harvest')&&!showHidden?'Redeem loyalty at the second grocery vendor.':award.hint)+'</div>':'')+'</article>';
 }
 function collectionIndex(){
  const counts={Cards:[runCards(unlocked).length,allNames.length],Vendors:[runShops({unlocks:unlocked}).length,Object.keys(merchants).length],
@@ -62,7 +71,7 @@ function collectionIndex(){
  let body='';
  if(indexPage==='Cards'){
   body='<p>Shop price · '+cr(CARD_PRICE)+' or '+pts(POINT_CARD_PRICE)+' depending on slot. Sell for '+cr(SALE_PRICE)+'.</p>'+
-   families.map(f=>group(lettering(f,f),allNames.filter(c=>cards[c].family===f).map(c=>indexEntry(c,f,()=>
+   families.filter(f=>(devBuild&&showHidden)||runCards(unlocked).some(c=>cards[c].family===f)).map(f=>group(lettering(f,f),allNames.filter(c=>cards[c].family===f).map(c=>indexEntry(c,f,()=>
     '<div class="row">'+chipcard(c)+cardName(c)+'</div>'+cardTerms(c,undefined,null))))).join('');
  }else if(indexPage==='Vendors'){
   body='<p>Each vendor pays once a month. Stamp rewards pay on the purchase after you fill the target.</p>'+
@@ -70,7 +79,7 @@ function collectionIndex(){
     '<b>'+stampRule(m)+'</b>'+small(allItems.filter(d=>d[2]===m).map(d=>d[1]).join(' · ')))));
  }else{
   const price=(name,base)=>row('<b>'+name+'</b>',cr(base-100)+' – '+cr(base+100));
-  body='<p>Weekly prices can vary by 100 CR. Some premium items have a lower-cost alternative.</p>'+
+  body='<p>Each week an item costs its base price or 100 CR more or less. Some premium items have a lower-cost alternative.</p>'+
    cats.map((name,i)=>group(name,allItems.filter(d=>merchants[d[2]].cat===i).map(([id,title,m,base,max])=>
     indexEntry(m,'Item · '+name,()=>'<div class="row">'+thumb(id)+merchantSign(m)+'</div>'+price(title,base)+
      (compact[id]?price(...compact[id]):'')+small('Up to '+max+' in stock'))))).join('');

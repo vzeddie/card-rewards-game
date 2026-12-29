@@ -42,7 +42,7 @@ function offerTips(m){
  const steps=checkpoints(m);
  if(!steps.length)return;
  if(key==='1-shop'&&!tipState.seen.includes('0-welcome')){
-  steps.unshift([null,'Welcome to Rewards Roguelike!',
+  steps.unshift([null,'Welcome to Swipe &amp; Scheme!',
    'Your <strong>credit cards</strong> are ready to earn you points! Pick what to buy and which card to use to get the most out of every credit.<br><br>Save up <b>'+money(weekendGoal)+' points</b> in four weeks to claim the grand prize — <b>an island weekend!</b>']);
  }
  tipTour={key,steps,step:0};
@@ -56,7 +56,7 @@ function drawTip(){
  if(!welcome&&!target){stepTip();return}
  tipTour.target=target;
  spotlight.innerHTML=(welcome?
- '<div class="tipcard col welcome"><div class="tripart" aria-hidden="true"></div>':
+ '<div class="tipcard col welcome">'+logo:
  '<div class="spot-ring" aria-hidden="true"></div><div class="tipcard col"><div class="guide-kicker">Week '+key[0]+' · Quick tip</div>')+
  '<h2 id="tipTitle">'+title+'</h2><p id="tipBody">'+copy+'</p><div class="row">'+
  btn('tip-skip','Skip tips','big')+btn('tip-next',welcome?'Let’s shop':last?'Got it':'Next','big yellow')+'</div>'+

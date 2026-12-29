@@ -1,6 +1,6 @@
 const wallets=[['Trio','Signature','Exchange'],['Summit','Crown','Seasonal'],['Reserve','Dividend','Exchange'],['Companion','Signature','Navigator'],['Reserve','Trio','Seasonal']];
 function auto(seed,wallet,policy,show=false){
- let s=newRun(seed,wallet);
+ let s=newRun(seed,wallet,'cruise','custom',classicPool);
  for(let w=1;w<=4;w++){
   let count=0;
   while(count++<55){

@@ -55,30 +55,57 @@ function profile(search=''){
  const window={location:{search,reload(){}},scrollTo(){},addEventListener(){}};
  return runInNewContext(code+'\n(source)=>eval(source)',{localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
 }
+// Old runs must stay playable even if the card is no longer a starter.
+profile()(`
+ const old=newRun('DRAFT8',['Reserve'],'tour','draft',classicPool);
+ old.cart=[{card:'Reserve',id:4}];delete old.poolVersion;old.unlocks=[];
+ localStorage.setItem(storage,JSON.stringify(old));
+ const restored=loadSave();
+ assert.deepEqual(runCards(restored.unlocks),classicNames);
+ assert.deepEqual(preview(restored).rows,preview(old).rows);
+ assert(validStarters(restored.seed,restored.wallet,'draft',restored.unlocks));
+ localStorage.setItem(unlockKey,JSON.stringify(['Pocket','Echo','Crest']));
+ assert.deepEqual(savedRewards().sort(),['Crest','Dividend','Reserve']);
+ localStorage.removeItem(storage);localStorage.removeItem(unlockKey);
+`);
 const normal=profile();
 normal(`
  input('learn:exit');input('index:draft');
  assert.match(app.innerHTML,/10\\/34/);assert.doesNotMatch(app.innerHTML,/Show all|Unlock all|Pivot/);
+ assert.doesNotMatch(app.innerHTML,/Pinnacle|index-goal|Hold two|Fill all five|Win the/);
  input('index-show');input('index-unlock');input('index-grant');assert(!unlocked.length);
  input('index-page:Vendors');assert.match(app.innerHTML,/6\\/13/);assert(!app.innerHTML.includes('Harvest'));
  input('index-page:Items');assert.match(app.innerHTML,/15\\/29/);assert.match(app.innerHTML,/Villa day pass/);
  input('index-back');assert(panel.open);assert.equal(draft.seed,'INDEX');
- s=newRun('EARN',['Trio','Reserve','Navigator']);goto('shop');
- assert.deepEqual(unlocked,['Pocket']);
+ s=newRun('EARN',['Trio','Exchange','Echo']);goto('shop');
+ assert.deepEqual(unlocked,['Dividend']);
+ const count=findDeal(s,1).stock;
+ for(const version of ['list','grid']){
+  layout=version;
+  const deal=()=>product(findDeal(s,1),preview(s));
+  assert(deal().includes(count+' left'));
+  s.cart=Array(count-1).fill({id:1,card:'Trio'});
+  assert(deal().includes('last-unit">1 left'));
+  s.cart.push({id:1,card:'Trio'});
+  assert(!deal().includes('stock-count'));assert(deal().includes('In cart'));
+  s.cart=[];
+ }
  s.cart=Array(3).fill({id:1,card:'Trio'});s=checkout(s).next;save();
  s.cart=[{id:0,card:'Trio'}];save();assert(!unlocked.includes('Harvest'));
  assert(preview(s).next.loyal.Orchard.spent);assert(!unlocked.includes('Harvest'));
  s=checkout(s).next;save();assert(unlocked.includes('Harvest'));
- assert(!runShops(s).includes('Harvest'));assert(!s.exclusive.Pocket);
+ assert(!runShops(s).includes('Harvest'));assert(!s.exclusive.Dividend);
  input('new');assert(draft.pool.includes('Harvest'));input('close');
  input('replay');assert(!s.unlocks.length);
  s.week=4;s.points=TARGET;input('finish');assert(unlocked.includes('Pivot'));
  input('practice:0');assert(!draft.pool.length);
 `);
 profile()(`
- assert(unlocked.includes('Pocket')&&unlocked.includes('Harvest')&&unlocked.includes('Pivot'));
+ assert(unlocked.includes('Dividend')&&unlocked.includes('Harvest')&&unlocked.includes('Pivot'));
  input('new');assert(draft.pool.includes('Pivot'));input('index:draft');
  assert.match(app.innerHTML,/Pivot/);assert(!app.innerHTML.includes('Show all'));
+ assert.doesNotMatch(app.innerHTML,/index-goal/);
+ for(const c of pinnacle)assert(unlocked.includes(c)&&app.innerHTML.includes(c));
 `);
 const beforeDev=new Map(data);
 profile('?dev=1')(`

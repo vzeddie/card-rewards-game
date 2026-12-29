@@ -69,7 +69,7 @@ function compilePracticeLimits(verify=false){
   cache[key]=values;
   return values;
  }
- solve(practiceStock(newRun('BAY',['Signature'])));
+ solve(practiceStock(newRun('BAY',['Signature'],'cruise','custom',classicPool)));
  // Replay the least forgiving case for each opening via actual checkouts.
  // Only the numeric limits ship in the game.
  if(verify){

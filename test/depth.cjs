@@ -34,7 +34,7 @@ function diagnostic(){
   }
  }
  function run(i,w,sort='none',schedule=[],seed='DEPTH'+i){
-  let s=newRun(seed,w,['order','starter'].includes(mode)?'cruise':mode);
+  let s=newRun(seed,w,['order','starter'].includes(mode)?'cruise':mode,'custom',classicPool);
   for(let week=1;week<=4;week++){
    if(mode!=='order'&&has(s,'Exchange')&&s.points>=10000)convertPoints(s);
    const lines=schedule[week-1]??picks(s,sort==='largest');
@@ -69,7 +69,7 @@ function diagnostic(){
    const wallet=plan==='exchange'?wallets[2]:wallets[3],scores=[];
    const counts={choices:0,raises:0,boosts:0,exchanges:0,extraStamps:0,companion:0};
    for(let i=0;i<n;i++){
-    let s=newRun('DEPTH'+i,wallet,trip);
+    let s=newRun('DEPTH'+i,wallet,trip,'custom',classicPool);
     if(plan==='choose'&&s.cal[1].cat!==2){navigatorChoose(s,1,2);counts.choices++}
     for(let week=1;week<=4;week++){
      if(has(s,'Exchange')&&s.points>=10000){convertPoints(s);counts.exchanges++}

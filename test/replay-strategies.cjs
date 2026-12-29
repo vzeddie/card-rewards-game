@@ -3,13 +3,13 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const [root,seed,trip,policy]=process.argv.slice(2);
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
-const {cats,starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}=new Function(game+'\nreturn {cats,starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}')();
+const {classicPool,cats,starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}=new Function(game+'\nreturn {classicPool,cats,starterOffers,newRun,navigatorChoose,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,advance,trips}')();
 let count=0;
 function verify(r){
- let s=newRun(r.seed,[r.starter],r.destination,'draft');
+ let s=newRun(r.seed,[r.starter],r.destination,'draft',classicPool);
  if(r.signaturePartners)assert.deepEqual(s.signaturePartners,r.signaturePartners);
  else delete s.signaturePartners; // Routes captured before seeded partners.
- assert.deepEqual(starterOffers(r.seed),r.draft);
+ assert.deepEqual(starterOffers(r.seed,classicPool),r.draft);
  if(seed)console.log(r.destination,r.seed,r.policy,'Start with',r.starter);
  for(const w of r.weeks){
   if(seed)console.log('Week',s.week,s.credits,'CR');

@@ -11,6 +11,7 @@ const window={location:{reload(){}},scrollTo(){},addEventListener(){}};
 const context=vm.createContext({checkPaper,localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
 new vm.Script(code).runInContext(context);
 const samples=vm.runInContext(String.raw`(()=>{
+ const classicRun=(seed,wallet,trip,mode)=>newRun(seed,wallet,trip,mode,classicPool);
  const popup=()=>panel.innerHTML;
  const noChoice=()=>{
   assert.doesNotMatch(popup(),/ticket effects|ticket quote|tender selected/);
@@ -40,7 +41,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   for(const effect of cards[c].effects)assert(html.includes('<span class="card-perk">'+effect+'</span>'));
   assert(cardSheet(c).includes(html));
  }
- const boosted=newRun('STACK',['Reserve','Trio']);
+ const boosted=classicRun('STACK',['Reserve','Trio']);
  boosted.rank.Foundation=1;boosted.bonus.Trio=2;
  assert.equal((cardTerms('Trio',boosted).match(/card-perk good/g)||[]).length,2);
  assert(offerEffect(practiceOffers(practiceModel(guide).s)[0])===cardTerms('Trio'));
@@ -117,19 +118,19 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('learn:exit');
  assert.match(popup(),/Pick one of three/);assert.match(popup(),/Custom Mode/);
  input('route:tour');
- input('select:Reserve');$('seed').value='new-seed';refreshDraft();
+ input('select:Trio');$('seed').value='new-seed';refreshDraft();
  assert.deepEqual(draft.cards,[]);assert.equal(draft.seed,'NEW-SEED');
  for(const c of starterOffers('NEW-SEED'))assert($('starter-options').innerHTML.includes(cardTerms(c,undefined,newRun('NEW-SEED'))));
  $('seed').value='DRAFT8';refreshDraft();
  const picks=starterOffers('DRAFT8');
  assert.equal(popup().match(/data-do="select:/g).length,3);
  input('select:Summit');input('start');assert(panel.open);
- input('select:'+picks[1]);input('select:Reserve');input('start');
- assert.deepEqual(s.wallet,['Reserve']);assert.equal(s.credits,6000);
+ input('select:'+picks[1]);input('select:Trio');input('start');
+ assert.deepEqual(s.wallet,['Trio']);assert.equal(s.credits,5000);
  assert.equal(s.mode,'draft');assert.equal(s.trip,'tour');assert.equal(s.seed,'DRAFT8');
  const firstMonth=copy(s);
- input('new');input('select:Reserve');input('close');assert.deepEqual(s,firstMonth);
- input('item:4');input('choose:Reserve');input('add');input('cart');input('pay');
+ input('new');input('select:Trio');input('close');assert.deepEqual(s,firstMonth);
+ input('item:4');input('choose:Trio');input('add');input('cart');input('pay');
  input('finish');
  const shopHTML=app.innerHTML;
  assert.match(shopHTML,/Week 1 Complete!.*Choose your upgrades for the next week/);
@@ -156,7 +157,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   assert.equal(s.revealWeek,w);assert(!canReveal(s));assert.equal(upgrades(s).filter(u=>u.c).length,3);
  }
  input('replay');assert.deepEqual(s,firstMonth);
- for(const id of [4,5]){input('item:'+id);input('choose:Reserve');input('add')}
+ for(const id of [4,1]){input('item:'+id);input('choose:Trio');input('add')}
  input('cart');input('pay');input('finish');input('reveal');
  const priceBefore=s.points,extra=upgrades(s)[2].c;
  assert(priceBefore>=4000);
@@ -176,9 +177,9 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('replay');assert.deepEqual(s.starters,['Trio','Signature','Exchange']);
  delete s.revealWeek;delete s.mode;save();s=loadSave();assert.equal(s.mode,'custom');assert.equal(s.revealWeek,0);
  // A seed preview, partner hearts, payment math and the Week guide must agree.
- input('new');$('seed').value='SIG22';refreshDraft();
+ input('new');input('mode:custom');$('seed').value='SIG22';refreshDraft();
  assert($('starter-options').innerHTML.includes('4 PT per CR at Noodle Club & Byte Shop'));
- input('select:Signature');input('start');
+ input('start');
  assert.deepEqual(s.signaturePartners,['Noodle','Byte']);
  for(const d of s.deals)assert.equal(isSig(d),['Noodle','Byte'].includes(d.shop));
  input('offers');assert(popup().includes('4 PT/CR at Noodle Club & Byte Shop'));input('close');
@@ -188,13 +189,13 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.match(rewardLabel(purchase,...purchase.details[0]),/Partner/);
  input('replay');assert.deepEqual(s.signaturePartners,['Noodle','Byte']);
  // Partners are public on an unowned offer and stay the same after purchase.
- s=newRun('SIG3',['Dividend'],'cruise','draft');input('finish');
+ s=classicRun('SIG3',['Dividend'],'cruise','draft');input('finish');
  assert.match(app.innerHTML,/4 PT per CR at Byte Shop & Cloudline/);
  input('upgrade:0');assert.match(popup(),/4 PT per CR at Byte Shop & Cloudline/);
  input('buy:0');s=loadSave();assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
  input('next');assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
  // Preserve the original partners and unpaid purchases of a pre-update save.
- s=newRun('ROAM');delete s.signaturePartners;s.cart=[{id:4,card:'Signature',v:false}];save();s=loadSave();
+ s=classicRun('ROAM');delete s.signaturePartners;s.cart=[{id:4,card:'Signature',v:false}];save();s=loadSave();
  assert(preview(s).rows[0].stamps.extra);
  assert.deepEqual(partnersFor(s),classicPartners);input('replay');
  assert.deepEqual(partnersFor(s),classicPartners);render();
@@ -255,7 +256,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  // Remove occurrences, not products. Replaying changes reservations only.
  const planned=(id,card='Trio',v=false)=>({id,card,v});
  const unchanged=()=>JSON.stringify({...s,cart:[]});
- s=newRun('ROAM',['Trio','Crown','Signature']);delete s.signaturePartners;s.credits=30000;s.voucher=1;
+ s=classicRun('ROAM',['Trio','Crown','Signature']);delete s.signaturePartners;s.credits=30000;s.voucher=1;
  s.exclusive.Trio.cat=2;s.cal[0].cat=2;
  findDeal(s,4).stock=3;findDeal(s,5).price=3100;
  s.cart=[planned(4,'Trio',true),planned(4),planned(0,'Signature'),planned(5,'Crown')];
@@ -289,7 +290,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  s.phase='upgrade';input('remove:0');assert.equal(s.cart.length,1);
  // A payment preview is derived from actual scorer labels, even at partial caps.
  const effects=(card,trip,setup)=>{
-  s=newRun('ROAM',[card],trip);delete s.signaturePartners;
+  s=classicRun('ROAM',[card],trip);delete s.signaturePartners;
   const d=findDeal(s,5);
   s.cal[0]={cat:d.cat,rate:3};s.exclusive[card].cat=d.cat;
   s.voucher=1;s.credits=10000;
@@ -320,7 +321,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  }
  // Empty sleeves keep the bifold visible without adding phantom card controls.
  for(const count of [1,3,5]){
-  s=newRun('FOLD',['Seasonal','Trio','Reserve','Crown','Signature'].slice(0,count));
+  s=classicRun('FOLD',['Seasonal','Trio','Reserve','Crown','Signature'].slice(0,count));
   for(const view of [walletMini(),showWallet()]){
    assert.equal((view.match(/class="wallet-sleeve"/g)||[]).length,5);
    assert.equal((view.match(/class="wallet-sleeve" aria-hidden="true"/g)||[]).length,5-count);
@@ -329,7 +330,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   }
  }
  // The pocket and comparison both reflect unpaid reservations and current boosts.
- s=newRun('STACKED',['Seasonal','Trio','Reserve','Crown','Signature']);
+ s=classicRun('STACKED',['Seasonal','Trio','Reserve','Crown','Signature']);
  s.rank.Foundation=1;s.bonus.Signature=1;
  s.exclusive.Signature.cat=2;s.cart=[planned(4,'Signature')];
  const beforeWallet=copy(s);
@@ -345,7 +346,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.match(app.innerHTML,/Foundation status/);assert.match(app.innerHTML,/Offer on #1 in cart/);
  input('tab:wallet');assert.match(app.innerHTML,/wallet-case/);assert.deepEqual(s,beforeWallet);
  // A tap still inspects. A drag outside leads to a cancellable, card-specific quote.
- s=newRun('SELL',['Reserve','Trio','Exchange']);
+ s=classicRun('SELL',['Reserve','Trio','Exchange']);
  s.rank.Foundation=1;s.bonus.Reserve=1;
  input('tab:wallet');assert.doesNotMatch(app.innerHTML,/sell-picker|data-selling/);
  input('card:Reserve');assert.doesNotMatch(popup(),/data-do="sell:/);input('close');
@@ -384,7 +385,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('card:Trio');assert.match(popup(),/Keep at least one card/);input('close');
  input('sell:Trio');assert(!panel.open);input('next');assert.equal(s.credits,11300);
  // One shared exchange, including after a checkout and reloading the saved month.
- s=newRun('ONCE',['Exchange','Dividend','Reserve']);s.points=30000;
+ s=classicRun('ONCE',['Exchange','Dividend','Reserve']);s.points=30000;
  input('tab:wallet');input('exchange');assert.match(popup(),/10,000 pts for 3,500 cr/);
  input('convert');assert.equal(s.points,20000);assert.equal(s.credits,9500);
  const exchanged=copy(s);
@@ -403,7 +404,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('cart');input('exchange');input('convert');
  assert.equal(s.log.filter(r=>r.kind==='Points exchange').length,2);
  // Weekly promotion and Seasonal track separate allowances in the same unpaid cart.
- s=newRun('PLANNER',['Seasonal','Signature','Crown'],'tour');s.points=15000;
+ s=classicRun('PLANNER',['Seasonal','Signature','Crown'],'tour');s.points=15000;
  s.cal[0]={cat:2,rate:3,locked:false};s.cal[1]={cat:3,rate:2,locked:false};
  s.exclusive.Signature.cat=2;s.cart=[planned(4,'Signature')];
  const unspent=cr(PROMO_CAP-findDeal(s,4).price);
@@ -452,7 +453,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.deepEqual(loadSave(),s);assert.equal(s.points,20000);
  assert.match(showWallet(),/Used this month/);
  // Locked offers re-evaluate after a same-shop purchase and on reload.
- s=newRun('PAIR13',['Signature','Trio']);s.points=10000;
+ s=classicRun('PAIR13',['Signature','Trio']);s.points=10000;
  s.bonus.Signature=1;s.bonus.Trio=1;input('finish');
  assert.match(app.innerHTML,/Need a pair/);assert.match(app.innerHTML,/All boosted/);
  input('upgrade:2');input('upgrade:3');assert(!panel.open);
@@ -466,7 +467,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.doesNotMatch(popup(),/<select|pick-upgrade:3:(Signature|Trio)/);
  input('buy:3:Reserve');assert.equal(s.bonus.Reserve,1);assert.equal(s.points,7000);
  // Selecting a card is reversible. A separate purchase commits exactly one boost.
- s=newRun('PAIR13',['Signature','Trio']);s.points=10000;input('finish');
+ s=classicRun('PAIR13',['Signature','Trio']);s.points=10000;input('finish');
  const originalShop=copy(s);input('upgrade:3');
  assert.doesNotMatch(popup(),/<select/);assert.match(popup(),/data-do="buy:3" disabled/);
  input('pick-upgrade:3:Trio');assert.match(popup(),/data-do="buy:3:Trio"/);
@@ -474,7 +475,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.doesNotMatch(popup(),/buy:3:Trio/);input('close');assert.deepEqual(s,originalShop);
  input('upgrade:3');input('pick-upgrade:3:Trio');input('buy:3:Trio');input('buy:3:Trio');
  assert.deepEqual(s.bonus,{Trio:1});assert.equal(s.points,7000);assert.deepEqual(loadSave(),s);
- s=newRun('FAMILY13',['Signature','Trio','Reserve','Dividend','Summit']);
+ s=classicRun('FAMILY13',['Signature','Trio','Reserve','Dividend','Summit']);
  s.rank.Foundation=1;s.credits=450;input('finish');
  assert.match(app.innerHTML,/Trade · 450 cr/);input('upgrade:0');
  assert.doesNotMatch(popup(),/<select/);assert.match(popup(),/data-do="buy:0" disabled/);
@@ -486,7 +487,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  advance(s);end(s);upgradeDialog(0,'Crown');
  assert.match(popup(),/Foundation status will resume/);input('close');
  // Replay the pre-seeded-partner four-week cruise. Lock in scoring and keep totals hidden until Pay.
- s=newRun('916530');delete s.signaturePartners;tab='shop';filter='All';render();
+ s=classicRun('916530');delete s.signaturePartners;tab='shop';filter='All';render();
  const basket=(lines,total)=>{
   for(const [id,c,v] of lines){
    input('item:'+id);input('choose:'+c);

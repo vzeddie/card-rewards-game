@@ -1,4 +1,4 @@
-# Rewards Roguelike · Pre-alpha 0.8
+# Swipe & Scheme
 
 ## Five-stop Passport
 
@@ -32,6 +32,8 @@ node test/passport.cjs full adaptive 910000 500 5 > full.jsonl
 node test/passport.cjs full adaptive 910000 1 5 trace
 ```
 
+The optional profile `booked` isolates the six Pinnacle cards and Pivot from a Cruise win, excluding other unlocks. Use `returning` to carry earned unlocks from each fresh attempt to a second seed rotated by 197 within the numeric batch. Older strategy and depth diagnostics keep the original ten-card pool.
+
 Arguments are profile, policy, first numeric seed, count, beam width and optional trace. Use the matching profile when replaying. The trace records pay actions in order, upgrade slots numbered from zero, and optional exchanges, holds and redirects. Shops open after weeks 1–3. End week 4 to book or lose.
 
 The driver keeps the seed, hidden promotions, future inventory and unrevealed shop cards outside decisions. It reveals the free card before evaluating each shop. All proposed carts settle through the game and must reconcile with the ledger. The planner searches current stock, scores partial loyalty and retained credits heuristically and can make one midweek exchange. It puts one available voucher and the island VIP on the largest planned transaction. It does not optimize paid calendar changes, intentional standalone sales or future inventory.
@@ -40,17 +42,25 @@ Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (sta
 
 ## Index and unlocks
 
-Open **Index** from New run or the game menu. A fresh profile starts with 10 cards, 6 vendors and 15 items. The complete Index has 34 cards, 13 vendors and 29 items. It lists unlock hints, card rules and prices, loyalty goals, item price ranges and the four lower-cost variants.
+Open **Index** from New run or the game menu. A fresh profile starts with 10 cards, 6 vendors and 15 items. The complete Index has 34 cards, 13 vendors and 29 items. The Index hides card unlock conditions and undiscovered families. It lists card rules and prices, vendor hints, loyalty goals, item price ranges and the four lower-cost variants. In the regular market each weekly price is the base (50%), 100 CR lower (25%) or 100 CR higher (25%). Cart quantities reserve stock immediately. Practice prices stay fixed.
 
 Draft and Custom Mode both earn rewards on this device. The tutorial has its own fixed pool. New unlocks enter future runs. Restart and recent-run replays use the pool from that run, so sharing a seed also requires matching the unlocks. Existing passport wins count. Reset Everything clears the current profile, including unlocks.
 
-| Family | Hold two | Hold three | Independent milestone | Hold five |
-| --- | --- | --- | --- | --- |
-| Foundation | Pocket | Daybreak | Mosaic for holding one card from every family | Keystone |
-| Cycle | Echo | Flux | Relay for winning World tour | Orbit |
-| Affinity | Scout | Regular | Patron for winning Resort week | Jubilee |
-| Solstice | Eclipse | Afterglow | Pivot for winning the 5-day cruise | Equinox |
-| Pinnacle | Crest | Vista | Vault for filling all five wallet slots | Zenith |
+| Family | Starter cards |
+| --- | --- |
+| Foundation | Trio, Pocket |
+| Cycle | Exchange, Echo |
+| Affinity | Signature, Companion, Scout |
+| Solstice | Seasonal, Navigator, Eclipse |
+
+<details>
+<summary>Progression rules for testers (spoilers)</summary>
+
+Booking any destination outside practice opens all six Pinnacle cards together, including on a single trip. The first five-card wallet awards Reserve. Two Cycle cards award Dividend. Prior Pocket and Echo pair awards keep Reserve and Dividend respectively. Already discovered cards and old run pools are preserved.
+
+Holding three Foundation, Cycle, Affinity or Solstice cards grants Daybreak, Flux, Regular or Afterglow respectively. Five unlock Keystone, Orbit, Jubilee or Equinox. One of each family grants Mosaic. Cruise, Resort and Tour award Pivot, Patron and Relay.
+
+</details>
 
 Each wallet goal checks the cards held at the same time. Rewards survive later sales and losses. Pivot lets you inspect stock, then redirect the current promotion once per week before paying, with an empty cart. The rate, inventory, card offers and monthly reservation are preserved. Navigator still handles future promotions.
 
@@ -184,7 +194,7 @@ In fresh-player sessions, ask which line will use the reward before checkout and
 
 ## Play experience plan
 
-PerkMart is the storefront. The player’s discovery is that a humble purchase can set up an extravagant one, and two identical payouts can leave different options for next week.
+The player’s discovery is that a humble purchase can set up an extravagant one, and two identical payouts can leave different options for next week.
 
 1. Practice an island weekend. Start with Signature and a comparison between equally priced items. Add the option of Trio after the first receipt. Teach category tracking in week 2, stamp timing in week 3 and a limited shared dining offer in week 4. Show only one targeted explanation at a time. Keep the tutorial skippable, preserve the trip through three shops, and let the final checkout decide.
 2. Pick a trip and draft a wallet or choose any three cards in Custom Mode. Spend four weekly paydays. Stock and offers vary by seed, never filtered for a win. The calendar shows partial information. Preserve CR for later stock or pay points to shape future offers.

@@ -4,16 +4,18 @@ let checked=0;
 function check(label,fn){try{fn();checked++}catch(e){console.error('FAIL',label);throw e}}
 const eq=assert.deepStrictEqual;
 const line=(id,card='Trio',v=false)=>({id,card,v});
+// Pin historical scoring and shop fixtures to their original pool.
+const classicRun=(seed,wallet,trip,mode)=>newRun(seed,wallet,trip,mode,classicPool);
 function fixture(wallet,cat=4){
- const s=newRun('LAB',wallet);s.signaturePartners=[...classicPartners];
+ const s=classicRun('LAB',wallet);s.signaturePartners=[...classicPartners];
  s.credits=100000;s.cal[0]={cat,rate:3,locked:false};
  s.deals=catalog.map(([id,title,shop,price])=>({id,title,shop,price,cat:merchants[shop].cat,stock:10,initial:10}));
  for(const x of Object.values(s.exclusive))x.cat=-1;
  return s;
 }
 function play(s,id,c,v=false){return transact(s,line(id,c,v)).pts}
-check('ten cards / five pairs',()=>{eq(families.map(f=>names.filter(c=>cards[c].family===f).length),[2,2,2,2,2])});
-check('Reserve',()=>{eq(newRun('A',['Reserve','Trio','Dividend']).credits,6000);eq(newRun('A').credits,5000)});
+check('ten opening cards in four families',()=>{eq(families.map(f=>names.filter(c=>cards[c].family===f).length),[2,2,3,3,0])});
+check('Reserve',()=>{eq(classicRun('A',['Reserve','Trio','Dividend']).credits,6000);eq(newRun('A').credits,5000)});
 check('Trio',()=>{
  let s=fixture(['Trio','Reserve']);eq(play(s,0),1800);eq(play(s,2),1500);eq(play(s,14,'Reserve'),2700);eq(play(s,4),8300);eq(play(s,14),2700);
 });
@@ -48,7 +50,7 @@ check('Crown sequence and voucher',()=>{
  eq(play(s,7,'Crown',true),14850);eq(s.voucher,0);eq(play(s,11,'Crown'),13400);assert.throws(()=>play(s,11,'Crown',true));
 });
 check('atomic order, stock and non-mutating preview',()=>{
- let s=newRun('ROAM');delete s.signaturePartners;let a=line(4,'Signature'),b=line(5,'Signature');s.cart=[a,b];
+ let s=classicRun('ROAM');delete s.signaturePartners;let a=line(4,'Signature'),b=line(5,'Signature');s.cart=[a,b];
  const first=copy(s),x=preview(s);eq(x.total,31000);eq(preview(s,[b,a]).total,22400);eq(s,first);
  assert.throws(()=>preview(s,[b,b]));assert.throws(()=>preview(s,[line(4,'Crown')]));assert.throws(()=>end(s));
  let y=checkout(s);eq(y.next.points,31000);eq(y.next.credits,550);eq(y.rows,x.rows);eq(findDeal(y.next,5).stock,0);eq(y.next.cart,[]);
@@ -146,7 +148,7 @@ check('Signature draws two distinct stamp merchants for the full seed',()=>{
  for(let i=0;i<100;i++){
   const seed='SIG'+i,s=newRun(seed,['Signature','Trio']),pair=partnersFor(s);
   eq(new Set(pair).size,2);eq(pair.includes('Mirage'),false);
-  eq(pair,drawPartners(seed));eq(pair,partnersFor(newRun(seed,['Reserve'],'tour')));
+  eq(pair,drawPartners(seed));eq(pair,partnersFor(classicRun(seed,['Reserve'],'tour')));
   pairs.add(pair.slice().sort().join('/'));
   for(const d of s.deals){
    const r=preview(s,[line(d.id,'Signature')]).rows[0];
@@ -428,7 +430,7 @@ check('buy once per offer, stable after late reveal, replace at five, reset on p
  }
 });
 check('boost once per card, even after replacement, reload and reacquisition',()=>{
- const s=newRun('FAMILY13',['Signature','Trio','Reserve','Dividend','Summit']);
+ const s=classicRun('FAMILY13',['Signature','Trio','Reserve','Dividend','Summit']);
  s.points=20000;end(s);
  buyUpgrade(s,2,'Reserve');buyUpgrade(s,3,'Trio');
  eq(s.bonus.Reserve,1);eq(s.rank.Foundation,1);
@@ -445,7 +447,7 @@ check('boost once per card, even after replacement, reload and reacquisition',()
  buyUpgrade(loaded,3,'Reserve');eq(loaded.rank.Foundation,2);
 });
 check('status unlocks after completing a pair in the same shop and only applies to that family',()=>{
- const s=newRun('PAIR13',['Signature','Trio']);end(s);
+ const s=classicRun('PAIR13',['Signature','Trio']);end(s);
  eq(upgradeTargets(s,'rank'),[]);
  const before=copy(s);
  assert.throws(()=>buyUpgrade(s,2,'Trio'),/complete family/);eq(s,before);
@@ -458,7 +460,7 @@ check('status unlocks after completing a pair in the same shop and only applies 
  }
 });
 check('selling is limited to held cards between weeks and leaves a playable wallet',()=>{
- const s=newRun('SELL',['Reserve','Trio','Signature']);
+ const s=classicRun('SELL',['Reserve','Trio','Signature']);
  const reject=(x,c)=>{const before=copy(x);assert.throws(()=>sellCard(x,c));eq(x,before)};
  reject(s,'Reserve');end(s);
  reject({...s,week:4},'Reserve');reject({...s,practice:true},'Trio');
@@ -476,7 +478,7 @@ check('selling is limited to held cards between weeks and leaves a playable wall
 });
 check('selling before a reveal freezes the inventory and never restocks a bought offer',()=>{
  for(let n=0;n<30;n++){
-  const s=newRun('SELL'+n,['Signature','Trio','Dividend']);
+  const s=classicRun('SELL'+n,['Signature','Trio','Dividend']);
   end(s);s.credits=450;
   const original=copy(s);revealCard(original);
   const offer=upgrades(s)[0];
@@ -491,7 +493,7 @@ check('selling before a reveal freezes the inventory and never restocks a bought
 });
 check('a full-wallet trade matches selling first and cannot debit a failed purchase',()=>{
  for(const i of [0,1]){
-  const s=newRun('CREDIT',['Signature','Trio','Reserve','Exchange','Dividend']);end(s);
+  const s=classicRun('CREDIT',['Signature','Trio','Reserve','Exchange','Dividend']);end(s);
   s.credits=449;s.points=3999;
   const before=copy(s);assert.throws(()=>buyUpgrade(s,i,'Reserve'));eq(s,before);
   s.credits=450;s.points=4000;
@@ -532,7 +534,7 @@ check('reveal once per shop, free to see, costs points to take, expires on advan
   if(w<3){revealCard(s);eq(s.revealWeek,w+1);assert.throws(()=>revealCard(s))}
   else assert.throws(()=>revealCard(s));
  }
- const practice=practiceStock(newRun('BAY',['Signature']));end(practice);assert.throws(()=>revealCard(practice));
+ const practice=practiceStock(classicRun('BAY',['Signature']));end(practice);assert.throws(()=>revealCard(practice));
 });
 check('Collection gates, independent family ladders and starter fixtures',()=>{
  const seed='COLLECT',starter=newRun(seed);
@@ -540,29 +542,41 @@ check('Collection gates, independent family ladders and starter fixtures',()=>{
  eq(allNames.length,34);eq(allItems.length,29);eq(rewardIds.length,31);
  assert.throws(()=>newRun(seed,['Pivot']));
  assert(!validStarters(seed,['Pivot','Trio','Summit'],'custom'));
- const wins={cruise:'Pivot',resort:'Patron',tour:'Relay'};
+ const wins={cruise:'Pivot',resort:'Patron',tour:'Relay',rail:'Concierge',island:'Compound'};
+ eq(pinnacle.length,6);
+ for(const c of [...pinnacle,'Reserve','Dividend'])assert.throws(()=>newRun(seed,[c]),/Locked card/);
  for(const [trip,reward] of Object.entries(wins)){
   const s=newRun(seed,['Trio'],trip);s.points=trips[trip].goal;
-  eq(earnedRewards(s),[]);s.phase='done';eq(earnedRewards(s),[reward]);
-  eq(earnedRewards(starter,{[trip]:s.points}),[reward]);s.points--;eq(earnedRewards(s),[]);
+  const expected=[reward,...pinnacle].sort();
+  eq(earnedRewards(s),[]);s.phase='done';eq(earnedRewards(s).sort(),expected);
+  eq(earnedRewards(starter,{[trip]:s.points}).sort(),expected);s.points--;eq(earnedRewards(s),[]);
+  eq(runCards(s.unlocks),names);
  }
- const mixed=newRun(seed,families.map(f=>familyMembers[f][0]));
- eq(earnedRewards(mixed).sort(),['Mosaic','Vault']);
- const other=[...Object.values(wins),...earnedRewards(mixed)];
- for(const f of families){
-  let pool=[],s;
-  for(const count of [2,3,5]){
-   if(count===5)pool.push(...other);
-   const held=runCards(pool).filter(c=>cards[c].family===f);
-   eq(held.length,count);
-   s=newRun(seed,held,'cruise','custom',pool);
-   const next=earnedRewards(s).filter(id=>cards[id]?.family===f&&!pool.includes(id));
-   eq(next.length,1);pool.push(...next);
-   assert(!runCards(s.unlocks).includes(next[0]));
-  }
-  s.wallet=s.wallet.slice(2);assert(familyComplete(s,f));
-  s.wallet.pop();assert(familyComplete(s,f));s.wallet.pop();assert(!familyComplete(s,f));
+ const mixed=newRun(seed,['Trio','Exchange','Signature','Seasonal','Summit'],'cruise','custom',pinnacle);
+ eq(earnedRewards(mixed).sort(),['Mosaic','Reserve']);
+ const full=newRun(seed,['Trio','Signature','Companion','Navigator','Seasonal']);
+ eq(earnedRewards(full),['Reserve']);
+ // Check reachability from actual milestones, including the new starters.
+ let pool=[];
+ for(const wallet of [['Exchange','Echo'],full.wallet,['Trio','Pocket','Reserve'],['Exchange','Echo','Dividend'],
+  ['Signature','Scout','Companion'],['Seasonal','Eclipse','Navigator']]){
+  const run=newRun(seed,wallet,'cruise','custom',pool);
+  const awards=earnedRewards(run).filter(c=>!pool.includes(c));
+  eq(awards.length,1);assert(!runCards(run.unlocks).includes(awards[0]));pool.push(...awards);
  }
+ pool.push(...Object.values(wins),...earnedRewards(mixed),...pinnacle);
+ for(const f of families.filter(f=>f!=='Pinnacle')){
+  const held=runCards(pool).filter(c=>cards[c].family===f).slice(0,5);eq(held.length,5);
+  const run=newRun(seed,held,'cruise','custom',pool);
+  eq(earnedRewards(run).filter(id=>cards[id]?.family===f&&!pool.includes(id)).length,1);
+  run.wallet=held.slice(0,2);assert(familyComplete(run,f));
+  run.wallet.pop();assert(!familyComplete(run,f));
+ }
+});
+check('Echo works before any unlock',()=>{
+ const run=newRun('ECHO',['Echo']);
+ const r=preview(run,[line(0,'Echo'),line(0,'Echo')]);
+ eq(r.rows.map(x=>x.details[0][1]),[2,4].map(rate=>rate*findDeal(run,0).price));
 });
 check('Pivot respects paid and pending purchases, keeps rates, offers and reservation',()=>{
  const s=newRun('SWITCH',['Pivot','Seasonal','Navigator'],'tour','custom',['Pivot']);

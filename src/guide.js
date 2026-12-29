@@ -77,9 +77,9 @@ function shopLesson(m){
  (s.week===2||s.week===4?loyaltyBoard(cart,[...new Set(s.deals.map(d=>d.shop))]):'')+
  '<div class="guidegoods">'+s.deals.map(d=>{
   const stock=findDeal(cart.next,d.id).stock,added=d.stock-stock,match=isSig(d,s),enabled=stock&&d.price<=cart.next.credits;
-  const label=!stock?'In cart':s.week===4&&d.cat===1&&cart.next.u.cap<PROMO_CAP?'+2 pts/cr':d.stock>1?stock+' left':'';
-  return '<button class="sampledeal '+(!stock?'reserved':'')+'" data-do="learn:deal:'+d.id+'" aria-label="Choose '+d.title+(match?' · Signature partner':'')+'">'+
-   '<div class="photo '+([4,5,6,7].includes(d.id)?'scenic':'')+'" style="background-color:'+art[d.id]+'">'+spr(d.id)+
+  const label=!stock?'In cart':s.week===4&&d.cat===1&&cart.next.u.cap<PROMO_CAP?'+2 pts/cr':'';
+  return '<button class="sampledeal '+(!stock?'reserved':'')+'" data-do="learn:deal:'+d.id+'" aria-label="Choose '+d.title+', '+stock+' left'+(match?' · Signature partner':'')+'">'+
+   '<div class="photo '+([4,5,6,7].includes(d.id)?'scenic':'')+'" style="background-color:'+art[d.id]+'">'+spr(d.id)+stockLabel(stock)+
    (label?tag(label,!stock?'minty':''):'')+'</div>'+
    '<div class="sampletext">'+row(merchantSign(d.shop),match?sigLabel():'','samplestore')+
    '<b>'+dealName(d)+'</b>'+row('<strong>'+cr(d.price)+'</strong>',enabled?ic('plus'):added&&!stock?ic('check'):'View','sampleprice')+'</div></button>';
@@ -180,7 +180,7 @@ function repairLesson(m,back){
 }
 function paintLesson(top=false){
  const m=practiceModel(guide),stage=guide.stage,done=stage==='done';
- const header='<header class="header"><div class="bar page row"><div class="brand learnbrand">'+logo+'<span class="display">PerkMart</span></div>'+
+ const header='<header class="header"><div class="bar page row"><div class="brand learnbrand">'+wordmark+'</div>'+
  btn('learn:options',ic('list')+'Weeks','lessonbutton')+btn('learn:exit',done?fullLabel():'Skip tutorial','leavebutton')+'</div></header>';
  const recovery=practiceRecovery(guide,m);
  const body=recovery?repairLesson(m,recovery):({shop:shopLesson,cart:cartLesson,receipt:receiptLesson,upgrade:upgradeLesson,done:lessonDone})[stage](m);
