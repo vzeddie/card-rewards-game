@@ -537,7 +537,7 @@ function showWallet(){
  section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
 }
 function navigatorStatus(x){
- if(x.navigatorUsed)return 'Used this month';
+ if(x.navigatorUsed)return 'Free reservation used';
  if(reservedWeek(x)>=0)return 'Reservation used';
  if(!has(x,'Navigator'))return 'Requires Navigator in your wallet';
  return x.week===WEEKS?'Final week':x.phase==='upgrade'?'1 free reservation':'Reserve free between weeks';
@@ -559,8 +559,9 @@ function calendar(){
    const known=visible(s,i),price=calendarFee(s,'reveal');
    const week=i+1,closed=week<s.week||week===s.week&&s.phase!=='shop',current=week===s.week&&!closed;
    const status=closed?'Closed':current?'This week':week===s.week+1?'Up next':'';
-   const action=!known?btn('buycal:reveal:'+i,ic('eye')+'Reveal · '+cr(price),'yellow reveal-promo',
-    !calendarAllowed(s,'reveal',i)||s.credits<price,'Reveal week '+week+' · '+cr(price)):
+   const action=!known?btn('buycal:reveal:'+i,price?ic('eye')+'Reveal · '+cr(price):ic('compass')+'Unlock · FREE',
+    'yellow reveal-promo',!calendarAllowed(s,'reveal',i)||s.credits<price,
+    price?'Reveal week '+week+' · '+cr(price):'Unlock week '+week+' for free with Navigator'):
     calendarAllowed(s,'lock',i)?btn('buycal:lock:'+i,ic('lock')+'Reserve · '+(cost?pts(cost):'Free'),'link',s.points<cost,
     'Reserve week '+week+(cost?' for '+pts(cost):' for free'))+
     (navigatorEligible(s,i)?btn('plan:'+i,'Change & reserve · Free','mint',false,'Choose promotion for week '+week):''):'';
@@ -577,7 +578,7 @@ function calendar(){
   '<p>Weekly cap · '+cr(PROMO_CAP)+' across all cards</p>'+
   (reserved<0&&s.week<WEEKS?small('Reserve to keep a promotion through rerolls.'):'')+
   pivotAction()+(has(s,'Navigator')||s.navigatorUsed?'<b class="row">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</b>':'')+
-  (!buying&&s.week<WEEKS?small('Reveal and reserve between weeks.'):'')+'</div>';
+  (!buying&&s.week<WEEKS&&!has(s,'Navigator')?small('Reveal and reserve between weeks.'):'')+'</div>';
  return section('Promotion calendar',s.phase==='shop'?btn('tab:shop','Back to market','link'):'')+
   '<div class="plan-layout">'+page+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
 }
@@ -605,7 +606,7 @@ function calendarControls(){
   (s.u.influenced?'':small(influenceTiming()))+'</div>';
 }
 function calendarDetail(r){
- if(r.calendar==='reveal')return '';
+ if(r.calendar==='reveal')return r.cr?'':small('Navigator · Unlocked for free');
  if(r.calendar==='lock'&&r.pts===0)return small('Navigator · Reserved for free');
  if(r.calendar==='pivot')return small(cats[r.fromCat]+' → '+cats[r.toCat]+' · +'+r.rate+' PT/CR · Free');
  if(r.calendar==='navigator')return small(cats[r.fromCat]+' → '+cats[r.toCat]+' · +'+r.rate+' PT/CR · Reserved for free');
@@ -779,7 +780,7 @@ function help(){
  (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
  '<h3>Loyalty · Once per vendor each month</h3><p>Most vendors double the next purchase after you fill their stamps or CR goal. Check Wallet for special rewards.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
- '<h3>Between weeks</h3><p>Week 3 and 4 promotions stay hidden until they start. Reveal them early with credits. Reserve one visible week per month to protect it from rerolls. Navigator reveals both and reserves one free.</p></div>',btn('close','Got it','big yellow'))
+ '<h3>Between weeks</h3><p>Week 3 and 4 promotions stay hidden until they start. Reveal them early with credits. Reserve one visible week per month to protect it from rerolls. With Navigator, tap to unlock each week free anytime and reserve one free between weeks.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip='passport',prior){
  const campaign=prior?!!prior.campaign:trip==='passport';
@@ -1027,6 +1028,10 @@ function input(action){
  case 'commitcal':{
   const j=Number(b),fee=calendarFee(s,a);
   if(inGuide||String(j)!==b||!calendarAllowed(s,a,j)||s[calendarUnit(a)]<fee)return;
+  if(k==='buycal'&&a==='reveal'&&!fee){
+   if(tab!=='cal'||panel.open)return;
+   calendarBuy(s,a,j);blip(3);blip(6,.12,.1);say('Week '+(j+1)+' unlocked');break;
+  }
   if(k==='commitcal'){
    if(!panel.open)return;
    calendarBuy(s,a,j);close();blip(3);

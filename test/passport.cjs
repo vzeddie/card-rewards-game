@@ -8,8 +8,8 @@ const trace=options.includes('trace');
 const source=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
 const {cards,merchants,trips,itinerary,rewardIds,earnedRewards,starterOffers,newRun,visible,has,spendingPower,value,
  transact,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,canAffordUpgrade,upgradeTargets,
- navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}=new Function(source+
- '\nreturn {cards,merchants,trips,itinerary,rewardIds,earnedRewards,starterOffers,newRun,visible,has,spendingPower,value,transact,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,canAffordUpgrade,upgradeTargets,navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}')();
+ calendarBuy,navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}=new Function(source+
+ '\nreturn {cards,merchants,trips,itinerary,rewardIds,earnedRewards,starterOffers,newRun,visible,has,spendingPower,value,transact,checkout,convertPoints,end,revealCard,upgrades,buyUpgrade,canAffordUpgrade,upgradeTargets,calendarBuy,navigatorChoose,redirectPromo,holdDeal,advance,continuePassport,nextStop,booked}')();
 assert(['fresh','full','booked','returning'].includes(profile));
 assert(['adaptive','earlyVoucher','learn','greedy','solo','family','wide','economy','noRank','noBank','noTrade','randomStart','second','third','noRaise','noVoucher','noBoost','noPivot','noHold'].includes(policy));
 assert(+width>=1&&+count>=1);
@@ -212,6 +212,12 @@ function drive(seed,pool=initialPool,earned=null,habits){
    if(week===4&&stop!=='island'&&!s.u.converted&&policy!=='noTrade'&&policy!=='noBank'&&policy!=='greedy'&&s.points>=trips[stop].goal+10000)exchange();
    end(s);collect();
    if(week<4){
+    function unlockWeeks(){
+     if(has(s,'Navigator'))for(const i of [2,3])if(!visible(s,i)){
+      calendarBuy(s,'reveal',i);actions.push(['unlock',i]);
+     }
+    }
+    unlockWeeks();
     const cat=reserve(view(s));
     if(cat!=null){navigatorChoose(s,week,cat);actions.push(['reserve',cat]);add('reserve')}
     revealCard(s);actions.push(['reveal']);
@@ -222,6 +228,7 @@ function drive(seed,pool=initialPool,earned=null,habits){
      const {i,target}=pick,o=offers[i];
      if(o.c&&target)sold.push(target);
      picks.push(o.c||o.t);buyUpgrade(s,i,target);collect();actions.push(['buy',i,target||null,o.c||o.t]);
+     if(o.c==='Navigator')unlockWeeks();
      if(habit?.oneBuy)break;
     }
     const id=held(view(s));if(id!=null){holdDeal(s,id);actions.push(['hold',id]);add('held')}

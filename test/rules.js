@@ -36,7 +36,12 @@ check('Seasonal and two independent caps',()=>{
  play(x,4,'Signature');eq(play(x,5,'Seasonal'),(2000*5+1200*2+850*3)*2);
 });
 check('Navigator, visible and hidden calendar, price and locks',()=>{
- let s=fixture(['Navigator']);s.points=50000;eq(visible(s,2),true);eq(calendarFee(s,'roll'),2000);end(s);calendarBuy(s,'lock',1);
+ let s=fixture(['Navigator']);s.points=50000;eq(calendarFee(s,'roll'),2000);
+ eq(visible(s,2),false);eq(visible(s,3),false);
+ calendarBuy(s,'reveal',2);eq(visible(s,2),true);eq(visible(s,3),false);
+ assert.throws(()=>calendarBuy(s,'reveal',2));assert.throws(()=>calendarBuy(s,'lock',2));
+ end(s);calendarBuy(s,'lock',1);calendarBuy(s,'reveal',3);
+ eq(visible(s,3),true);eq(s.credits,100000);eq(reservedWeek(s),1);
  let original=copy(s.cal);calendarBuy(s,'bias',1);eq(s.cal,original);eq(s.weights,[0,1,0,0,0]);assert.throws(()=>calendarBuy(s,'bias',4));
  calendarBuy(s,'roll');calendarBuy(s,'roll');eq(s.cal[1],original[1]);eq(s.cal[0],original[0]);eq(s.points,50000-1500-4000);assert.throws(()=>calendarBuy(s,'roll'));
  s=newRun('ROAM');eq(visible(s,2),false);assert.throws(()=>calendarBuy(s,'lock',2));assert.throws(()=>calendarBuy(s,'roll'));end(s);advance(s);eq(visible(s,2),false);
@@ -399,9 +404,20 @@ check('a tie on the villa leaves two distinct flights',()=>{
   eq(practiceQuote(practiceModel(practiceNext(u,'save')).s,7,'Trio').r.pts,flight);
  }
 });
+check('Navigator unlocks only the tapped week and keeps it after sale',()=>{
+ const s=newRun('FREE',['Trio','Navigator'],'tour');s.credits=0;
+ s.peek=true; // Legacy auto-preview flag cannot expose a hidden week.
+ eq(visible(s,3),false);eq(calendarFee(s,'reveal'),0);
+ end(s);assert(!navigatorEligible(s,2));assert.throws(()=>calendarBuy(s,'lock',2));
+ calendarBuy(s,'reveal',3);
+ eq([s.credits,s.points,s.navigatorUsed,reservedWeek(s)],[0,0,false,-1]);
+ assert(navigatorEligible(s,3));sellCard(s,'Navigator');
+ eq(calendarFee(s,'reveal'),1500);assert(visible(s,3));assert(!visible(s,2));
+});
 check('Navigator changes only one future category, reservation and usage',()=>{
  const s=newRun('PLAN',['Navigator','Signature','Seasonal']);
  s.points=30000;end(s);
+ calendarBuy(s,'reveal',2);
  const old=copy(s),cat=(s.cal[2].cat+1)%cats.length;
  navigatorChoose(s,2,cat);
  const expected=copy(old);
@@ -430,17 +446,18 @@ check('Navigator rejects invalid commands atomically',()=>{
  s.phase='upgrade';s.cal[3].locked=true;fail(3,other);
  s.cal[3].locked=false;s.wallet=[];fail(3,other);
  s.wallet=['Navigator'];s.practice=true;fail(3,other);
- s.practice=false;navigatorChoose(s,3,other);fail(2,(s.cal[2].cat+1)%5);
+ s.practice=false;fail(3,other);calendarBuy(s,'reveal',3);navigatorChoose(s,3,other);fail(2,(s.cal[2].cat+1)%5);
 });
 check('Navigator acquired late, exercised during upgrade, persists after replacement',()=>{
  const s=newRun('PLAN');
  end(s);advance(s);s.wallet.push('Navigator');startWeek(s);end(s);
+ assert(!visible(s,2));calendarBuy(s,'reveal',2);
  const control=copy(s);
  navigatorChoose(s,2,(s.cal[2].cat+1)%5);
  advance(s);advance(control);
  const stock=x=>x.deals.map(({id,title,price,stock})=>[id,title,price,stock]).sort((a,b)=>a[0]-b[0]);
  eq(stock(s),stock(control));eq(s.navigatorUsed,true);
- s.wallet.pop();eq(s.peek,true);eq(visible(s,2),true);
+ s.wallet.pop();eq(visible(s,3),false);eq(visible(s,2),true);
  s.wallet.push('Navigator');eq(navigatorEligible(s,3),false);
  eq(newRun('PLAN',s.wallet).navigatorUsed,false);
 });
@@ -761,7 +778,8 @@ check('Checkpoint carries upgrades, vouchers and signed balance. Calendar, loyal
  const y=continuePassport(x);
  eq(y.credits,6930);eq(y.raise,0);eq(y.bonus,x.bonus);eq(y.rank,x.rank);eq(y.voucher,2);
  eq(y.wallet,x.wallet);eq(y.starters,x.starters);eq(y.loyal,{});eq(y.weights,[0,0,3,0,0]);assert.notEqual(x.weights,y.weights);
- eq(y.revealWeek,0);eq(reservedWeek(y),-1);assert(!y.u.converted&&!y.u.diverse&&!y.navigatorUsed&&y.peek);
+ eq(y.revealWeek,0);eq(reservedWeek(y),-1);assert(!y.u.converted&&!y.u.diverse&&!y.navigatorUsed);
+ assert(!visible(y,2)&&!visible(y,3));eq(calendarFee(y,'reveal'),0);
  x.credits=-1750;eq(continuePassport(x).credits,4250);
 });
 check('Legacy pending VIP flags cannot double a voucher or loyalty reward',()=>{
