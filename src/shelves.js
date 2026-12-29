@@ -1,5 +1,6 @@
 // The same category mark follows the player from calendar to shelf to payment.
 Object.assign(paths,{
+ stock:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4',
  produce:'M3 10h18l-2 11H5ZM7 10Q7 2 3 3q-2 6 4 7ZM12 10Q10 5 17 2Q18 9 12 10M9 14v3m6-3v3',
  dining:'M3 3v5q0 3 4 3t4-3V3M7 3v18M20 21V3q-5 3-5 12h5',
  stay:'M2 5v15m20 0v-8q0-4-4-4h-7v7m-9 0h20M8 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0',

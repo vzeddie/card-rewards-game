@@ -46,8 +46,8 @@ function draftRoutes(){
  const full=draft.campaign;
  return '<div class="trip-select">'+btn('route:passport',ic('gem')+' Passport · 5 trips',full?'mint':'',full)+
   btn('route:'+(full?'cruise':draft.trip),'Single trip',full?'':'mint',!full)+'</div>'+
- (full?passportStrip({campaign:true,trip:'cruise',completed:[]})+
-  small('Four weeks per stop. Keep your wallet, boosts, family status, vouchers and credits. Points and payday raises reset. Miss a goal and the run ends.'):
+ (full?row('<b>'+trips.cruise.name+'</b>',pts(trips.cruise.goal))+
+  small('Four weeks per stop. Keep your wallet and credits. Points and payday raises reset. Miss a goal and the run ends.'):
   '<div class="col itineraries">'+routes.map(k=>btn('route:'+k,routeLine(k)+(k===draft.trip?ic('check'):ic('plus')),'triprow '+(k===draft.trip?'chosen':''))).join('')+
   small('Reach the target by the end of week 4.')+'</div>');
 }

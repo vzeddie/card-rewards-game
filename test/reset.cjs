@@ -87,7 +87,7 @@ normal(`
   const deal=()=>product(findDeal(s,1),preview(s));
   assert(deal().includes(count+' left'));
   s.cart=Array(count-1).fill({id:1,card:'Trio'});
-  assert(deal().includes('last-unit">1 left'));
+  assert.match(deal(),/stock-count last-unit">.*<span>1 left/);
   s.cart.push({id:1,card:'Trio'});
   assert(!deal().includes('stock-count'));assert(deal().includes('In cart'));
   s.cart=[];
@@ -147,11 +147,13 @@ profile()("input('reset-all')");
 assert.deepEqual(data,new Map(other));
 console.log('Index unlocks, previews, replay pools, developer isolation, Pivot and expanded UI passed');
 profile('?dev=1')(`
- assert(draft.campaign);input('mode:custom');input('start');
- assert(s.campaign);assert.match(app.innerHTML,/Passport progress/);
+ assert(draft.campaign);assert.doesNotMatch(panel.innerHTML,/Passport progress/);input('mode:custom');input('start');
+ assert(s.campaign);assert.doesNotMatch(app.innerHTML,/Passport progress/);
+ assert(hero().includes(tripOf(s).name));assert(!hero().includes(trips.resort.name));
+ input('passport');assert.match(panel.innerHTML,/Passport progress/);input('close');
  for(let i=0;i<4;i++){
   s.points=tripOf(s).goal;s.week=4;input('finish');
-  assert.doesNotMatch(app.innerHTML,/undefined|VIP|extra pts/);assert.match(app.innerHTML,/Continue to/);assert(nextStop(s));
+  assert.doesNotMatch(app.innerHTML,/undefined|VIP|extra pts|Passport progress/);assert.match(app.innerHTML,/Continue to/);assert(nextStop(s));
   input('continue');assert.equal(s.trip,itinerary[i+1]);assert.equal(s.points,0);
   assert.deepEqual(s,loadSave());assert.equal(recent.length,0);
  }

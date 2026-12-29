@@ -1,8 +1,5 @@
 /* Leave room for the art and the first two rows of choices. */
 main:has(.marketplace){padding-top:12px}
-main>.passport-strip{margin-bottom:9px}
-main>.passport-strip>div{padding:5px 1px}
-main>.passport-strip small{display:inline;margin-left:6px}
 main>.hero{min-height:128px}
 main>.hero .objective{padding:10px 18px}
 main>.hero h1{margin:5px 0;font-size:clamp(22px,2.3vw,31px)}
@@ -48,14 +45,14 @@ button.week-loyal>span:last-child{margin-left:auto}
 .shelf-pick .photo{min-height:0;height:clamp(98px,8.5vw,115px);border-radius:0}
 .shelf-pick .photo:not(.scenic) .sprite,.shelf-pick .guest-art{height:81%;bottom:1%}
 .shelf-pick .photo.scenic .sprite{height:auto;width:100%}
-.shelf-badges{position:absolute;top:6px;left:6px;right:6px;justify-content:space-between;pointer-events:none}
+.shelf-badges{position:absolute;top:6px;left:0;right:6px;justify-content:space-between;pointer-events:none}
 .shelf-category{background:var(--wash);border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 1px var(--ink)}
 .shelf-category .department{width:25px;height:24px}
 .shelf-category .ic{width:17px;height:17px}
 .shelf-category b{padding:0 2px 0 6px;font-size:12px}
 .shelf-category .unit{background:none;color:inherit;padding:0}
 .featured .shelf-category{background:#5b3ac3;color:white}
-.sold{border-radius:7px;padding:4px 7px;background:var(--ink);color:white;font-size:13px}
+.sold{display:inline-flex;align-items:center;height:24px;white-space:nowrap;padding:0 6px;background:var(--ink);color:white;font-size:13px}
 .shelf-name{padding:7px 4px;font-size:17px;line-height:1.12;margin-block:auto}
 .shelf-name em{display:inline-block;background:var(--mint);padding:1px 3px;border-radius:4px;font-size:12px}
 .shelf-price{margin:0 8px 8px;padding:4px 9px;justify-content:space-between;background:var(--yellow);border:1.6px solid var(--ink);border-radius:9px;min-height:36px;box-shadow:0 2px var(--ink)}
@@ -83,12 +80,16 @@ button.week-loyal>span:last-child{margin-left:auto}
 .shelf-item button:focus-visible{outline-offset:-3px}
 .shelves.list{gap:10px}
 .list .shelf-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,27%);align-items:center}
-.list .shelf-pick{display:grid;grid-template-columns:88px minmax(0,1fr) 119px;grid-template-rows:1fr auto;column-gap:11px;text-align:left;align-items:center}
+.list .shelf-pick{display:grid;grid-template-columns:88px minmax(0,1fr) 72px 119px;grid-template-rows:1fr auto;column-gap:11px;text-align:left;align-items:center}
 .list .shelf-pick .photo{height:100%;min-height:78px;border:0;border-right:var(--border);grid-row:1/3}
 .list .photo .sprite,.list .photo.scenic .sprite,.list .photo .guest-art{width:100%;height:auto;bottom:auto}
-.list .shelf-badges{position:static;flex-wrap:wrap;grid-column:2;grid-row:2;justify-content:flex-start;gap:7px;padding-bottom:8px}
-.list .shelf-name{padding:7px 0 5px;grid-column:2;grid-row:1}
-.list .shelf-price{grid-column:3;grid-row:1/3;margin:0 8px 0 0;min-height:41px}
+.list .shelf-badges{display:contents}
+.list .shelf-category{grid-column:2;grid-row:2;justify-self:start;margin-bottom:8px}
+.list :is(.stock-count,.sold){grid-column:3;grid-row:1/3;justify-self:center;justify-content:center;
+ background:none;clip-path:none;padding:0;color:#383463}
+.list .stock-count.last-unit{color:#a22640}
+.list .shelf-name{padding:7px 0 5px;overflow-wrap:anywhere;grid-column:2;grid-row:1}
+.list .shelf-price{grid-column:4;grid-row:1/3;margin:0 8px 0 0;min-height:41px}
 .list .shelf-pass{border:0;align-self:stretch;grid-column:2;grid-row:1;border-left:1.5px dashed var(--line)}
 .list .match-tags{grid-column:1/-1;margin:0;padding:3px;justify-content:flex-start;border-top:1px solid var(--line)}
 @media(min-width:901px) and (max-width:1180px),(min-width:581px) and (max-width:800px){
@@ -96,15 +97,11 @@ button.week-loyal>span:last-child{margin-left:auto}
  .aisles button{flex-direction:column;gap:2px;font-size:13px}
 }
 @media(max-width:900px){
- main>.passport-strip small{display:block;margin:0}
  .marketplace{margin-top:12px}
  .shelf-tools{gap:6px}
 }
 @media(max-width:680px){
  main:has(.marketplace){padding-top:8px}
- main>.passport-strip>div{padding:4px 0}
- main>.passport-strip>div>b{display:none}
- main>.passport-strip .stamped>span:before{content:'✓ '}
  main>.hero{min-height:105px}
  main>.hero .objective{padding:9px 11px}
  main>.hero h1{font-size:clamp(18px,5.2vw,24px);letter-spacing:-.6px}
@@ -123,24 +120,27 @@ button.week-loyal>span:last-child{margin-left:auto}
  .aisles button{flex-direction:column;flex:1;padding:4px 1px;gap:1px;font-size:12px;letter-spacing:-.2px;border-radius:10px}
  .aisles .short-name{display:inline}
  .aisles .wide-name{display:none}
+}
+@media(max-width:680px),(min-width:901px) and (max-width:1080px){
  .list .shelf-item{display:flex}
  .list .shelf-pick{grid-template-columns:74px minmax(0,1fr) 105px;column-gap:8px}
  .list .shelf-pass{flex-wrap:nowrap;justify-content:center;gap:14px;min-height:36px}
- .list .shelf-price{padding:3px 6px}
+ .list .shelf-price{padding:3px 6px;grid-column:3}
+ .list .shelf-badges{position:static;display:flex;grid-column:2;grid-row:2;justify-content:flex-start;gap:6px;flex-wrap:wrap;padding-bottom:7px}
+ .list .shelf-category{margin-bottom:0}
+ .list :is(.stock-count,.sold){font-size:12px;gap:2px}
  .list .shelf-name{font-size:16px}
  .list .match-tags{justify-content:center}
- .list .shelf-badges{gap:4px}
- .list .shelf-badges .stock-count{padding:3px 4px;font-size:12px}
 }
 @media(max-width:580px){
  .shelves.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 9px}
  .shelf-pick .photo{height:clamp(92px,25vw,110px)}
- .shelf-badges{top:5px;left:5px;right:5px}
+ .shelf-badges{top:5px;right:5px}
  .shelf-name{font-size:16px}
  .shelf-pass{padding:4px 5px}
  .shelf-pass .shop-sign{font-size:12px}
  .shelf-pass .shop-sign svg,.shelf-pass .sigheart{width:16px;height:16px}
- .shelf-badges .stock-count{padding:3px 6px;font-size:13px}
+ .grid .stock-count{padding:0 10px 0 5px;gap:2px;font-size:12px}
  .shelf-category b{font-size:11px;padding:0 0 0 4px}
  .shelf-category .department{width:21px;height:22px}
 }
@@ -190,10 +190,9 @@ button.week-loyal>span:last-child{margin-left:auto}
 .sampletext .department svg{width:15px;height:15px}
 @media(max-width:740px){.upgrade-intro .promo .department{display:none}}
 @media(max-width:360px){
+ .grid .stock-count .ic{display:none}
  .shelf-tools .price-sort{font-size:11px}
- .shelf-badges .stock-count{font-size:12px;padding:3px 4px}
  .shelf-tools .mode button{width:29px}
- .list .shelf-badges{flex-wrap:wrap}
  .shelf-pass{justify-content:center}
 }
 @media(max-width:450px){
@@ -207,7 +206,7 @@ button.week-loyal>span:last-child{margin-left:auto}
 @media(hover:hover){
  .shelf-pick:hover:not(:disabled){transform:none;filter:none}
  .shelf-pick:hover .shelf-price{box-shadow:0 4px var(--ink)}
- .shelf-pass:hover,.shelf-tools .plain:hover{background:var(--tint)}
+ .shelf-pass:hover,.shelf-tools>.plain:hover{background:var(--tint)}
  .shelf-pass.ready:hover{background:var(--mint)}
 }
 @media(prefers-reduced-motion:no-preference){
