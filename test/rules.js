@@ -437,6 +437,51 @@ check('status unlocks after completing a pair in the same shop and only applies 
   eq(r.details.find(([k])=>k.startsWith('Foundation status'))?.[1],card==='Signature'?undefined:-r.cr);
  }
 });
+check('selling is limited to held cards between weeks and leaves a playable wallet',()=>{
+ const s=newRun('SELL',['Reserve','Trio','Signature']);
+ const reject=(x,c)=>{const before=copy(x);assert.throws(()=>sellCard(x,c));eq(x,before)};
+ reject(s,'Reserve');end(s);
+ reject({...s,week:4},'Reserve');reject({...s,practice:true},'Trio');
+ reject({...s,cart:[line(1)]},'Trio');reject(s,'Dividend');
+ s.bonus.Reserve=1;s.rank.Foundation=1;
+ const before=copy(s);
+ sellCard(s,'Reserve');
+ eq(s.credits,before.credits+150);eq(s.points,before.points);
+ eq(s.log.at(-1),{kind:'Sold Reserve',week:1,pts:0,cr:150});
+ eq(s.bonus.Reserve,1);eq(familyComplete(s,'Foundation'),false);
+ eq(income(s),5000);eq(s.starters,before.starters);
+ reject(s,'Reserve');sellCard(s,'Signature');reject(s,'Trio');
+ advance(s);eq(s.credits,before.credits+300+5000);eq(s.wallet,['Trio']);
+ eq(s.credits,s.log.reduce((n,r)=>n+r.cr,0));
+});
+check('selling before a reveal freezes the inventory and never restocks a bought offer',()=>{
+ for(let n=0;n<30;n++){
+  const s=newRun('SELL'+n,['Signature','Trio','Dividend']);
+  end(s);s.credits=450;
+  const original=copy(s);revealCard(original);
+  const offer=upgrades(s)[0];
+  assert.throws(()=>buyUpgrade(s,0));
+  sellCard(s,'Signature');eq(s.credits,600);
+  buyUpgrade(s,0);eq(s.credits,0);sellCard(s,offer.c);eq(s.credits,150);
+  const loaded=copy(s);revealCard(loaded);
+  eq(upgrades(loaded).map(u=>u.title),upgrades(original).map(u=>u.title));
+  eq(upgrades(loaded)[0].sold,true);assert.throws(()=>buyUpgrade(loaded,0));
+  advance(loaded);eq(loaded.upgradeShop,undefined);
+ }
+});
+check('a full-wallet trade matches selling first and cannot debit a failed purchase',()=>{
+ for(const i of [0,1]){
+  const s=newRun('CREDIT',['Signature','Trio','Reserve','Exchange','Dividend']);end(s);
+  s.credits=449;s.points=3999;
+  const before=copy(s);assert.throws(()=>buyUpgrade(s,i,'Reserve'));eq(s,before);
+  s.credits=450;s.points=4000;
+  assert.throws(()=>buyUpgrade(s,i,'SignatureX'));
+  const separate=copy(s);
+  sellCard(separate,'Reserve');buyUpgrade(separate,i);
+  buyUpgrade(s,i,'Reserve');eq(s,separate);
+  eq(s.credits,i?600:0);eq(s.points,i?0:4000);eq(s.wallet.length,5);
+ }
+});
 check('an unaffordable purchase leaves the shop intact',()=>{
  const s=newRun('NOFUNDS');end(s);s.credits=599;s.points=3999;
  const start=copy(s);for(const i of [0,1,99])assert.throws(()=>buyUpgrade(s,i));

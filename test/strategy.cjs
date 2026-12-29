@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const [destination='cruise',policy='pair',first='900000',n='200',width='16',prefix='']=process.argv.slice(2);
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
-const {cards,cats,merchants,upgradeTargets,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {cards,cats,merchants,upgradeTargets,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
+const {cards,cats,merchants,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {cards,cats,merchants,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
 const TARGET=trips[destination].goal;
 assert(['solo','pair','wide','economy','flex','greedy','single','common','first','plain','noReveal','soloFirst','soloOnce','soloBare','soloNoBoost','soloGreedy','duo','soloNoRank','soloNoRaise','soloNoVoucher'].includes(policy));
 // Boundary: no seed, no RNG, no unseen calendar slots, no unheld card offers, no shop draw.
@@ -148,7 +148,7 @@ function order(s){
 function shop(s,offers){
  const {target,sequence}=order(s);
  for(const key of sequence){
-  const i=offers.findIndex(o=>!o.sold&&(o.c||o.t)===key&&s[o.unit]>=o.fee);
+  const i=offers.findIndex(o=>!o.sold&&(o.c||o.t)===key&&canAffordUpgrade(s,o));
   if(i<0)continue;
   const u=offers[i],w=s.wallet;
   if(u.t==='voucher'&&(s.voucher||s.week!==3))continue;
@@ -208,6 +208,6 @@ function run(seed){
  }
  assert.equal(s.points,s.log.reduce((a,b)=>a+b.pts,0));
  assert.equal(s.credits,s.log.reduce((a,b)=>a+b.cr,0));
- return {destination,seed,policy,width:+width,draft,starter,score:s.points,win:+(s.points>=TARGET),wallet:s.wallet,reveal:s.revealWeek,weeks};
+ return {destination,seed,policy,tradeIns:true,width:+width,draft,starter,score:s.points,win:+(s.points>=TARGET),wallet:s.wallet,reveal:s.revealWeek,weeks};
 }
 for(let i=0;i<+n;i++)console.log(JSON.stringify(run(prefix+(+first+i))));

@@ -190,7 +190,7 @@ function markCurrencies(root){
  }
 }
 function say(text){let n=$('notice');n.textContent=text;markCurrencies(n);clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.textContent='',2100)}
-function close(){if(panel.open)panel.close();panel.innerHTML=''}
+function close(){pendingSale=null;if(panel.open)panel.close();panel.innerHTML=''}
 function dialog(title,body,footer='',keep=false){
  let scroll=keep?panel.scrollTop:0;
  panel.innerHTML='<div class="dhead spread"><h2 id="dialogtitle">'+title+'</h2>'+btn('close',ic('cross'),'ghost',false,'Close')+'</div><div class="gutter col">'+body+'</div>'+(footer?'<div class="dfoot row">'+footer+'</div>':'');
@@ -222,6 +222,7 @@ function walletItem(c,cart){
 }
 function walletPocket(cart,mini=false){
  const x=cart.next;
+ const selling=!inGuide&&canSellCard(s,s.wallet[0]);
  const slots=Array.from({length:5},(_,i)=>{
   const c=s.wallet[i];
   if(!c)return '<div class="wallet-sleeve" aria-hidden="true"></div>';
@@ -236,9 +237,11 @@ function walletPocket(cart,mini=false){
    '<b>'+cardName(c)+'</b> · '+cardTag(c,x)+boostLines(c,x).map(small).join('')+walletStatus(c,cart):
    walletItem(c,cart))+'</div>').join('');
  return '<div class="wallet-display'+(mini?' compact-wallet':'')+'">'+
-  '<div class="wallet-case" role="group" aria-label="Cards in your wallet">'+
-   '<div class="wallet-panel">'+slots+'<div class="wallet-front" aria-hidden="true"><span>PerkMart</span></div></div></div>'+
-  '<div class="wallet-notes">'+notes+'</div>'+allBonuses()+'</div>';
+  '<div class="wallet-case" role="group" aria-label="Cards in your wallet"'+(selling?' data-selling':'')+'>'+
+   '<div class="wallet-panel">'+slots+'<div class="wallet-front"><span aria-hidden="true">PerkMart</span>'+
+   (selling?sellButton('leather-tag'):'')+'</div></div></div>'+
+  '<div class="wallet-notes">'+notes+'</div><div class="wallet-actions">'+
+  (selling?small('Drag a card out to sell or tap it for details.'):'')+allBonuses()+'</div></div>';
 }
 // Keep the preview in place as the card lifts. Touch opens the same details directly.
 function peekWallet(e){
@@ -251,6 +254,101 @@ function peekWallet(e){
 document.addEventListener('pointerover',peekWallet);
 document.addEventListener('focusin',peekWallet);
 const allBonuses=()=>btn('wallet-all','Show all cards and bonuses','wallet-all fit');
+function sellButton(style=''){
+ const label=style==='leather-tag'?'Sell':ic('tag')+'Sell a card';
+ return btn('sell-picker',label+' · +'+cr(SALE_PRICE),'sell-button '+style);
+}
+function sellPicker(){
+ if(inGuide||!canSellCard(s,s.wallet[0]))return;
+ dialog('Sell a card',small('Choose a card to review the sale. Keep at least one card.')+
+  s.wallet.map(c=>btn('sell:'+c,chipcard(c)+'<span class="grow">'+cardName(c)+small(cardTag(c))+'</span>+'+cr(SALE_PRICE),'upgrade-choice')).join(''),
+  btn('close','Cancel','big'));
+}
+function saleEffects(c,next){
+ const effects=[];
+ if(income(next)<income(s))effects.push('Your payday drops by '+cr(income(s)-income(next))+' each remaining week.');
+ if(value(next)<value(s))effects.push('Exchanging 10,000 PT will give you '+cr(Math.round(value(next)))+' instead of '+cr(Math.round(value(s)))+'.');
+ if(c&&s.bonus[c])effects.push('Your card boost returns if you find '+c+' again.');
+ for(const f of Object.keys(s.rank)){
+  if(familyComplete(s,f)!==familyComplete(next,f)){
+   effects.push(f+' status will '+(familyComplete(next,f)?'resume.':'pause until you hold both cards again.'));
+  }
+ }
+ return effects.map(small).join('');
+}
+let pendingSale=null;
+function saleDialog(c){
+ if(inGuide||!canSellCard(s,c))return;
+ const next=copy(s);
+ sellCard(next,c);
+ pendingSale=c;
+ confirmAction('Sell '+c+'?',cardSheet(c,s)+
+  '<div class="ticket col">'+row('Sale price','<b class="good">+'+cr(SALE_PRICE)+'</b>')+
+  row('Credits after sale',cr(next.credits))+row('Next payday',cr(income(next)))+
+  row('<b>Week '+(s.week+1)+' budget</b>','<b>'+cr(next.credits+income(next))+'</b>')+'</div>'+
+  saleEffects(c,next)+small('This frees a slot immediately. You can’t undo the sale.'),
+  'confirm-sale:'+c,'Sell · +'+cr(SALE_PRICE));
+}
+// Capture on the original button so a short press still opens its details.
+// On touch, a vertical swipe scrolls the page and cancels the drag.
+let cardDrag=null,ignoreDragClick=false;
+function cancelCardDrag(){
+ const d=cardDrag;
+ if(!d)return;
+ cardDrag=null;
+ d.ghost?.remove();
+ d.slot.classList.remove('pulling');
+ if(d.slot.hasPointerCapture(d.id))d.slot.releasePointerCapture(d.id);
+}
+function saleDropTarget(d,e){
+ const r=d.pocket.getBoundingClientRect();
+ const tag=d.pocket.querySelector('.leather-tag')?.getBoundingClientRect();
+ if(tag&&e.clientX>=tag.left&&e.clientX<=tag.right&&e.clientY>=tag.top&&e.clientY<=tag.bottom)return true;
+ return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+}
+function startCardDrag(e){
+ ignoreDragClick=false;
+ if(inGuide||cardDrag||e.button!==0||!e.isPrimary||s.phase!=='upgrade')return;
+ const slot=e.target.closest?.('.wallet-slot');
+ if(!slot)return;
+ const c=slot.dataset.do.split(':')[1];
+ if(!canSellCard(s,c))return;
+ slot.setPointerCapture(e.pointerId);
+ cardDrag={slot,c,pocket:slot.closest('.wallet-case'),id:e.pointerId,x:e.clientX,y:e.clientY};
+}
+function moveCardDrag(e){
+ const d=cardDrag;
+ if(!d||e.pointerId!==d.id)return;
+ if(!d.ghost){
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return;
+  d.slot.classList.add('pulling');
+  d.ghost=document.createElement('div');
+  d.ghost.className='sale-ghost';
+  d.ghost.setAttribute('aria-hidden','true');
+  d.ghost.innerHTML=plastic(d.c,false)+'<span>Drag outside wallet</span><span>Release to sell · +'+cr(SALE_PRICE)+'</span>';
+  document.body.append(d.ghost);
+ }
+ d.ghost.classList.toggle('outside',saleDropTarget(d,e));
+ d.ghost.style.left=Math.max(98,Math.min(window.innerWidth-98,e.clientX))+'px';
+ d.ghost.style.top=Math.max(82,Math.min(window.innerHeight-88,e.clientY))+'px';
+}
+function dropCard(e){
+ const d=cardDrag;
+ if(!d||e.pointerId!==d.id)return;
+ const sell=d.ghost&&saleDropTarget(d,e);
+ ignoreDragClick=!!d.ghost;
+ cancelCardDrag();
+ if(sell)saleDialog(d.c);
+}
+document.addEventListener('pointerdown',startCardDrag,true);
+document.addEventListener('pointermove',moveCardDrag);
+document.addEventListener('pointerup',dropCard);
+for(const type of ['pointercancel','lostpointercapture']){
+ document.addEventListener(type,e=>{if(cardDrag?.id===e.pointerId)cancelCardDrag()});
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cardDrag){ignoreDragClick=true;cancelCardDrag()}});
+window.addEventListener('blur',cancelCardDrag);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelCardDrag()});
 function walletMini(cart=preview(s)){
  return '<div class="walletmini"><b>My wallet · '+s.wallet.length+'/5</b>'+walletPocket(cart,true)+'</div>';
 }
@@ -332,7 +430,7 @@ function showWallet(){
  section('Merchant loyalty',tag('Once per month'))+
  '<p class="loyal-intro">Each item earns one stamp at its merchant. Mirage tracks credits spent instead. Fill the target and your <b>next</b> purchase there earns double points. Each merchant pays out once, even across different weeks.</p>'+
  '<div class="support">'+Object.keys(merchants).map(m=>merchantPass(cart,m)).join('')+'</div>'+
- section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+familyMembers[k].filter(c=>!has(s,c)).join(' and '))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost','+'+n+' pt/cr')).join('')+btn('catalog','All ten cards')+'</div>'
+ section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+familyMembers[k].filter(c=>!has(s,c)).join(' and '))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('catalog','All ten cards')+'</div>'
 }
 function navigatorStatus(x){
  if(x.navigatorUsed)return 'Used this month';
@@ -439,8 +537,10 @@ function revealSlot(){
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
  const locked=upgradeTargets(s,u.t)?.length===0;
- const label=locked?(u.t==='rank'?'Need a pair':'All boosted'):s[u.unit]<u.fee?'Need':'Buy';
- return btn('upgrade:'+i,label+' · '+(u.unit==='credits'?cr:pts)(u.fee),'yellow big',locked||s[u.unit]<u.fee);
+ const trade=u.c&&s.wallet.length===5,affordable=canAffordUpgrade(s,u);
+ const label=locked?(u.t==='rank'?'Need a pair':'All boosted'):!affordable?'Need':trade?'Trade':'Buy';
+ const cost=u.unit==='credits'?cr(u.fee-(trade?SALE_PRICE:0)):pts(u.fee);
+ return btn('upgrade:'+i,label+' · '+cost,'yellow big',locked||!affordable);
 }
 function cardOffer(u,i){
  const compact=btn('inspect-upgrade:'+i,chipcard(u.c)+'<b>'+u.c+'</b>'+small(cardTag(u.c))+
@@ -461,6 +561,7 @@ function upgradeView(){
   '<p>Choose your upgrades for the next week</p>'+
   '<div class="promo">'+ic('tag')+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
   btn('tab:cal',ic('cal')+'Plan promotions','link')+'</div></section>'+
+  (canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
   '<div class="layout upgrade-layout"><div class="upgrade-offers">'+
   '<div class="cardset" role="group" aria-label="Card offers">'+cardsRow+'</div>'+
@@ -487,7 +588,7 @@ function upgradePicker(i,u,choices,target){
 function upgradeDialog(i,target){
  if(s.phase!=='upgrade')return;
  const u=upgrades(s)[i];
- if(!u||u.sold||s[u.unit]<u.fee)return;
+ if(!u||u.sold||!canAffordUpgrade(s,u))return;
  const targets=upgradeTargets(s,u.t);
  const choices=targets?.filter((c,j)=>u.t!=='rank'||targets.findIndex(k=>cards[k].family===cards[c].family)===j);
  const picking=target!==undefined;
@@ -502,21 +603,15 @@ function upgradeDialog(i,target){
  if(target){
   if(u.t==='rank')effect=familyMembers[cards[target].family].join(' and ')+' each earn +1 PT per CR.';
   else if(u.t==='mod')effect=target+' earns +1 PT per CR for the rest of this run.';
-  else effect='You’ll replace '+target+'.';
+  else effect='Sell '+target+' for +'+cr(SALE_PRICE)+' and buy '+u.c+' for '+cost+'.';
  }
- if(u.c&&ready){
-  for(const f of Object.keys(s.rank)){
-   if(familyComplete(s,f)!==familyComplete(next,f)){
-    effect+=(effect?' ':'')+f+' status will '+(familyComplete(next,f)?'resume.':'pause until you hold both cards again.');
-   }
-  }
- }
+ const changes=u.c&&ready?saleEffects(target,next):'';
  const balance=row('Trip balance after',pts(next.points))+row('Credits left',cr(next.credits));
- const summary=ready?'<div class="ticket col" role="status">'+(effect?'<b>'+effect+'</b>':'')+balance+
+ const summary=ready?'<div class="ticket col" role="status">'+(effect?'<b>'+effect+'</b>':'')+changes+balance+
   row('Next payday',cr(income(next)))+row('Week '+(s.week+1)+' budget',cr(next.credits+income(next)))+'</div>':'';
  dialog(u.title,(u.c?cardSheet(u.c,s):'')+'<p>'+u.desc+'</p>'+
   (choices?upgradePicker(i,u,choices,target):'')+summary,
-  btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
+  btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),u.c&&choices?'Confirm trade':'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
  if(picking)panel.querySelector('.upgrade-choice[aria-pressed="true"]')?.focus({preventScroll:true});
 }
 document.addEventListener('change',e=>{
@@ -535,6 +630,7 @@ function recap(){
  btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry','Replay seed','grow big')+btn('new','New run','grow big yellow')+'</div></div></div>'
 }
 function render(top=false){
+ cancelCardDrag();
  if(s.needsWallet){
   app.innerHTML='<main class="page"><div class="hero"><div class="objective"><h1>PerkMart</h1><p>Pick a trip and build your wallet.</p></div></div>'+
    '<div class="row gutter">'+btn('new','New run','yellow big')+btn('learn:options','Tutorial','big')+'</div></main>';
@@ -553,7 +649,7 @@ function render(top=false){
 }
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
- '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. At five cards, replace one to add another. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
+ '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At five cards, a replacement includes the same sale credit. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies while you hold both cards in that family. If you replace one, the bonus pauses until you collect the pair again.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Tap Signature in your wallet to see its partners.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
@@ -661,6 +757,11 @@ function input(action){
  case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}render();return;
  case 'filter':filter=a;render();return;
  case 'card':viewCard(a);return;
+ case 'sell-picker':sellPicker();return;
+ case 'sell':saleDialog(a);return;
+ case 'confirm-sale':
+  if(inGuide||!panel.open||pendingSale!==a||!canSellCard(s,a))return;
+  sellCard(s,a);close();blip(3,.14);say('Sold '+a+' · +'+cr(SALE_PRICE));break;
  case 'item':dealModal(i);return;
  case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
  case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
@@ -734,7 +835,7 @@ function input(action){
   if(inGuide||s.phase!=='upgrade')return;
   const u=upgrades(s)[i];
   if(!u?.c)return;
-  if(!u.sold&&s[u.unit]>=u.fee){upgradeDialog(i);return}
+  if(!u.sold&&canAffordUpgrade(s,u)){upgradeDialog(i);return}
   dialog(u.title,cardSheet(u.c,s)+small(u.sold?'Purchased this week.':u.desc),btn('close','Back to upgrades','big'));
   return;
  }
@@ -743,7 +844,7 @@ function input(action){
  case 'buy':{
   if(s.phase!=='upgrade'||!panel.open)return;
   const u=upgrades(s)[i];
-  if(!u||u.sold||s[u.unit]<u.fee)return;
+  if(!u||u.sold||!canAffordUpgrade(s,u))return;
   const targets=upgradeTargets(s,u.t),target=targets?b:undefined;
   if(targets&&!targets.includes(target))return;
   buyUpgrade(s,i,target);blip(3,.14);close();
@@ -755,6 +856,7 @@ function input(action){
  save();render();
 }
 document.addEventListener('click',e=>{
+ if(ignoreDragClick&&e.detail){ignoreDragClick=false;return}
  let button=e.target.closest('[data-do]');
  if(button&&!button.disabled){input(button.dataset.do);return}
  if(e.target===panel){let r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}

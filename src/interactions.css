@@ -503,7 +503,7 @@ strong.card-mention,.card-word.lettering{font-weight:700}
  background:var(--grain),linear-gradient(155deg,#78340c22,transparent 55%,#82360945),var(--hide);
  box-shadow:inset 0 2px 2px #ffda9eab,inset 0 -3px 5px #682603aa,0 -2px 4px #50210666
 }
-.wallet-front span{font:italic 800 25px/1 DM,sans-serif;letter-spacing:-1px;color:#884219;text-shadow:0 1px #ffcd8b,0 -1px 1px #4a1c08}
+.wallet-front>span{font:italic 800 25px/1 DM,sans-serif;letter-spacing:-1px;color:#884219;text-shadow:0 1px #ffcd8b,0 -1px 1px #4a1c08}
 .wallet-case .wallet-slot{
  position:relative;display:block;width:100%;height:var(--peek);padding:0;box-shadow:none;border:0;background:none;
  border-radius:10px 10px 0 0;transform:none;transition:none;text-align:left;isolation:isolate
@@ -534,7 +534,7 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .wallet-all{align-self:start;max-width:330px;background:var(--yellow);min-height:44px;font-size:15px;padding-inline:6px}
 .compact-wallet{grid-template-columns:minmax(0,1fr);gap:14px;--peek:37px;--lift:19px;--welt:10px;--vacant:24px;--front:66px}
 .compact-wallet .wallet-case{grid-area:auto;justify-self:start;width:calc(100% + 16px);margin-top:3px}
-.compact-wallet .wallet-front span{font-size:18px}
+.compact-wallet .wallet-front>span{font-size:18px}
 .compact-wallet .wallet-note{font-size:14px;line-height:1.3}
 .compact-wallet .wallet-note small{margin-top:3px}
 .compact-wallet .card-status{margin-top:4px;font-weight:700}
@@ -548,14 +548,48 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 @media(max-width:850px){
  .wallet-stage{padding:20px 0 24px 16px}
  .wallet-stage .wallet-display{--front:78px;--welt:12px;--vacant:28px;gap:14px 4%}
- .wallet-front span{font-size:20px}
+ .wallet-front>span{font-size:20px}
 }
 @media(max-width:690px){
  .wallet-stage .wallet-display{grid-template-columns:minmax(0,1fr);gap:20px}
  .wallet-stage .wallet-case{grid-area:auto;justify-self:end;max-width:470px}
  .wallet-stage .wallet-notes{display:none}
- .wallet-stage .wallet-all{width:calc(100% - 16px);margin-right:16px}
+ .wallet-stage .wallet-actions{width:calc(100% - 16px);margin-right:16px}
 }
 @media(prefers-reduced-motion:reduce){
  .wallet-case .pocket-face{transition:none}
 }
+
+/* Card sales are available only in the between-week shop and its wallet. */
+.wallet-actions{width:100%;align-self:start;display:grid;justify-items:center;gap:9px;text-align:center}
+.wallet-actions small{line-height:1.3}
+.wallet-case[data-selling] .wallet-front{align-items:center;justify-content:space-between;padding:0 7%;gap:5px}
+.wallet-case[data-selling] .wallet-slot{touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wallet-case .wallet-slot.pulling{cursor:grabbing}
+.wallet-case .wallet-slot.pulling .pocket-face{opacity:.22;transform:none}
+.sell-button{background:#fff5cd;min-height:44px}
+.leather-tag{border:1.5px solid #55280f;box-shadow:0 2px #673013,0 4px 6px #42170e42;color:#582712;white-space:nowrap}
+.leather-tag .unit{background:none;color:inherit;padding:0}
+@container(max-width:335px){
+ .wallet-case .leather-tag{min-height:38px;font-size:13px;padding:6px 9px}
+ .wallet-case[data-selling] .wallet-front>span{font-size:17px}
+}
+@container(max-width:204px){
+ .wallet-case[data-selling] .wallet-front>span{display:none}
+ .wallet-case .leather-tag{margin:auto}
+}
+.shop-sell{display:none}
+@media(max-width:1070px){
+ .shop-sell{display:flex;margin:12px 0 0 auto}
+}
+.sale-ghost{
+ position:fixed;z-index:100;pointer-events:none;width:184px;transform:translate(-50%,-50%);
+ display:grid;gap:8px;filter:drop-shadow(0 8px 8px #22163350)
+}
+.sale-ghost .plastic{min-height:110px;padding:10px;transform:rotate(-5deg)}
+.sale-ghost .plastic b{font-size:20px}
+.sale-ghost .plastic .token{width:25px;height:18px}
+.sale-ghost .plastic .ic{width:20px;height:20px}
+.sale-ghost>span{padding:7px 4px;border:var(--border);border-radius:10px;background:white;text-align:center;font-size:14px;font-weight:700}
+.sale-ghost.outside>span{background:var(--yellow)}
+.sale-ghost.outside>span:first-of-type,.sale-ghost:not(.outside)>span:last-of-type{display:none}

@@ -235,11 +235,31 @@ function revealCard(s){
  if(!canReveal(s))throw Error('Reveal unavailable');
  s.revealWeek=s.week;
 }
+// A sale pays one quarter of the cash offer, regardless of how the card was acquired.
+const CARD_PRICE=600,SALE_PRICE=CARD_PRICE/4;
+function canSellCard(s,c){
+ return !s.practice&&s.phase==='upgrade'&&s.week<WEEKS&&!s.cart.length&&s.wallet.length>1&&has(s,c);
+}
+function openUpgradeShop(s){
+ // Freeze the pool before the first change to the wallet, even when it's a sale.
+ return s.upgradeShop??={opening:[...s.wallet],bought:[]};
+}
+function sellCard(s,c){
+ if(!canSellCard(s,c))throw Error('Cannot sell this card');
+ openUpgradeShop(s);
+ s.wallet.splice(s.wallet.indexOf(c),1);
+ s.credits+=SALE_PRICE;
+ s.log.push({week:s.week,kind:'Sold '+c,cr:SALE_PRICE,pts:0});
+}
+function canAffordUpgrade(s,u){
+ const trade=u.c&&s.wallet.length===5&&u.unit==='credits'?SALE_PRICE:0;
+ return s[u.unit]+trade>=u.fee;
+}
 function upgrades(s){
  // Keep the original pool even after purchases and replacements. A late reveal
- // inserts a card before the perks, so record sales by identity, never index.
+ // inserts a card before the perks, so record purchases by identity, never index.
  const r=rng(s.seed,'shop',s.week),opening=s.upgradeShop?.opening||s.wallet;
- let pool=shuffle(r,names.filter(c=>!opening.includes(c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'Add this card to your wallet.':'Replaces one of your five cards.',fee:i?4000:600,unit:i?'points':'credits'}));
+ let pool=shuffle(r,names.filter(c=>!opening.includes(c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:s.wallet.length<5?'Add this card to your wallet.':'Sell one card for '+SALE_PRICE+' CR to make room.',fee:i?4000:CARD_PRICE,unit:i?'points':'credits'}));
  const choices=[
   {t:'raise',title:'Higher payday',desc:'+1,500 credits every remaining week.',fee:6500,unit:'points'},
   {t:'rank',title:'Family status',desc:'+1 PT per CR on both cards in a family. Requires both in your wallet.',fee:650,unit:'credits'},
@@ -258,18 +278,16 @@ function buyUpgrade(s,index,target){
  const targets=upgradeTargets(s,t);
  if(targets&&!targets.includes(target))throw Error(t==='mod'?'Choose an unboosted card':t==='rank'?'Choose a complete family':'Replace a card');
  const replacement=t==='card'&&s.wallet.length===5;
- const detail=replacement?' · replaced '+target:target&&t!=='card'?' · '+target:'';
- pay(s,fee,unit,title+detail);
- s.upgradeShop??={opening:[...s.wallet],bought:[]};
- s.upgradeShop.bought.push(c||t);
+ // Validate both sides before committing a trade. Log the sale and full price separately.
+ if(!canAffordUpgrade(s,u))throw Error('Insufficient funds');
+ if(replacement)sellCard(s,target);
+ pay(s,fee,unit,title+(target&&t!=='card'?' · '+target:''));
+ openUpgradeShop(s).bought.push(c||t);
  if(t==='raise')s.raise+=1500;
  if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}
  if(t==='mod')s.bonus[target]=1;
  if(t==='voucher')s.voucher++;
- if(t==='card'){
-  if(replacement)s.wallet.splice(s.wallet.indexOf(target),1);
-  s.wallet.push(c);
- }
+ if(t==='card')s.wallet.push(c);
 }
 // Practice and single-purchase callers may still pass an offer on the way out.
 function advance(s,index=-1,target){

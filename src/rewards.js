@@ -47,7 +47,10 @@ function cardRules(c,x,showFace=false){
 function viewCard(c){
  const state=inGuide?practiceModel(guide).s:s;
  const x=preview(state).next;
- dialog(c,(state.cart.length?small('Progress includes your cart.'):'')+cardRules(c,x,true),
+ const selling=!inGuide&&state.phase==='upgrade'&&has(state,c);
+ dialog(c,(state.cart.length?small('Progress includes your cart.'):'')+cardRules(c,x,true)+
+ (selling&&state.wallet.length===1?small('Keep at least one card. Buy another before selling this one.'):''),
+ (selling&&canSellCard(state,c)?btn('sell:'+c,'Sell · +'+cr(SALE_PRICE),'big'):'')+
  btn('close','Done','big fit')+(!inGuide&&['Exchange','Dividend'].includes(c)&&state.phase==='shop'?exchangeButton('Exchange','mint'):''));
 }
 // Read the same scoring lines used by the ledger, including older saved receipts.

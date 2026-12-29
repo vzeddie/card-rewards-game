@@ -26,6 +26,12 @@ function verify(r){
   if(w.revealed??(r.reveal===s.week)){revealCard(s);if(seed)console.log('Reveal')}
   for(const [name,target,i,fee,unit] of w.bought){
    const u=upgrades(s)[i];assert.equal(u.c||u.t,name);assert.equal(u.fee,fee);assert.equal(u.unit,unit);
+   // Older routes discarded the outgoing card without receiving credits.
+   if(!r.tradeIns&&u.c&&s.wallet.length===5){
+    assert(s.wallet.includes(target));
+    s.upgradeShop??={opening:[...s.wallet],bought:[]};
+    s.wallet.splice(s.wallet.indexOf(target),1);
+   }
    buyUpgrade(s,i,target??undefined);
    if(seed)console.log('Buy',u.title,target||'',fee,unit);
   }

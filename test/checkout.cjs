@@ -318,6 +318,45 @@ const samples=vm.runInContext(String.raw`(()=>{
  for(const c of s.wallet)assert(app.innerHTML.includes(cardSheet(c,s)));
  assert.match(app.innerHTML,/Foundation status/);assert.match(app.innerHTML,/Offer on #1 in cart/);
  input('tab:wallet');assert.match(app.innerHTML,/wallet-case/);assert.deepEqual(s,beforeWallet);
+ // A tap still inspects. A drag outside leads to a cancellable, card-specific quote.
+ s=newRun('SELL',['Reserve','Trio','Exchange']);
+ s.rank.Foundation=1;s.bonus.Reserve=1;
+ input('tab:wallet');assert.doesNotMatch(app.innerHTML,/sell-picker|data-selling/);
+ input('card:Reserve');assert.doesNotMatch(popup(),/data-do="sell:/);input('close');
+ input('finish');
+ const beforeSale=copy(s);
+ assert.match(app.innerHTML,/data-selling/);assert.match(app.innerHTML,/Sell a card · \+150 cr/);
+ input('card:Reserve');assert.match(popup(),/data-do="sell:Reserve"/);
+ input('sell:Reserve');assert.match(popup(),/Foundation status will pause/);
+ assert.match(popup(),/payday drops by 1,000 cr/);assert.match(popup(),/11,150 cr/);
+ input('close');input('confirm-sale:Reserve');assert.deepEqual(s,beforeSale);
+ input('sell-picker');input('sell:Exchange');assert.match(popup(),/1,500 cr instead of 2,500 cr/);
+ input('confirm-sale:Trio');input('close');assert.deepEqual(s,beforeSale);
+ {
+  const pocket={getBoundingClientRect:()=>({left:60,right:300,top:40,bottom:420}),querySelector:()=>null};
+  const slot={dataset:{do:'card:Reserve'},setPointerCapture(){},hasPointerCapture:()=>false,
+   classList:{add(){},remove(){}},closest:q=>q==='.wallet-slot'?slot:pocket};
+  const e={pointerId:8,button:0,isPrimary:true,target:slot,clientX:180,clientY:80};
+  const out={...e,clientX:33};
+  const mock={style:{},setAttribute(){},classList:{toggle(){}},remove(){}};
+  document.createElement=()=>mock;document.body={append(){}};
+  startCardDrag(e);moveCardDrag({...e,clientX:182});dropCard(e);
+  assert(!panel.open);assert(!ignoreDragClick);
+  startCardDrag(e);moveCardDrag(out);cancelCardDrag();dropCard(out);assert(!panel.open);
+  startCardDrag(e);moveCardDrag(out);dropCard(e);assert(!panel.open);
+  startCardDrag(e);moveCardDrag(out);dropCard(out);
+  assert.match(popup(),/Sell Reserve\?/);assert.deepEqual(s,beforeSale);
+  assert(ignoreDragClick);assert(!cardDrag);ignoreDragClick=false;
+  delete document.createElement;delete document.body;
+ }
+ input('confirm-sale:Reserve');input('confirm-sale:Reserve');
+ assert.deepEqual(s.wallet,['Trio','Exchange']);assert.equal(s.credits,6150);
+ assert.equal(s.points,beforeSale.points);assert.deepEqual(s,loadSave());
+ assert.match(ledger(),/Sold Reserve.*\+150 cr/);assert.match(app.innerHTML,/Week 2 budget · 11,150 cr/);
+ input('sell-picker');input('sell:Exchange');input('confirm-sale:Exchange');
+ assert.equal(s.credits,6300);assert.doesNotMatch(app.innerHTML,/sell-picker|data-selling/);
+ input('card:Trio');assert.match(popup(),/Keep at least one card/);input('close');
+ input('sell:Trio');assert(!panel.open);input('next');assert.equal(s.credits,11300);
  // One shared exchange, including after a checkout and reloading the saved month.
  s=newRun('ONCE',['Exchange','Dividend','Reserve']);s.points=30000;
  input('tab:wallet');input('exchange');assert.match(popup(),/10,000 pts for 3,500 cr/);
@@ -410,12 +449,13 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('upgrade:3');input('pick-upgrade:3:Trio');input('buy:3:Trio');input('buy:3:Trio');
  assert.deepEqual(s.bonus,{Trio:1});assert.equal(s.points,7000);assert.deepEqual(loadSave(),s);
  s=newRun('FAMILY13',['Signature','Trio','Reserve','Dividend','Summit']);
- s.rank.Foundation=1;input('finish');input('upgrade:0');
+ s.rank.Foundation=1;s.credits=450;input('finish');
+ assert.match(app.innerHTML,/Trade · 450 cr/);input('upgrade:0');
  assert.doesNotMatch(popup(),/<select/);assert.match(popup(),/data-do="buy:0" disabled/);
  input('pick-upgrade:0:Reserve');
  assert.match(popup(),/Foundation status will pause/);input('close');
  input('upgrade:0');input('pick-upgrade:0:Reserve');input('buy:0:Reserve');s=loadSave();
- assert.match(showWallet(),/Paused · need Reserve/);
+ assert.equal(s.credits,0);assert.match(showWallet(),/Paused · need Reserve/);
  assert(!cardTerms('Trio',s).includes('Foundation status'));
  advance(s);end(s);upgradeDialog(0,'Crown');
  assert.match(popup(),/Foundation status will resume/);input('close');
