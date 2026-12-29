@@ -50,7 +50,8 @@ function product(d,x){
  const artPanel='<span class="photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+(art[d.img]||'var(--wash)')+'">'+spr(d.img)+'</span>';
  const badges='<span class="shelf-badges">'+(stock?stockLabel(stock):'<b class="sold">'+state+'</b>')+
   '<span class="shelf-category">'+(bonus?'<b>'+bonus+'</b>':'')+categoryMark(d.cat)+'</span></span>';
- const price='<span class="shelf-price"><span class="price row">'+coin+money(d.price)+'</span>'+
+ const shortcut=quickAdd.enabled&&stock&&afford?' data-quick-id="'+d.id+'"':'';
+ const price='<span class="shelf-price"'+shortcut+'><span class="price row">'+coin+money(d.price)+'</span>'+
   (stock?ic(afford?'plus':'eye'):ic(d.stock?'cart':'lock'))+'</span>';
  const name='<span class="shelf-name">'+(d.carried?'<em>Held</em> ':'')+dealName(d)+'</span>';
  return '<article class="shelf-item box tone-'+d.cat+(featured?' featured':'')+(!stock?' unavailable':!afford?' costly':'')+'" data-deal="'+d.id+'">'+

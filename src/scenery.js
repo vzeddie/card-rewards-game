@@ -142,9 +142,11 @@ const scenery=(()=>{
   const aurora=`<g class="land-lights" fill="url(#ss-light)">
    <path d="M0 0H1600V180C1301 784 1089 3 614 391S247 352 0 442Z"/>
    <path d="M0 86H1600V449Q1394 611 1187 341C915 99 530 800 0 329Z"/></g>`;
-  const jet=`<g class="land-flight" color="#ffe69d">
-   <path d="M-23 72Q315 225 920 36T1740 93" stroke="currentColor" fill="none" stroke-width="3" stroke-dasharray="10 13" opacity=".62"/>
-   ${use('jet',1740,93,.84)}</g>`;
+  // One curve for both the printed route and the jet's position and heading.
+  const route='M-64 188 C136 431 413 170 720 202 S1390 448 1664 166';
+  const jet=`<g color="#ffe69d">
+   <path d="${route}" stroke="currentColor" fill="none" stroke-width="3" stroke-dasharray="10 13" opacity=".62"/>
+   <g class="land-flight" style="offset-path:path('${route}')">${use('jet',0,0,.84)}</g></g>`;
   const hills=`<path fill="#6b4980" d="M0 628L128 531 258 607 358 557 482 659 715 670 1231 618 1401 652 1525 537 1600 633V722H0Z"/>
    <path fill="${deep}" d="M0 625L105 595 230 639 486 689 804 663 1007 554 1135 613 1307 659 1497 611 1600 593V707H0Z"/>`;
   const waves=`<path fill="url(#ss-water)" d="M0 694H1600V1000H0Z"/>

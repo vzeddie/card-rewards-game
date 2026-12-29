@@ -47,15 +47,18 @@ body{background:#181639;--travel-ink:#25224b}
 @keyframes land-rise{from{transform:translateY(20px)}to{transform:translateY(-20px)}}
 @keyframes land-drift{from{transform:translateX(-42px)}to{transform:translateX(90px)}}
 @keyframes land-glint{from{opacity:.34;transform:translateX(-5px)}to{opacity:.8;transform:translateX(8px)}}
-@keyframes land-cross{0%{transform:translate(-1850px,310px)}48%,100%{transform:translate(68px,90px)}}
+@keyframes land-cross{0%{offset-distance:0%}48%,100%{offset-distance:100%}}
 @keyframes land-shine{from{opacity:.45;transform:translateY(-22px)}to{opacity:1;transform:translateY(25px)}}
 @keyframes land-ride{from{transform:translateX(-1400px)}to{transform:translateX(1300px)}}
 @keyframes land-bloom{from{transform:translate(-15px,-85px);opacity:0}25%,75%{opacity:.9}to{transform:translate(64px,99px);opacity:0}}
 .land-waves{opacity:.58}
+.land-flight{display:none}
 @media(prefers-reduced-motion:no-preference){
  #scenery .land-earth{animation:land-rise 38s ease-in-out infinite alternate}
  #scenery .land-clouds{animation:land-drift 32s ease-in-out infinite alternate}
- #scenery .land-flight{animation:land-cross 55s linear -3s infinite}
+ @supports (offset-path:path('M0 0L1 1')){
+  #scenery .land-flight{display:inline;offset-anchor:0 0;offset-rotate:auto;animation:land-cross 55s linear -2.2s infinite}
+ }
  #scenery .land-waves{animation:land-glint 4.8s ease-in-out infinite alternate}
  #scenery .land-lights,#scenery .land-hover{animation:land-shine 11s ease-in-out infinite alternate}
  #scenery .land-train{animation:land-ride 33s linear -16s infinite}
