@@ -1,0 +1,59 @@
+/* Travel posters sit outside #app so their motion survives every cart edit. */
+body{background:#181639;--travel-ink:#25224b}
+#scenery{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;contain:strict}
+#scenery>svg{display:block;position:absolute;width:100%;height:100%;filter:var(--sky-filter,none)}
+#scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 4%,#18123657 30% 70%,transparent 96%)}
+/* Keep a circular horizon and enough of the scenery in narrow gutters. */
+@media(max-aspect-ratio:6/5){
+ #scenery>svg{width:150%;right:0}
+}
+@media(max-aspect-ratio:4/5){
+ #scenery>svg{width:245%;right:-6%}
+ #scenery[data-kind="orbit"]>svg,#scenery[data-kind="resort"]>svg{right:auto;left:-5%}
+ #scenery:after{background:#18123633}
+}
+.land-panel{position:relative;overflow:hidden;background:#232052}
+.land-panel>svg{position:absolute;inset:0;width:100%;height:100%}
+.land-panel.vista{position:absolute;inset:0 0 0 32%;z-index:-2}
+@media(max-width:660px){.land-panel.vista{left:42%}}
+.header,.floatnav{background:var(--travel-ink);border-color:#171633}
+.header{box-shadow:0 3px 0 #28274a70}
+.header .brand .display{color:#fff8ec;text-shadow:1px 2px #7754de;-webkit-text-stroke:.6px #fff8ec}
+.header .ghost,.header .navbtn,.floatnav .navbtn{color:#fffaf4}
+.header .navbtn:hover,.floatnav .navbtn:hover{background:#51498e}
+.header .navbtn.active,.floatnav .navbtn.active,.floatnav .navbtn.cartgo{color:#181633;background:#ffdf72}
+.shelf-tools>.plain,.page>.section>h2,.page>.section>.link,.page>.loyal-intro,.page>small,.page>.wallet-tools,.collection>p,.collection>section>.section h2,.collection>.spread h1{
+ color:#fffaf1;background:var(--travel-ink);border-radius:9px;padding:5px 9px;width:fit-content}
+.page>.section>.link,.page>.wallet-tools .link{color:#ffdf72}
+:is(.shelf-item,.right.box,main>.hero,.weekly-banner,.stamp-pass){box-shadow:0 3px #191839,0 6px 12px #1a11332e}
+.shelf-item{background:#fffcf6}
+.aisles button{border-color:var(--ink);box-shadow:0 2px var(--ink)}
+.aisles button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+.foot,.coursefoot,.upgrade-intro,.index-tabs{background:var(--travel-ink);color:white;padding:12px;border-radius:12px}
+.foot .link,.coursefoot .link{color:#ffdf72}
+.upgrade-intro .promo{color:var(--ink)}
+.index-tabs{padding:8px;color:var(--ink)}
+.course{background:#f7f5fff2;box-shadow:0 0 0 8px #f7f5fff2;border-radius:12px;margin-block:16px}
+@media(max-width:700px){
+ .shelf-tools>.plain{padding:0 5px}
+ .shelf-tools{gap:6px}
+ .page>.section>h2{font-size:19px}
+}
+@keyframes land-rise{from{transform:translateY(20px)}to{transform:translateY(-20px)}}
+@keyframes land-drift{from{transform:translateX(-42px)}to{transform:translateX(90px)}}
+@keyframes land-glint{from{opacity:.34;transform:translateX(-5px)}to{opacity:.8;transform:translateX(8px)}}
+@keyframes land-cross{0%{transform:translate(-1850px,310px)}48%,100%{transform:translate(68px,90px)}}
+@keyframes land-shine{from{opacity:.45;transform:translateY(-22px)}to{opacity:1;transform:translateY(25px)}}
+@keyframes land-ride{from{transform:translateX(-1400px)}to{transform:translateX(1300px)}}
+@keyframes land-bloom{from{transform:translate(-15px,-85px);opacity:0}25%,75%{opacity:.9}to{transform:translate(64px,99px);opacity:0}}
+.land-waves{opacity:.58}
+@media(prefers-reduced-motion:no-preference){
+ #scenery .land-earth{animation:land-rise 38s ease-in-out infinite alternate}
+ #scenery .land-clouds{animation:land-drift 32s ease-in-out infinite alternate}
+ #scenery .land-flight{animation:land-cross 55s linear -3s infinite}
+ #scenery .land-waves{animation:land-glint 4.8s ease-in-out infinite alternate}
+ #scenery .land-lights,#scenery .land-hover{animation:land-shine 11s ease-in-out infinite alternate}
+ #scenery .land-train{animation:land-ride 33s linear -16s infinite}
+ #scenery .land-petals{animation:land-bloom 13s ease-in-out infinite}
+ body:has(dialog[open]) #scenery g{animation-play-state:paused}
+}
