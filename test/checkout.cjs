@@ -30,8 +30,9 @@ const samples=vm.runInContext(String.raw`(()=>{
    assert(!html.includes('at two partners'));continue;
   }
   if(c==='Seasonal'){
-   assert(html.includes('5 PT per CR on '+cats[s.cal[0].cat]));
-   assert(html.includes('+'+s.cal[0].rate+' PT/CR'));
+   assert(html.includes('5 PT per CR on the first 2,000 cr in '+cats[s.cal[0].cat]));
+   assert(html.includes('2 PT per CR on all other spending'));
+   assert.equal((html.match(/2,000 cr/g)||[]).length,1);
    assert(cardSheet(c).includes(html));
    continue;
   }
@@ -528,12 +529,26 @@ const samples=vm.runInContext(String.raw`(()=>{
  // Weekly promotion and Seasonal track separate allowances in the same unpaid cart.
  s=classicRun('PLANNER',['Seasonal','Signature','Crown'],'tour');s.points=15000;
  s.cal[0]={cat:2,rate:3,locked:false};s.cal[1]={cat:3,rate:2,locked:false};
+ // The progress line reports only what changes. It never repeats the rule.
+ const seasonalRule=cardRules('Seasonal',s,true);
+ assert.equal((seasonalRule.match(/Hotels/g)||[]).length,1);
+ assert.equal((seasonalRule.match(/2,000 cr/g)||[]).length,1);
+ assert.doesNotMatch(seasonalRule,/\+3 PT|left|weekly promotion category/);
+ s.cart=[planned(4,'Seasonal')];
+ const projected=preview(s),left=cr(SEASON_CAP-findDeal(s,4).price)+' left';
+ weeklyOffers();
+ for(const view of [walletItem('Seasonal',projected),cardRules('Seasonal',projected.next),popup()]){
+  assert.equal((view.match(/5 PT(?: per |\/)CR/g)||[]).length,1);
+  assert(view.includes(left));
+ }
+ input('close');
+ assert.equal(cardProgress('Seasonal',{...s,u:{...s.u,season:SEASON_CAP}}),'Weekly limit reached');
  s.cart=[planned(4,'Signature')];
  const unspent=cr(PROMO_CAP-findDeal(s,4).price);
  input('tab:shop');assert.match(app.innerHTML,/Week guide/);
  assert.doesNotMatch(app.innerHTML,/pin:|filter:Saved|Bookmark/);
  input('offers');
- for(const part of ['Week 1 guide',unspent+' of 2,000 cr left','5 PT/CR on Hotels','Double points ready','295,000 pts by the end of week 4','2,000 cr left at 5 PT/CR','1 / 2 setup cards'])assert(popup().includes(part),part);
+ for(const part of ['Week 1 guide',unspent+' of 2,000 cr left','5 PT/CR on Hotels','Double points ready','295,000 pts by the end of week 4','2,000 cr left','1 / 2 setup cards'])assert(popup().includes(part),part);
  assert.doesNotMatch(popup(),/undefined|NaN|Switch from/);
  input('close');input('cart');input('offers:cart');assert.match(popup(),/Back to cart/);
  input('cart');assert.match(popup(),/Your cart/);
@@ -547,7 +562,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  const frozen=copy(s);input('commitcal:roll:0');input('commitcal:bias:1');assert.deepEqual(s,frozen);
  s.cart=[];input('finish');input('tab:cal');
  assert.match(calendar(),/buycal:roll/);assert.match(calendar(),/buycal:bias:1/);
- assert.match(cardSheet('Seasonal',s),/Week 2 · 5 PT per CR on Airfare/);
+ assert.match(cardSheet('Seasonal',s),/Week 2 · 5 PT per CR on the first 2,000 cr in Airfare/);
  input('buycal:lock:1');input('commitcal:lock:1');assert.doesNotMatch(calendar(),/buycal:lock/);
  input('buycal:bias:1');input('commitcal:bias:1');input('buycal:roll:0');input('commitcal:roll:0');
  assert.equal(s.points,10500);assert.equal(s.weights[1],1);

@@ -80,21 +80,19 @@ function boostLines(c,x){
 // Between weeks the upcoming promotion is the one a new card can earn.
 function seasonalWeek(x){
  const week=x.week+(x.phase==='upgrade'?1:0),promo=x.cal[week-1];
- return {week,category:cats[promo.cat],rate:promo.rate,left:SEASON_CAP-(x.phase==='upgrade'?0:x.u.season)};
+ return {week,category:cats[promo.cat],left:SEASON_CAP-(x.phase==='upgrade'?0:x.u.season)};
 }
 const partnerNames=x=>partnersFor(x).map(merchName).join(' & ');
 function cardTag(c,x=s){
  if(c==='Signature')return '4× '+partnerNames(x);
  if(c!=='Seasonal')return cards[c].tag;
  const {category,left}=seasonalWeek(x);
- return category+(left?' · 5 PT/CR':' · 5 PT/CR used');
+ return category+(left?' · 5 PT/CR':' · 2 PT/CR');
 }
 function seasonalTerms(x){
- const {week,category,rate}=seasonalWeek(x);
- return {rate:'Week '+week+' · 5 PT per CR on '+category,effects:[
-  'Applies to the first '+cr(SEASON_CAP)+' on Seasonal in the weekly promotion category. Other spending earns 2 PT per CR.',
-  category+' week adds +'+rate+' PT/CR separately on the first '+cr(PROMO_CAP)+' across all cards.'
- ]};
+ const {week,category}=seasonalWeek(x);
+ return {rate:'Week '+week+' · 5 PT per CR on the first '+cr(SEASON_CAP)+' in '+category,
+  effects:['2 PT per CR on all other spending.']};
 }
 // One block per rule lets long effects wrap independently on a phone.
 function cardTerms(c,x,context=x||s){
@@ -290,11 +288,12 @@ function hero(){
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
 // Use the same cart-aware status for a peek, a single card and the full grid.
-function walletStatus(c,cart){
+function walletStatus(c,cart,compact=false){
  const x=cart.next;
  const held=!s.u.offers.includes(c)&&x.u.offers.includes(c);
  const offer=held?'Offer on #'+(offerPosition(cart.rows,c)+1)+' in cart':exclusive(c,x);
- const showProgress=x.phase!=='upgrade'||['Seasonal','Navigator','Trio','Reserve'].includes(c);
+ const showProgress=c==='Seasonal'?compact||seasonalWeek(x).left<SEASON_CAP:
+  x.phase!=='upgrade'||['Navigator','Trio','Reserve'].includes(c);
  return '<div class="card-status">'+(showProgress?cardProgress(c,x):'')+(offer?small(offer):'')+'</div>';
 }
 function walletItem(c,cart){
@@ -330,7 +329,7 @@ function walletPocket(cart,mini=false){
   idPocket()+'</div>':'';
  const notes=s.wallet.map((c,i)=>
   '<div class="wallet-note'+(i===0?' current':'')+'">'+(mini?
-   '<b>'+cardName(c)+'</b> · '+cardTag(c,x)+boostLines(c,x).map(small).join('')+walletStatus(c,cart):
+   '<b>'+cardName(c)+'</b> · '+cardTag(c,x)+boostLines(c,x).map(small).join('')+walletStatus(c,cart,true):
    walletItem(c,cart))+'</div>').join('');
  return '<div class="wallet-display'+(mini?' compact-wallet':'')+(s.expanded?' bifold':'')+'">'+
   '<div class="wallet-case" role="group" aria-label="Cards in your wallet"'+(selling?' data-selling':'')+'>'+
@@ -484,8 +483,8 @@ function exclusive(c,x=s){
 }
 function cardProgress(c,x=s){
  if(c==='Seasonal'){
-  const {category,left}=seasonalWeek(x);
-  return category+' · '+(left?cr(left)+' left at 5 PT/CR':'5 PT/CR used up');
+  const {left}=seasonalWeek(x);
+  return left?cr(left)+' left':'Weekly limit reached';
  }
  const u=x.u;
  if(c==='Compound')return cr(interest(x))+' projected interest';
