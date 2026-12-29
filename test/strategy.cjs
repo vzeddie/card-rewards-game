@@ -189,10 +189,6 @@ function run(seed,forced,method='hotels'){
  let s=newRun(seed,[starter],destination,'draft',classicPool),weeks=[];
  for(let week=1;week<=4;week++){
   const actions=[];
-  if(method==='hotels'&&has(s,'Navigator')&&!s.navigatorUsed&&week<4){
-   const cal=view(s).cal,k=cal.findIndex((p,i)=>i>=week&&p&&!p.locked&&p.cat!==2);
-   if(k>=0){navigatorChoose(s,k,2);actions.push('Set W'+(k+1)+' Hotels')}
-  }
   if(['greedy','soloGreedy'].includes(policy)&&has(s,'Exchange')&&s.points>=10000){convertPoints(s);actions.push('Exchange points')}
   const plan=shopping(view(s));
   function pay(lines){
@@ -205,6 +201,10 @@ function run(seed,forced,method='hotels'){
   else pay(plan.lines);
   assert.equal(s.points,plan.points);assert.equal(s.credits,plan.credits);
   end(s);
+  if(method==='hotels'&&has(s,'Navigator')&&!s.navigatorUsed&&week<4){
+   const cal=view(s).cal,k=cal.findIndex((p,i)=>i>=week&&p&&!p.locked&&p.cat!==2);
+   if(k>=0){navigatorChoose(s,k,2);actions.push('Set W'+(k+1)+' Hotels')}
+  }
   const bought=[],cash=s.credits,pre=s.points;
   if(week<4){
    // Reveal before inspection of the third card. Keep the same timing across builds.

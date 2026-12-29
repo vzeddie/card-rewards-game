@@ -157,9 +157,11 @@ Tap a merchant under a deal for the loyalty rules. Checkmarks and spending bars 
 
 Payment cards show the applicable base rate. Select one to see any split rate, active bonuses and multipliers. The final payout still waits for checkout. The market follows your device’s reduced motion preference.
 
-Open **Week guide** in the market or cart to check the shared weekly promotion, your card effects, any eligible offers and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion between weeks, and tracks its own 2,000 CR separately from the shared limit.
+Open **Week guide** in the market or cart to check the shared weekly promotion, your card effects, any eligible offers and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion only when visible, and tracks its own 2,000 CR separately from the shared limit.
 
-The promotion calendar covers four seven-day weeks. Reserve one visible future week per month, either for 1,000 PT or with Navigator’s free category change. The reservation holds its rate and category, even through a reroll. A closed reservation still counts. Existing saves keep any previously reserved weeks.
+The calendar starts with weeks 1 and 2. Weeks 3 and 4 appear when they start. Between weeks, **Plan promotions** lets you reveal either week early. Each reveal costs 500 CR on the cruise, 1,000 at the resort, 1,500 on World Tour, 2,000 on Luxury Rail and 2,500 on Private Island or any Endless Vacation. A revealed week stays visible through rerolls. The free weekly card reveal is separate.
+
+Between weeks, **Reserve** protects one visible future promotion per month from rerolls for 1,000 PT. Navigator reveals all four weeks and makes the reservation free, with the option to change the category while keeping the rate. Both choices use the same reservation, even after the reserved week ends.
 
 After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and increases the selected category’s odds for future draws. Hidden weeks redraw immediately. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
 
@@ -231,7 +233,7 @@ To inspect a local revision, copy `dist/index.html` to a separate file and run `
 
 - Pick a deal and choose one card to see the applicable rate, covered credits, active offers, progress and separate multipliers. The trip meter uses settled points. Pay to discover each payout and inspect the arithmetic in the receipt or ledger.
 - Build the sequence by adding purchases. Edit a payment in place to see which later claims would change. Remove any unpaid occurrence to release its stock, credits and voucher. The other purchases retain their order. Adding a removed deal again puts it last.
-- Navigator reveals the calendar and lets its holder change one future unreserved category per month. Confirming reserves the week for free and keeps the rate. Stock remains a surprise. Paid reservations, influence and rerolls cost 1,000, 1,500 and 2,000 PT respectively for every wallet.
+- Navigator reveals the calendar and lets its holder change one future unreserved category per month. Confirming reserves the week for free and keeps the rate. Stock remains a surprise. Without Navigator a reservation costs 1,000 PT. Influence and rerolls cost 1,500 and 2,000 PT respectively for every wallet.
 - Checkout shows stamp progress and pauses briefly when a reward becomes ready. Trio completion gets a dedicated marker. Skip, Escape or reduced motion lead to the scored receipt. The upgrade reminder lists optional credit costs. The selection appears when the week ends.
 
 The purchase scorer, rates, goals, fixed practice inventory and safety thresholds are unchanged. Existing v1 runs keep their cart and settled history. A missing Navigator flag still allows a free change if the card is held and no week is reserved. Replacing it cannot restore a spent choice. The ledger still explains past discounts, without refunds or new charges. The Everyday migration and separate practice replay still apply.
@@ -240,7 +242,7 @@ The purchase scorer, rates, goals, fixed practice inventory and safety threshold
 
 1. Find a heart on a 2,000 CR deal in practice. Choose Signature, check its rate and pay. Open the receipt to connect the rate to the points. Try Trio in week two and check which categories count.
 2. Jump to week three from a fresh practice month. Add Alpine cabin and Lagoon villa on Signature. Find the setup and claim before Pay. Preview Trio on the cabin, cancel and check the link again. Remove one stay and watch the tracker. With both original lines restored in order, Pay reveals 4,000 and 24,000 PT.
-3. Start a cruise with Navigator. Compare the week-three rate before and after choosing another category. Verify the reservation in Calendar and the free entry in Ledger. Check whether the deals that arrive fit your plan.
+3. Start a cruise with Navigator and finish week one. Compare the week-three rate before and after choosing another category. Verify the reservation in Calendar and the free entry in Ledger. Check whether the deals that arrive fit your plan.
 4. Draft Signature on seed `SIG22` to see Noodle Club and Byte Shop. Try `900080` for Cloudline and Byte Shop, or take Navigator in that same draft and follow the replay above. The older `916530` regression in `test/checkout.cjs` uses the original fixed partners.
 
 ### Pre-alpha 0.8 diagnostics

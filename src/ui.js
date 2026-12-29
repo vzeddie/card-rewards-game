@@ -49,38 +49,12 @@ const pts=n=>money(n)+' pts',cr=n=>money(n)+' cr',color=c=>inks[c];
 const chipcard=c=>'<i aria-hidden="true" class="cardicon" style="--color:'+color(c)+'">'+ic(cardMarks[c])+'</i>';
 const paidCard=c=>'<span class="paid-card">'+chipcard(c)+cardName(c)+'</span>';
 art.push('#cef8a0','#ffdf91','#ffa99a','#ffdda7','#9deaf4','#bde5ff','#c6baff','#7eeaf7','#afa8ee','#afffea');
-const guestArt=[
- '<path fill="#5fcf70" d="M12 16Q0 16 4 5Q12 3 12 16M16 14Q10 1 20 3L22 14M19 17Q20 5 29 7Q30 19 19 17"/><circle cx="12" cy="14" r="5" fill="#ff7352"/><path fill="#e89849" d="M2 15H30L27 27H5Z"/><path stroke="#ffd877" d="M7 20H25M10 24H22"/>',
- '<rect x="6" y="8" width="20" height="21" rx="6" fill="#fa9c20"/><path fill="#ff7652" d="M6 4H26V10H6Z"/><path fill="#fffcd3" d="M6 14H26V24H6Z"/><path fill="#ffe166" d="M11 19L14 15H18L21 19L18 23H14Z"/>',
- '<path fill="#ffe064" d="M3 9Q15 0 29 9L16 29Z"/><path fill="#e48245" d="M2 8Q14-2 30 8L28 12Q15 5 4 12Z"/><g fill="#f55943" stroke-width="1.2"><circle cx="14" cy="14" r="3"/><circle cx="21" cy="13" r="2"/><circle cx="16" cy="21" r="2"/></g>',
- '<path fill="#e49537" d="M4 20Q0 4 10 6L16 14Q24-2 29 7L23 22Z"/><path fill="#ffbf54" d="M6 22Q6 6 17 8Q26 9 25 22Z"/><path fill="#db6e46" d="M2 17H30L26 28H6Z"/><path stroke="#fff3ad" d="M11 12L13 15M17 12L19 15M8 22H24"/>',
- '<path fill="#fff5c9" d="M6 12H26V26H6Z"/><path fill="#ed6465" d="M2 13L16 3L30 13Z"/><path fill="#82dbef" d="M10 17H14V21H10ZM19 17H23V26H19Z"/><path stroke="#2181bf" d="M2 28L10 26L18 29L30 26"/>',
- '<path fill="#fff" d="M9 28L13 12H19L24 28Z"/><path fill="#ff6856" d="M11 18H21L22 22H10ZM8 8L16 2L24 8Z"/><path fill="#ffe966" d="M11 8H21V13H11Z"/><path stroke="#1179aa" d="M4 28H28"/>',
- '<path fill="#443982" d="M2 11L26 5L30 21L6 27Z"/><path fill="#ffe084" d="M14 12A5 5 0 1 0 18 18Q11 18 14 12Z"/><path stroke="#fff" d="M21 10L22 13M23 17L24 20"/>',
- '<path fill="#fff" d="M3 14H11L19 5H23L19 14L29 15L26 20H7L3 10Z"/><path fill="#ff654f" d="M11 17L17 25H22L19 17Z"/><path stroke="#1374a7" d="M2 27H12M21 27H29"/>',
- '<rect x="2" y="7" width="28" height="18" rx="5" fill="#fe6a85"/><path fill="#7eecea" d="M10 9H22V23H10Z"/><path d="M4 16H8M6 14V18M26 14V15M26 18V19"/>',
- '<path fill="#7263d6" d="M11 2H21L24 30H8Z"/><rect x="6" y="7" width="20" height="18" rx="5" fill="#273359"/><path stroke="#a0f7bd" fill="none" d="M10 17H13L15 12L18 20L20 16H22"/>'
-];
+// Catalog IDs 16–37 use four columns and six rows, in order.
 art.push('#f8e6ac','#ffaab5','#e7d8ff','#b4e8ff');
-guestArt.push(
- '<path fill="#ffc055" d="M4 9 16 3 28 9V24L16 30 4 24Z"/><path fill="none" d="M4 9l12 6 12-6M16 15v15M10 6l12 6v6"/><path stroke="#a34f39" d="M8 16l4 2"/>',
- '<path fill="#ec9862" d="M8 4h16l3 24H5z"/><path fill="#fff4c4" d="M7 10h18v13H7z"/><ellipse cx="16" cy="16" rx="5" ry="4" fill="#906045"/><path d="M14 20l4-8"/>',
- '<path fill="#9b84ef" d="M4 28V12h6V7h6V3h6v9h6v16Z"/><path stroke="#fff4a3" d="M10 16v2m6-7v2m6 3v2M10 22v2m6-7v2m6 3v2"/>',
- '<path fill="#fff4de" d="M3 6h26v21H3z"/><path fill="#7790fc" d="M7 9h18v11H7z"/><path fill="none" d="M16 9v11"/><path fill="#ff9b52" d="M2 18h28v8H2z"/>'
-);
-// Budget staples, Skyway, Circuit and Regent, in catalog order.
 art.push('#b5ead3','#ffcf9a','#a6dcff','#87e0ea','#c9bcff','#ffaf97','#b4ebcb','#e5cbff');
-guestArt.push(
- '<path fill="#ffb037" d="M4 11Q11 20 20 11L24 5L27 7Q27 22 14 24Q5 25 3 15Z"/><path fill="#ffdf49" d="M4 16Q17 25 24 8L26 5L29 7Q27 27 16 28Q6 29 4 16Z"/><path d="M23 6L22 3L27 3L27 6" fill="#89cb4a"/>',
- '<ellipse cx="16" cy="18" rx="13" ry="10" fill="#c87539"/><ellipse cx="16" cy="14" rx="13" ry="10" fill="#f8b052"/><ellipse cx="16" cy="14" rx="4" ry="3" fill="#93402d"/><path d="M8 13l1-2m4-3h2m7 2l1 1m-2 8l2-1m-11 1l2 1" stroke="#fff2b7"/>',
- '<path fill="#5862b1" d="M2 26V14H7V8H12V21H17V12H23V17H29V26Z"/><path d="M5 7L14 9L21 3L25 4L21 10L28 13L26 16L7 12Z" fill="#fff7bd"/>',
- '<circle cx="23" cy="9" r="6" fill="#ffdd48"/><path d="M2 23L14 12L21 21L26 18L30 25H2Z" fill="#37a78f"/><path d="M3 27Q9 24 15 27T29 27" fill="none" stroke="#2764ac"/><path d="M3 9L11 7L16 2H19L16 9L9 13Z" fill="white"/>',
- '<rect x="10" y="3" width="12" height="18" rx="6" fill="#91a6db"/><path d="M6 14Q6 25 16 25Q26 25 26 14M16 25V29M10 29H22M10 10H15M10 14H15M22 10H19M22 14H19" fill="none"/>',
- '<rect x="3" y="10" width="26" height="16" rx="4" fill="#575488"/><rect x="3" y="6" width="26" height="14" rx="4" fill="#d8f7ff"/><path d="M8 14H18M8 23H15" fill="none"/><circle cx="24" cy="14" r="2" fill="#52e898"/>',
- '<path d="M3 28V10L15 3L26 10V28Z" fill="#ffe0a1"/><path d="M2 12L15 3L28 12M8 28V17H16V28"/><circle cx="24" cy="19" r="6" fill="#6cd77e"/><path d="M24 20V29"/>',
- '<path d="M5 28V10L16 5V3H23V10H27V28Z" fill="#6c78c2"/><path d="M10 13H14M10 19H14M19 13H22M19 19H22M10 24H14M19 24H22" stroke="#fff9ab"/><path d="M2 9l1-3 1 3 3 1-3 1-1 3-1-3Z" fill="white" stroke-width="1"/>'
-);
-const spr=id=>id>=16?symbol(guestArt[id-16],'guest-art'):'<i class="sprite" style="--x:'+(.44+(id%4)*33.04)+'%;--y:'+(.44+Math.floor(id/4)*33.04)+'%"></i>';
+const spr=id=>id>=16?
+ '<i class="guest-art" aria-hidden="true" style="--x:'+(id%4*100/3)+'%;--y:'+Math.floor((id-16)/4)*20+'%"></i>':
+ '<i class="sprite" style="--x:'+(.44+(id%4)*33.04)+'%;--y:'+(.44+Math.floor(id/4)*33.04)+'%"></i>';
 const thumb=id=>'<span class="thumb">'+spr(id%100)+'</span>';
 function boostLines(c,x){
  if(!x)return [];
@@ -92,17 +66,19 @@ function boostLines(c,x){
 // Between weeks the upcoming promotion is the one a new card can earn.
 function seasonalWeek(x){
  const week=x.week+(x.phase==='upgrade'?1:0),promo=x.cal[week-1];
- return {week,category:cats[promo.cat],left:SEASON_CAP-(x.phase==='upgrade'?0:x.u.season)};
+ return {week,category:visible(x,week-1)?cats[promo.cat]:null,left:SEASON_CAP-(x.phase==='upgrade'?0:x.u.season)};
 }
 const partnerNames=x=>partnersFor(x).map(merchName).join(' & ');
 function cardTag(c,x=s){
  if(c==='Signature')return '4× '+partnerNames(x);
  if(c!=='Seasonal')return cards[c].tag;
  const {category,left}=seasonalWeek(x);
+ if(!category)return cards.Seasonal.tag;
  return category+(left?' · 5 PT/CR':' · 2 PT/CR');
 }
 function seasonalTerms(x){
  const {week,category}=seasonalWeek(x);
+ if(!category)return cards.Seasonal;
  return {rate:'Week '+week+' · 5 PT/CR on the first '+cr(SEASON_CAP)+' in '+category,
   effects:cards.Seasonal.effects};
 }
@@ -555,7 +531,7 @@ function navigatorStatus(x){
  if(x.navigatorUsed)return 'Used this month';
  if(reservedWeek(x)>=0)return 'Reservation used';
  if(!has(x,'Navigator'))return 'Requires Navigator in your wallet';
- return x.cal.some((_,i)=>navigatorEligible(x,i))?'1 use left':'No future unreserved weeks';
+ return x.week===WEEKS?'Final week':x.phase==='upgrade'?'1 free reservation':'Reserve free between weeks';
 }
 function navigatorPicker(i){
  const p=s.cal[i];
@@ -565,32 +541,36 @@ function navigatorPicker(i){
   btn('close','Cancel'));
 }
 function calendar(){
- const buying=s.phase==='upgrade',reserved=reservedWeek(s),fee=t=>pts(calendarFee(s,t));
+ const buying=s.phase==='upgrade',reserved=reservedWeek(s),cost=calendarFee(s,'lock');
  const heading=buying?'Plan week '+(s.week+1):s.phase==='done'?'Month complete':'Week '+s.week+' of '+WEEKS;
  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
  const page='<div class="planner box"><div class="planner-head"><b>'+tripOf(s).name+'</b>'+heading+'</div>'+
   '<div class="day-grid day-labels">'+days.map(day=>'<b>'+day+'</b>').join('')+'</div>'+
   s.cal.map((p,i)=>{
+   if(!visible(s,i))return '';
    const week=i+1,closed=week<s.week||week===s.week&&s.phase!=='shop',current=week===s.week&&!closed;
-   const visibleWeek=visible(s,i),reserve=calendarAllowed(s,'lock',i);
    const status=closed?'Closed':current?'This week':week===s.week+1?'Up next':'';
-   const action=reserve?btn('buycal:lock:'+i,'Reserve · '+fee('lock'),'link',s.points<calendarFee(s,'lock'),'Reserve week '+week+' for '+fee('lock'))+
-    (navigatorEligible(s,i)?btn('plan:'+i,'Choose promotion · Free','mint',false,'Choose promotion for week '+week):''):'';
-   return '<div class="planner-week '+(closed?'closed':current?'current':'')+'">'+
+   const action=calendarAllowed(s,'lock',i)?btn('buycal:lock:'+i,ic('lock')+'Reserve · '+(cost?pts(cost):'Free'),'link',s.points<cost,
+    'Reserve week '+week+(cost?' for '+pts(cost):' for free'))+
+    (navigatorEligible(s,i)?btn('plan:'+i,'Change & reserve · Free','mint',false,'Choose promotion for week '+week):''):'';
+   return '<div class="planner-week '+(closed?'closed':current?'current':'')+'" data-week="'+i+'">'+
     '<div class="day-grid" aria-hidden="true">'+days.map((_,j)=>'<span>'+(7*i+j+1)+'</span>').join('')+'</div>'+
-    '<div class="planner-band tone-'+(visibleWeek?p.cat:'hidden')+'"><div class="grow">'+
-    '<div class="week-label">Week '+week+(status?' · '+status:'')+(p.locked?' · Reserved':'')+'</div>'+
-    '<b>'+(visibleWeek?categoryMark(p.cat)+cats[p.cat]+' · +'+p.rate+' PT/CR':'Reveals in week 2')+'</b></div>'+
+    '<div class="planner-band tone-'+p.cat+'"><div class="grow">'+
+    '<div class="week-label">Week '+week+(status?' · '+status:'')+'</div>'+
+    '<b>'+categoryMark(p.cat)+cats[p.cat]+' · +'+p.rate+' PT/CR</b></div>'+
+    (p.locked?'<b class="reserved-mark">'+ic('lock')+'Reserved</b>':'')+
     (action?'<div class="plan-actions">'+action+'</div>':'')+'</div></div>';
   }).join('')+'</div>';
+ const reveals=s.cal.map((_,i)=>calendarAllowed(s,'reveal',i)?
+  btn('buycal:reveal:'+i,ic('eye')+'Reveal week '+(i+1)+' · '+cr(calendarFee(s,'reveal')),'yellow',s.credits<calendarFee(s,'reveal')):'').join('');
  const note=reserved>=0?'Week '+(reserved+1)+' reserved':s.week===WEEKS?'Final week':'One reservation per month';
  const info='<div class="box gutter col"><h3>'+note+'</h3>'+
   '<p>Weekly cap · '+cr(PROMO_CAP)+' across all cards</p>'+
   (reserved<0&&s.week<WEEKS?small('Reserve to keep a promotion through rerolls.'):'')+
   pivotAction()+(has(s,'Navigator')||s.navigatorUsed?'<b class="row">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</b>':'')+
-  (!buying&&s.week<WEEKS?small('Reroll & Market Influence between weeks.'):'')+'</div>';
+  (!buying&&s.week<WEEKS?small('Plan promotions between weeks.'):'')+'</div>';
  return section('Promotion calendar',s.phase==='shop'?btn('tab:shop','Back to market','link'):'')+
-  '<div class="plan-layout">'+page+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
+  '<div class="plan-layout"><div>'+page+(reveals?'<div class="promo-reveals">'+reveals+'</div>':'')+'</div>'+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
 }
 function influenceTiming(){
  const hidden=s.cal.some((p,i)=>i>=s.week&&!p.locked&&!visible(s,i));
@@ -608,6 +588,8 @@ function calendarControls(){
   cats.map((name,i)=>btn('buycal:bias:'+i,name+'<span>'+Math.round(100*(1+3*s.weights[i])/bag)+'%'+(s.u.influenced?'':' → '+Math.round(100*(4+3*s.weights[i])/(bag+3))+'%')+'</span>','odds',disabled('bias',i))).join('')+'</div>';
 }
 function calendarDetail(r){
+ if(r.calendar==='reveal')return '';
+ if(r.calendar==='lock'&&r.pts===0)return small('Navigator · Reserved for free');
  if(r.calendar==='pivot')return small(cats[r.fromCat]+' → '+cats[r.toCat]+' · +'+r.rate+' PT/CR · Free');
  if(r.calendar==='navigator')return small(cats[r.fromCat]+' → '+cats[r.toCat]+' · +'+r.rate+' PT/CR · Reserved for free');
  // First-release runs logged the amount and action, without separate fee fields.
@@ -676,7 +658,9 @@ function upgradeView(){
  const perks=offers.slice(count).map((u,i)=>perkTile(u,count+i)).join('');
  return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
   '<p>Choose your upgrades for the next week</p>'+
-  '<div class="promo">'+categoryMark(next.cat)+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR · First '+cr(PROMO_CAP)+'</b>'+
+  '<div class="promo">'+(visible(s,week-1)?
+   categoryMark(next.cat)+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR · First '+cr(PROMO_CAP)+'</b>':
+   '<b class="grow">Promotion hidden</b>')+
   btn('tab:cal',ic('cal')+'Plan promotions','link')+'</div></section>'+
   conciergeButton()+(canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
@@ -778,7 +762,7 @@ function help(){
  (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
  '<h3>Loyalty · Once per vendor each month</h3><p>Most vendors double the next purchase after you fill their stamps or CR goal. Check Wallet for special rewards.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
- '<h3>Between weeks</h3><p>Buy upgrades, reroll promotions or save. Reserve one week per month to protect it from rerolls. Navigator can change its category for free.</p></div>',btn('close','Got it','big yellow'))
+ '<h3>Between weeks</h3><p>Weeks 3 and 4 stay hidden until they start. Reveal them early with credits. Reserve one visible week per month to protect it from rerolls. Navigator reveals both and reserves one free.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip='passport',prior){
  const campaign=prior?!!prior.campaign:trip==='passport';
@@ -1022,16 +1006,22 @@ function input(action){
   }
   navigatorChoose(s,i,cat);close();say('Week '+(i+1)+' reserved · '+cats[cat]);break;
  }
- case 'buycal':{
+ case 'buycal':
+ case 'commitcal':{
   const j=Number(b),fee=calendarFee(s,a);
-  if(inGuide||b===undefined||!calendarAllowed(s,a,j)||s.points<fee)return;
-  let den=5+3*s.weights.reduce((a,b)=>a+b,0);
-  confirmAction(a==='lock'?'Reserve week '+(j+1)+'?':a==='bias'?'Favor '+cats[j]+'?':'Reschedule promotions?',
-  '<p>'+(a==='lock'?cats[s.cal[j].cat]+' +'+s.cal[j].rate+' PT/CR · Protected from rerolls. Uses your monthly reservation.':a==='bias'?Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. '+influenceTiming():'Redraw all unreserved future weeks. Repeats possible.')+'</p>','commitcal:'+a+':'+j,'Pay '+pts(fee));return
+  if(inGuide||String(j)!==b||!calendarAllowed(s,a,j)||s[calendarUnit(a)]<fee)return;
+  if(k==='commitcal'){
+   if(!panel.open)return;
+   calendarBuy(s,a,j);close();blip(3);
+   say(a==='lock'?'Week '+(j+1)+' reserved':a==='reveal'?'Week '+(j+1)+' revealed':'Calendar updated');break;
+  }
+  const den=5+3*s.weights.reduce((a,b)=>a+b,0);
+  const title=a==='reveal'?'Reveal week '+(j+1)+'?':a==='lock'?'Reserve week '+(j+1)+'?':a==='bias'?'Favor '+cats[j]+'?':'Reschedule promotions?';
+  const description=a==='reveal'?'See this promotion early, even after rerolls.':a==='lock'?
+   cats[s.cal[j].cat]+' +'+s.cal[j].rate+' PT/CR · Protected from rerolls. Uses your monthly reservation.':
+   a==='bias'?Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. '+influenceTiming():'Redraw all unreserved future weeks. Repeats possible.';
+  confirmAction(title,'<p>'+description+'</p>','commitcal:'+a+':'+j,fee?'Pay '+(a==='reveal'?cr(fee):pts(fee)):'Reserve free');return;
  }
- case 'commitcal':
-  if(inGuide||b===undefined||!calendarAllowed(s,a,Number(b))||s.points<calendarFee(s,a))return;
-  calendarBuy(s,a,Number(b));close();say('Calendar updated');blip(3);break;
  case 'end':endModal();return;
  case 'vacation':
   if(inGuide||!canExtend(s))return;

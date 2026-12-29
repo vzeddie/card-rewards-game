@@ -36,10 +36,10 @@ check('Seasonal and two independent caps',()=>{
  play(x,4,'Signature');eq(play(x,5,'Seasonal'),(2000*5+1200*2+850*3)*2);
 });
 check('Navigator, visible and hidden calendar, price and locks',()=>{
- let s=fixture(['Navigator']);s.points=50000;eq(visible(s,2),true);eq(calendarFee(s,'roll'),2000);calendarBuy(s,'lock',1);
- end(s);let original=copy(s.cal);calendarBuy(s,'bias',1);eq(s.cal,original);eq(s.weights,[0,1,0,0,0]);assert.throws(()=>calendarBuy(s,'bias',4));
- calendarBuy(s,'roll');calendarBuy(s,'roll');eq(s.cal[1],original[1]);eq(s.cal[0],original[0]);eq(s.points,50000-1000-1500-4000);assert.throws(()=>calendarBuy(s,'roll'));
- s=newRun('ROAM');eq(visible(s,2),false);assert.throws(()=>calendarBuy(s,'lock',2));assert.throws(()=>calendarBuy(s,'roll'));end(s);advance(s);eq(visible(s,2),true);
+ let s=fixture(['Navigator']);s.points=50000;eq(visible(s,2),true);eq(calendarFee(s,'roll'),2000);end(s);calendarBuy(s,'lock',1);
+ let original=copy(s.cal);calendarBuy(s,'bias',1);eq(s.cal,original);eq(s.weights,[0,1,0,0,0]);assert.throws(()=>calendarBuy(s,'bias',4));
+ calendarBuy(s,'roll');calendarBuy(s,'roll');eq(s.cal[1],original[1]);eq(s.cal[0],original[0]);eq(s.points,50000-1500-4000);assert.throws(()=>calendarBuy(s,'roll'));
+ s=newRun('ROAM');eq(visible(s,2),false);assert.throws(()=>calendarBuy(s,'lock',2));assert.throws(()=>calendarBuy(s,'roll'));end(s);advance(s);eq(visible(s,2),false);
 });
 check('Summit first big transaction and cap',()=>{
  let s=fixture(['Summit'],0);eq(play(s,14,'Summit'),2700);findDeal(s,11).price=4400;eq(play(s,11,'Summit'),24800);eq(play(s,7,'Summit'),6600);
@@ -101,19 +101,54 @@ check('skip saving and loss',()=>{
  let s=newRun('A');for(let w=1;w<=4;w++){end(s);if(w!==4)advance(s)}
  eq(s.credits,20000);eq(s.points,0);eq(s.phase,'done');assert.throws(()=>advance(s));assert.throws(()=>calendarBuy(s,'roll'));assert.throws(()=>end(s));
 });
+check('hidden promotions open independently, cost credits and reset at the next stop',()=>{
+ for(const [index,trip] of [...itinerary,'vacation'].entries()){
+  const s=newRun('COST',['Trio'],trip==='vacation'?'island':trip);
+  if(trip==='vacation'){s.trip='vacation';s.vacation=12}
+  const fee=500*Math.min(index+1,5);
+  const reject=(type,i)=>{const old=copy(s);assert.throws(()=>calendarBuy(s,type,i));eq(s,old)};
+  eq(s.cal.map((p,i)=>visible(s,i)),[true,true,false,false]);
+  reject('reveal',2);reject('lock',1);end(s);
+  eq(calendarFee(s,'reveal'),fee);
+  for(const i of [-1,0,1,2.5,'2',4,NaN])reject('reveal',i);
+  reject('lock',3);s.credits=fee-1;reject('reveal',3);
+  s.credits=2*fee;s.points=10000;
+  calendarBuy(s,'reveal',3);
+  eq(s.credits,fee);eq(s.points,10000);eq(s.log.at(-1).cr,-fee);
+  eq(visible(s,3),true);eq(visible(s,2),false);reject('reveal',3);
+  calendarBuy(s,'roll');eq(visible(s,3),true);eq(visible(s,2),false);
+  calendarBuy(s,'reveal',2);eq(s.credits,0);eq(visible(s,2),true);
+  eq(canReveal(s),true); // The weekly card reveal is separate.
+ }
+ const s=newRun('RESET',['Trio'],'cruise','custom',[],true);
+ end(s);calendarBuy(s,'reveal',3);
+ s.phase='done';s.points=TARGET;
+ eq(visible(continuePassport(s),3),false);
+});
+check('weeks open on arrival without payment',()=>{
+ const s=newRun('WAIT');
+ for(let week=1;week<=4;week++){
+  for(const i of [2,3])eq(visible(s,i),i<week);
+  end(s);
+  for(const i of [2,3])eq(visible(s,i),i<week);
+  if(week<4)advance(s);
+ }
+});
 check('one reservation per month, changes only between weeks',()=>{
- for(const free of [false,true]){
-  const s=newRun('CAL',['Navigator']);s.points=30000;
+ for(const mode of ['paid','free','change']){
+  const s=newRun('CAL',mode==='paid'?['Trio']:['Navigator']);s.points=30000;
   const reject=fn=>{const before=copy(s);assert.throws(fn);eq(s,before)};
   const reserve=()=>navigatorChoose(s,3,(s.cal[3].cat+1)%5);
-  reject(()=>calendarBuy(s,'roll'));reject(()=>calendarBuy(s,'bias',0));
-  if(free)navigatorChoose(s,1,(s.cal[1].cat+1)%5);
-  else calendarBuy(s,'lock',1);
-  const protectedWeek=copy(s.cal[1]);
+  reject(()=>calendarBuy(s,'lock',1));reject(reserve);
   for(let i=1;i<=3;i++){
-   reject(reserve);reject(()=>calendarBuy(s,'lock',3));
    reject(()=>calendarBuy(s,'roll'));reject(()=>calendarBuy(s,'bias',2));
    end(s);
+   if(i===1){
+    if(mode==='change')navigatorChoose(s,1,(s.cal[1].cat+1)%5);
+    else calendarBuy(s,'lock',1);
+    eq(s.points,mode==='paid'?29000:30000);
+   }
+   const protectedWeek=copy(s.cal[1]);
    reject(()=>calendarBuy(s,'other',2));reject(()=>calendarBuy(s,'bias',1.5));
    reject(reserve);reject(()=>calendarBuy(s,'lock',3));
    calendarBuy(s,'bias',0);calendarBuy(s,'roll');
@@ -122,7 +157,7 @@ check('one reservation per month, changes only between weeks',()=>{
  }
  const last=newRun('ONLY');last.points=20000;
  for(let i=1;i<3;i++){end(last);advance(last)}
- end(last);calendarBuy(last,'lock',3);
+ end(last);calendarBuy(last,'reveal',3);calendarBuy(last,'lock',3);
  assert.throws(()=>calendarBuy(last,'roll'));assert.throws(()=>calendarBuy(last,'bias',1));
  eq(last.points,19000);
 });
@@ -130,11 +165,11 @@ check('calendar ledger records ordinary fees without changing credits',()=>{
  for(const own of [true,false]){
   let s=newRun('ROAM',own?['Navigator','Signature','Trio']:['Exchange','Signature','Trio']);
   s.points=5000;end(s);
-  for(const [kind,index,regular] of [['roll',0,2000],['lock',1,1000],['bias',0,1500]]){
+  for(const [kind,index,regular] of [['roll',0,2000],['lock',1,own?0:1000],['bias',0,1500]]){
    const before=s.points;
    calendarBuy(s,kind,index);
    const last=s.log.at(-1);
-   eq([last.fullFee,last.saved,last.pts,last.cr],[undefined,undefined,-regular,0]);
+   eq([last.fullFee,last.saved,last.pts,last.cr],[undefined,undefined,regular?-regular:0,0]);
    eq(s.points,before+last.pts);eq(s.credits,5000);
   }
  }
@@ -366,7 +401,7 @@ check('a tie on the villa leaves two distinct flights',()=>{
 });
 check('Navigator changes only one future category, reservation and usage',()=>{
  const s=newRun('PLAN',['Navigator','Signature','Seasonal']);
- s.cart=[line(4,'Signature')];s.points=30000;
+ s.points=30000;end(s);
  const old=copy(s),cat=(s.cal[2].cat+1)%cats.length;
  navigatorChoose(s,2,cat);
  const expected=copy(old);
@@ -376,7 +411,7 @@ check('Navigator changes only one future category, reservation and usage',()=>{
   fromCat:old.cal[2].cat,toCat:cat,rate:old.cal[2].rate,cr:0,pts:0});
  expected.log.push(entry);eq(s,expected);
  eq(preview(s).rows,preview(old).rows);
- s.cart=[];end(s);calendarBuy(s,'bias',2);calendarBuy(s,'roll');
+ calendarBuy(s,'bias',2);calendarBuy(s,'roll');
  eq(s.cal[2],expected.cal[2]);eq(s.cal[1],forecast(s,1));
  eq(s.u.rerolls,1);eq(s.u.influenced,true);
 });
@@ -385,13 +420,14 @@ check('Navigator rejects invalid commands atomically',()=>{
  const fail=(i,cat)=>{
   const before=copy(s);assert.throws(()=>navigatorChoose(s,i,cat));eq(s,before);
  };
+ fail(3,(s.cal[3].cat+1)%5);end(s);
  for(const i of [-1,0,1.5,'1',4,NaN])fail(i,1);
  for(const c of [-1,5,'2',1.5,NaN,s.cal[1].cat])fail(1,c);
  const other=(s.cal[3].cat+1)%5;
  s.week=2;fail(0,other);fail(1,other);
  s.week=4;fail(3,other);
  s.week=2;s.phase='done';fail(3,other);
- s.phase='shop';s.cal[3].locked=true;fail(3,other);
+ s.phase='upgrade';s.cal[3].locked=true;fail(3,other);
  s.cal[3].locked=false;s.wallet=[];fail(3,other);
  s.wallet=['Navigator'];s.practice=true;fail(3,other);
  s.practice=false;navigatorChoose(s,3,other);fail(2,(s.cal[2].cat+1)%5);
@@ -608,8 +644,8 @@ check('Pivot respects paid and pending purchases, keeps rates, offers and reserv
  s.cart=[line(0,'Pivot')];assert.throws(()=>redirectPromo(s,next));assert(!canPivot(checkout(s).next));s.cart=[];
  redirectPromo(s,next);eq(promo.cat,next);eq(promo.rate,rate);eq(s.exclusive,offers);eq(s.deals,stock);
  assert.throws(()=>redirectPromo(s,(next+1)%5));
- navigatorChoose(s,1,(s.cal[1].cat+1)%5);eq(reservedWeek(s),1);
- end(s);assert(!canPivot(s));advance(s);assert(canPivot(s));
+ end(s);navigatorChoose(s,1,(s.cal[1].cat+1)%5);eq(reservedWeek(s),1);
+ assert(!canPivot(s));advance(s);assert(canPivot(s));
  redirectPromo(s,(s.cal[1].cat+1)%5);eq(reservedWeek(s),1);assert(s.navigatorUsed);
 });
 check('Loyalty redemption, guest stock, and repeatable expanded runs',()=>{

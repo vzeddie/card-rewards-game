@@ -169,6 +169,11 @@ function dealWeek(){
  });
 }
 function purchaseFeedback(action,key,arg){
+ // The calendar can shrink after a reservation or grow after a reveal.
+ const slot=action==='setpromo'?key:action==='commitcal'&&['lock','reveal'].includes(key)?arg:null;
+ const band=slot===null?null:app.querySelector('.planner-week[data-week="'+slot+'"] .planner-band');
+ const bounds=band?.getBoundingClientRect?.();
+ if(bounds&&(bounds.top<90||bounds.bottom>window.innerHeight-100))band.scrollIntoView({block:'center',behavior:'instant'});
  if(!canAnimate())return;
  if(action==='buy'){
   const offer=upgrades(s)[Number(key)];
@@ -179,11 +184,23 @@ function purchaseFeedback(action,key,arg){
   pressMark(app.querySelector('.bank .metric'));
   if(action==='convert')pressMark(app.querySelector('.bank .metric:last-child'),65);
  }else if(action==='commitcal'||action==='setpromo'){
-  const slot=action==='setpromo'?key:key==='lock'?arg:null;
-  app.querySelectorAll?.('.planner-week')?.forEach((week,i)=>{
-   if(slot!==null?i===Number(slot):key==='roll'&&i>=s.week&&!s.cal[i].locked)
-    pressMark(week.querySelector('.planner-band'),i*45);
-  });
+  if(action==='setpromo'||key==='lock'){
+   if(band?.append){
+    const seal=document.createElement('span');
+    seal.className='reserve-seal';seal.setAttribute('aria-hidden','true');
+    seal.innerHTML='<i></i>';
+    seal.addEventListener('animationend',e=>{if(e.target===seal)seal.remove()});
+    band.append(seal);
+   }
+  }else if(key==='reveal'){
+   pressMark(band);
+   pressMark(app.querySelector('.bank .metric:first-child'));
+  }else if(key==='roll'){
+   app.querySelectorAll?.('.planner-week')?.forEach(week=>{
+    const i=Number(week.dataset.week);
+    if(i>=s.week&&!s.cal[i].locked)pressMark(week.querySelector('.planner-band'),i*45);
+   });
+  }
   if(key==='bias')pressMark(app.querySelector('[data-do="buycal:bias:'+arg+'"]'));
  }else if(action==='redirect')pressMark(app.querySelector('.weekly-banner'));
 }

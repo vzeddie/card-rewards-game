@@ -15,7 +15,7 @@ function verify(r){
   if(seed)console.log('Week',s.week,s.credits,'CR');
   for(const action of w.actions){
    if(action==='Exchange points'){convertPoints(s);if(seed)console.log(action);continue}
-   if(action.startsWith('Set W')){navigatorChoose(s,+action[5]-1,2);if(seed)console.log(action);continue}
+   if(action.startsWith('Set W'))continue;
    s.cart=action.split(' ').map(item=>{
     const [id,card]=item.replace('*','').split('/');
     return {id:+id,card,v:item.endsWith('*')};
@@ -24,7 +24,11 @@ function verify(r){
    if(seed)for(const [i,a] of paid.rows.entries())console.log(a.kind,a.card,s.cart[i].v?'with voucher':'',a.pts,'PT');
    s=paid.next;
   }
-  end(s);assert.equal(s.points,w.pre);assert.equal(s.credits,w.cash);
+  end(s);
+  for(const action of w.actions)if(action.startsWith('Set W')){
+   navigatorChoose(s,+action[5]-1,2);if(seed)console.log(action);
+  }
+  assert.equal(s.points,w.pre);assert.equal(s.credits,w.cash);
   if(w.revealed??(r.reveal===s.week)){revealCard(s);if(seed)console.log('Reveal')}
   for(const [name,target,i,fee,unit] of w.bought){
    const u=upgrades(s)[i];assert.equal(u.c||u.t,name);assert.equal(u.fee,fee);assert.equal(u.unit,unit);
