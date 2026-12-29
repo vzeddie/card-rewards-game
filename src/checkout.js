@@ -175,7 +175,7 @@ function burst(type,count,speed){
 }
 function rewardArt(r,hit){
  if(hit.kind==='loyalty'){
-  const pass=merchantSign(r.shop)+punches(r.shop,merchants[r.shop].goal);
+  const pass=merchantSign(r.shop)+punches(r.shop,loyaltyRule(r.shop,activePool()).goal);
   return [0,1].map(()=>'<div class="stamp-split">'+pass+'</div>').join('');
  }
  if(hit.factor===1){
@@ -370,7 +370,7 @@ function runSwipe(play){
    const {filled}=timing.progress;
    $('hitBadge').textContent='';
    $('rewardArt').innerHTML='<div class="punch-beat">'+merchantSign(r.shop)+punches(r.shop,r.stamps.count)+'</div>';
-   $('hitReason').textContent=filled?'Reward ready · next visit ×2':money(r.stamps.count)+' / '+merchantGoal(r.shop);
+   $('hitReason').textContent=filled?'Next purchase ×'+loyaltyFactor(r.shop):money(r.stamps.count)+' / '+merchantGoal(r.shop);
    if(filled){kick(2);blip(6,.12)}
   }
   if(t>=bankAt){

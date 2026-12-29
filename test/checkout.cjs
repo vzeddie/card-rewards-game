@@ -286,6 +286,28 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('upgrade:0');assert.match(popup(),/4 PT\/CR at Byte Shop & Cloudline/);
  input('buy:0');s=loadSave();assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
  input('next');assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
+ // Save and replay use the same loyalty units, UI, and Signature pool.
+ {
+  const prior=s;
+  for(const version of [2,3]){
+   s=newRun('SIG3',['Trio','Signature','Exchange'],'cruise','custom',[],true,version);
+   const legacy=version===2;
+   s.cart=[{id:14,card:'Trio',v:false}];save();s=loadSave();
+   const cart=preview(s),fare=findDeal(s,14);
+   assert.equal(cart.next.loyal.Cloudline.count,legacy?1:fare.price);
+   assert.equal(isSig(fare),legacy);
+   assert.equal(shelfPass(fare,cart).includes('spend-track'),!legacy);
+   assert.equal(stampRule('Pixel'),legacy?'2 stamps → next purchase ×2.':'Spend 1,500 cr → next purchase ×2.');
+   assert.equal(stampRule('Byte'),'2 stamps → next purchase ×2.');
+   input('loyal:Cloudline');
+   const goal=legacy?'2 stamps':'3,000 cr';
+   assert.equal(popup().split(goal).length,2);
+   assert(popup().includes('next purchase ×2'));
+   input('close');input('replay');assert.equal(s.poolVersion,version);
+   assert.equal(merchantGoal('Cloudline'),goal);
+  }
+  s=prior;
+ }
  // Shelf operations do not reorder the engine's stock, consume rewards or change the cart.
  {
   const prior=s;
@@ -591,6 +613,8 @@ const samples=vm.runInContext(String.raw`(()=>{
  const frozen=copy(s);input('commitcal:roll:0');input('commitcal:bias:1');assert.deepEqual(s,frozen);
  s.cart=[];input('finish');input('tab:cal');
  assert.match(calendar(),/buycal:roll/);assert.match(calendar(),/buycal:bias:1/);
+ assert.match(calendar(),/Hidden weeks redraw now/);
+ assert.equal((calendar().match(/Weekly cap/g)||[]).length,1);
  assert.match(cardSheet('Seasonal',s),/Week 2 · 5 PT\/CR on the first 2,000 cr in Airfare/);
  input('buycal:lock:1');input('commitcal:lock:1');assert.doesNotMatch(calendar(),/buycal:lock/);
  input('buycal:bias:1');input('commitcal:bias:1');input('buycal:roll:0');input('commitcal:roll:0');
@@ -606,6 +630,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.match(ledger(),/saved 250 pts/);assert.match(ledger(),/saved 500 pts/);
  const untouched=copy(s);
  input('tab:cal');assert.match(app.innerHTML,/1 use left/);
+ assert.equal(influenceTiming(),'Takes effect on reroll.');assert.doesNotMatch(calendar(),/buycal:bias/);
  input('buycal:lock:2');assert.match(popup(),/Pay 1,000 pts/);assert.doesNotMatch(popup(),/25%/);
  input('close');input('plan:2');
  const cat=(s.cal[2].cat+1)%5;
@@ -638,6 +663,9 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.doesNotMatch(popup(),/<select/);assert.match(popup(),/data-do="buy:3" disabled/);
  input('pick-upgrade:3:Trio');assert.match(popup(),/data-do="buy:3:Trio"/);
  input('pick-upgrade:3:Signature');assert.match(popup(),/data-do="buy:3:Signature"/);
+ assert.equal((popup().match(/\+1 PT\/CR/g)||[]).length,1);
+ assert.match(popup(),/Once per card/);assert.match(popup(),/Trip balance after/);
+ assert.doesNotMatch(popup(),/Credits left|Next payday|Week 2 budget/);
  assert.doesNotMatch(popup(),/buy:3:Trio/);input('close');assert.deepEqual(s,originalShop);
  input('upgrade:3');input('pick-upgrade:3:Trio');input('buy:3:Trio');input('buy:3:Trio');
  assert.deepEqual(s.bonus,{Trio:1});assert.equal(s.points,7000);assert.deepEqual(loadSave(),s);

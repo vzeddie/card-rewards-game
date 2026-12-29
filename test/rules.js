@@ -169,7 +169,9 @@ check('Signature draws two distinct stamp merchants for the full seed',()=>{
  for(let i=0;i<100;i++){
   const seed='SIG'+i,s=newRun(seed,['Signature','Trio']),pair=partnersFor(s);
   eq(new Set(pair).size,2);eq(pair.includes('Mirage'),false);
-  eq(pair,drawPartners(seed));eq(pair,partnersFor(classicRun(seed,['Reserve'],'tour')));
+  eq(pair,drawPartners(seed));eq(pair,partnersFor(newRun(seed,['Trio'],'tour')));
+  assert(pair.every(m=>stampVendor(m,s)));
+  eq(drawPartners(seed,2),partnersFor(classicRun(seed,['Reserve'],'tour')));
   pairs.add(pair.slice().sort().join('/'));
   for(const d of s.deals){
    const r=preview(s,[line(d.id,'Signature')]).rows[0];
@@ -182,7 +184,7 @@ check('Signature draws two distinct stamp merchants for the full seed',()=>{
   end(s);sellCard(s,'Signature');advance(s);eq(partnersFor(s),pair);
   eq(partnersFor(copy(s)),pair);
  }
- eq(pairs.size,10);
+ eq(pairs.size,6);
 });
 const practiceAt=(w=1)=>practiceJump(practiceMonth(),w);
 const offerAt=(t,cart)=>({...t,stage:'upgrade',cart});
@@ -714,6 +716,28 @@ check('Overdraft, Compound and Concierge settle on actual paydays',()=>{
  eq(interest(s),300);s.credits=6980;eq(interest(s),500);
  end(s);holdDeal(s,101);sellCard(s,'Concierge');advance(s);
  eq(s.credits,12630);assert(!findDeal(s,101));eq(s.log.at(-1).interest,500);
+});
+check('Loyalty uses one rule per vendor and pays on the next purchase',()=>{
+ const x=newRun('MIX',['Regular','Jubilee','Ambassador','Trio'],'cruise','custom',rewardIds,true);
+ x.credits=50000;
+ for(const m of ['Noodle','Kiln','Orchard','Harvest','Byte','Evergreen','Harbor'])assert(stampVendor(m,x));
+ for(const [shop,goal] of Object.entries({Cloudline:3000,Jetstream:2000,Pixel:1500,Mirage:2500})){
+  const id=99,d={id,shop,cat:merchants[shop].cat,stock:4,price:goal-100};
+  x.deals=[d];
+  play(x,id);eq(x.loyal[shop].count,goal-100);
+  d.price=200;
+  const hit=transact(x,line(id,'Regular'));
+  eq(hit.details[0][1],800);eq(hit.stamps,{count:goal,spent:false,extra:false});
+  const claim=transact(x,line(id,'Jubilee'));
+  eq(claim.details[0][1],1200);eq(claim.details.at(-1)[1],'×2');
+  assert(!transact(x,line(id)).details.some(([k])=>k.includes(' loyalty')));
+ }
+ assert(!x.loyal.Byte&&!x.loyal.Harbor);
+ const old=newRun('SIG3',['Signature','Ambassador'],'cruise','custom',rewardIds,true,2);
+ eq(partnersFor(old),['Byte','Cloudline']);
+ play(old,14,'Signature');eq(old.loyal.Cloudline.count,2);eq(old.loyal.Jetstream.count,1);
+ old.week=4;old.points=trips.cruise.goal;end(old);
+ const next=continuePassport(old);assert(stampVendor('Cloudline',next));eq(next.loyal,{});
 });
 check('Shared stamps, bulk reset and triple loyalty follow stock and spending rules',()=>{
  const x=newRun('CLUB',['Companion','Ambassador','Trio'],'resort','custom',rewardIds);x.credits=50000;

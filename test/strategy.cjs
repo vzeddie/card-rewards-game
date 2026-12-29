@@ -5,13 +5,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const [destination='cruise',requested='pair',first='900000',n='200',width='16',prefix='']=process.argv.slice(2);
 const study=requested==='navigator',policy=study?'flex':requested;
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
-const {classicPool,cards,cats,merchants,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {classicPool,cards,cats,merchants,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
+const {classicPool,cards,cats,loyaltyRule,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {classicPool,cards,cats,loyaltyRule,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
 const TARGET=trips[destination].goal;
 assert(['solo','pair','wide','economy','flex','greedy','single','common','first','plain','noReveal','soloFirst','soloOnce','soloBare','soloNoBoost','soloGreedy','duo','soloNoRank','soloNoRaise','soloNoVoucher'].includes(policy));
 // Boundary: no seed, no RNG, no unseen calendar slots, no unheld card offers, no shop draw.
 function view(s) {
- const {week,credits,points,trip,wallet,raise,rank,bonus,loyal,u,phase,voucher,navigatorUsed}=s;
- return {week,credits,points,trip,wallet,raise,rank,bonus,loyal,u,phase,voucher,navigatorUsed,
+ const {poolVersion,week,credits,points,trip,wallet,raise,rank,bonus,loyal,u,phase,voucher,navigatorUsed}=s;
+ return {poolVersion,week,credits,points,trip,wallet,raise,rank,bonus,loyal,u,phase,voucher,navigatorUsed,
    signaturePartners:[...s.signaturePartners],
    cal:s.cal.map((p,i)=>visible(s,i)?{...p}:null),deals:s.deals.map(d=>({...d})),
    exclusive:Object.fromEntries(wallet.map(c=>[c,s.exclusive[c]]))};
@@ -56,7 +56,7 @@ function shopping(s){
  const values={Orchard:1500,Noodle:2450,Evergreen:5200,Mirage:3900,Cloudline:4900,Byte:3900};
  const potential={};
  for(const m of shops){
-  const {cat,goal}=merchants[m];
+  const {cat,goal}=loyaltyRule(m,s);
   const promo=future.some(p=>p.cat===cat);
   const affinity=has(s,'Signature')&&s.signaturePartners.includes(m);
   const full=values[m]*(affinity?1.65:1)+(promo?2000:0)+(has(s,'Summit')&&cat>=2?2500:0);
@@ -175,7 +175,7 @@ function planPromo(x){
  if(!next||next.locked||!has(x,'Navigator')||x.navigatorUsed)return;
  const score=[.52,.72,1,.98,.85];
  for(const m of shops){
-  const {cat,goal}=merchants[m],l=x.loyal[m];
+  const {cat,goal}=loyaltyRule(m,x),l=x.loyal[m];
   if(l&&!l.spent)score[cat]+=l.count>=goal?1.5:.25*l.count/goal;
   if(has(x,'Signature')&&x.signaturePartners.includes(m))score[cat]+=.7;
  }

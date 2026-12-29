@@ -106,6 +106,6 @@ function receiptStory(x){
  if(!hit)return '';
  const {r,j,gain}=hit,source=x.rows.slice(0,j).findLast(a=>a.shop===r.shop&&a.note.includes('next purchase'));
  const who=r.details.filter(([,v])=>typeof v==='string').map(([k,v])=>k.includes(' loyalty')?v+' '+merchName(r.shop)+' loyalty':k.includes('Crown')?'Crown':k==='Gold voucher'?'your voucher':k+' '+v);
- const prep=source?'<b>'+source.kind+'</b> filled the '+merchName(r.shop)+(merchants[r.shop].spend?' spending goal. ':' stamp card. '):'';
+ const prep=source?'<b>'+source.kind+'</b> filled the '+merchName(r.shop)+(loyaltyRule(r.shop,x.next).spend?' spending goal. ':' stamp card. '):'';
  return '<div class="combo"><b>'+ic('gem')+' '+r.kind+'</b><p>'+prep+who.join(' and ').replace(/^your/,'Your')+' added '+pts(gain)+' to this purchase.</p></div>';
 }

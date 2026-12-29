@@ -194,7 +194,7 @@ function recordRun(){
  if(nextStop(s))return;
  // Keep a single recent result for a Passport and its entire extension.
  if(s.vacation&&recent[0]?.campaign&&recent[0].seed===s.seed)recent.shift();
- recent.unshift({...(s.vacation?{vacation:s.vacation}:{}),finishedGoal:s.finishedGoal,poolVersion:2,campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
+ recent.unshift({...(s.vacation?{vacation:s.vacation}:{}),finishedGoal:s.finishedGoal,poolVersion:s.poolVersion,campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
  recent=recent.slice(0,3);
  try{localStorage.setItem(storage+'-recent',JSON.stringify(recent))}catch{}
 }
@@ -220,7 +220,7 @@ function islandDemo(){
   x=continuePassport(x);
  }
 }
-function loadSave(){try{let d=upgradePool(readStored(localStorage.getItem(storage)));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>runCards(d.unlocks).includes(c))){delete d.pins;if(d.signaturePartners)d.signaturePartners=drawPartners(d.seed);d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return vacationDemo?islandDemo():{...newRun(freshSeed()),needsWallet:true}}
+function loadSave(){try{let d=upgradePool(readStored(localStorage.getItem(storage)));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>runCards(d.unlocks).includes(c))){delete d.pins;if(d.signaturePartners)d.signaturePartners=drawPartners(d.seed,d.poolVersion);d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return vacationDemo?islandDemo():{...newRun(freshSeed()),needsWallet:true}}
 let s=loadSave(),tab='shop',filter='All',draft,queued,muted=false,stored=true,audioCtx,toastTimer;
 try{muted=localStorage.getItem(storage+'-mute')==='1'}catch{}
 function save(){try{updateProfile();localStorage.setItem(storage,JSON.stringify(s));stored=true}catch{stored=false}}
@@ -477,8 +477,8 @@ function plastic(c,teaser=true,x=s){
 function exclusive(c,x=s){
  const a=weeklyOffer(x,c);
  if(!a)return '';
- if(x.phase==='upgrade')return 'Weekly offer · +'+money(a.pts)+' PT available in week '+(x.week+1);
- return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT on this card’s first purchase in '+cats[a.cat]+' this week';
+ if(x.phase==='upgrade')return 'Weekly offer · Week '+(x.week+1)+' · +'+money(a.pts)+' PT';
+ return x.u.offers.includes(c)?'Offer used this week':'+'+money(a.pts)+' PT · First '+cats[a.cat]+' purchase with this card this week';
 }
 // The rule already appears on the card. Only report changing information.
 function cardProgress(c,x=s,withTerms=false){
@@ -529,26 +529,26 @@ function missingFamily(f){
 function showWallet(){
  const cart=preview(s),after=cart.next;
  return section('My wallet · '+s.wallet.length+'/'+walletCapacity(s),exchangeButton('Exchange points','yellow'))+
- (s.cart.length?small('Progress includes reservations in your unpaid cart.'):'')+
+ (s.cart.length?small('Includes unpaid items.'):'')+
  (walletExpanded?
   '<div class="wallet-tools">'+btn('tab:wallet',ic('wallet')+'Back to wallet','link')+'</div>'+
   '<div class="walletgrid">'+s.wallet.map(c=>walletItem(c,cart)).join('')+'</div>':
   '<div class="wallet-stage box">'+walletPocket(cart)+'</div>')+
- section('Merchant loyalty',tag('Once per month'))+
- '<p class="loyal-intro">Fill a stamp or spending target for a multiplier on the <b>next</b> purchase. Check each vendor for exceptions. Each merchant pays out once, even across different weeks.</p>'+
+ section('Merchant loyalty',tag('Once per vendor each month'))+
+ '<p class="loyal-intro">1 stamp per item or a CR spending goal. Progress carries across weeks.</p>'+
  '<div class="support">'+runShops(s).map(m=>merchantPass(cart,m)).join('')+'</div>'+
  section('Perks & terms')+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':''))+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
 }
 function navigatorStatus(x){
  if(x.navigatorUsed)return 'Used this month';
- if(reservedWeek(x)>=0)return 'Reservation used on week '+(reservedWeek(x)+1);
+ if(reservedWeek(x)>=0)return 'Reservation used';
  if(!has(x,'Navigator'))return 'Requires Navigator in your wallet';
  return x.cal.some((_,i)=>navigatorEligible(x,i))?'1 use left':'No future unreserved weeks';
 }
 function navigatorPicker(i){
  const p=s.cal[i];
  dialog('Week '+(i+1)+' promotion',
-  '<b>Currently '+cats[p.cat]+' · +'+p.rate+' PT/CR</b><p>Choose a different category. Navigator keeps the rate and reserves the week for free.</p>'+
+  '<b>'+cats[p.cat]+' · +'+p.rate+' PT/CR</b><p>Navigator · Change category and reserve free. Same rate.</p>'+
   cats.map((name,j)=>j===p.cat?'':btn('plan:'+i+':'+j,categoryMark(j)+name,'fit big')).join(''),
   btn('close','Cancel'));
 }
@@ -571,24 +571,28 @@ function calendar(){
     '<b>'+(visibleWeek?categoryMark(p.cat)+cats[p.cat]+' · +'+p.rate+' PT/CR':'Reveals in week 2')+'</b></div>'+
     (action?'<div class="plan-actions">'+action+'</div>':'')+'</div></div>';
   }).join('')+'</div>';
- const note=reserved>=0?'Week '+(reserved+1)+' reserved · No reservations left':s.week===WEEKS?'Final week':'One reservation per month';
+ const note=reserved>=0?'Week '+(reserved+1)+' reserved':s.week===WEEKS?'Final week':'One reservation per month';
  const info='<div class="box gutter col"><h3>'+note+'</h3>'+
-  '<p>All cards share the weekly bonus on the first '+cr(PROMO_CAP)+' spent in that category.'+
-  (s.week<WEEKS?' Reserve a week to protect its category and rate from rerolls.':'')+'</p>'+
+  '<p>Weekly cap · '+cr(PROMO_CAP)+' across all cards</p>'+
+  (reserved<0&&s.week<WEEKS?small('Reserve to keep a promotion through rerolls.'):'')+
   pivotAction()+(has(s,'Navigator')||s.navigatorUsed?'<b class="row">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</b>':'')+
-  (!buying&&s.week<WEEKS?small('Reroll and Market Influence open after you end week '+s.week+'.'):'')+'</div>';
+  (!buying&&s.week<WEEKS?small('Reroll & Market Influence between weeks.'):'')+'</div>';
  return section('Promotion calendar',s.phase==='shop'?btn('tab:shop','Back to market','link'):'')+
   '<div class="plan-layout">'+page+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
 }
+function influenceTiming(){
+ const hidden=s.cal.some((p,i)=>i>=s.week&&!p.locked&&!visible(s,i));
+ return hidden?'Hidden weeks redraw now. Visible weeks need a reroll.':'Takes effect on reroll.';
+}
 function calendarControls(){
- if(!s.cal.slice(s.week).some(p=>!p.locked))return small('All remaining promotions are reserved.');
+ if(!s.cal.slice(s.week).some(p=>!p.locked))return small('No weeks left to reroll.');
  const bag=cats.length+3*s.weights.reduce((a,b)=>a+b,0);
  const disabled=(type,i)=>!calendarAllowed(s,type,i)||s.points<calendarFee(s,type);
  return '<div class="box gutter col"><h3>Reroll promotions</h3>'+
-  '<p>Redraw every unreserved future week. Results can repeat.</p>'+
+  '<p>All unreserved future weeks · Repeats possible</p>'+
   btn('buycal:roll:0',ic('repeat')+'Reroll · '+pts(calendarFee(s,'roll'))+' ('+(2-s.u.rerolls)+' left)','yellow',disabled('roll'))+'</div>'+
   '<div class="box gutter col"><h3>Market Influence</h3>'+
-  small(s.u.influenced?'Used this break · Current odds':'Spend '+pts(calendarFee(s,'bias'))+' to raise one category’s odds for future draws. Hidden weeks redraw now. Visible weeks change only on a reroll.')+
+  small(s.u.influenced?'Used · Current odds':pts(calendarFee(s,'bias'))+' · Raise one category’s odds. '+influenceTiming())+
   cats.map((name,i)=>btn('buycal:bias:'+i,name+'<span>'+Math.round(100*(1+3*s.weights[i])/bag)+'%'+(s.u.influenced?'':' → '+Math.round(100*(4+3*s.weights[i])/(bag+3))+'%')+'</span>','odds',disabled('bias',i))).join('')+'</div>';
 }
 function calendarDetail(r){
@@ -641,7 +645,7 @@ function endModal(){
  const history=s.log.filter(r=>r.week===s.week),items=history.filter(r=>r.card);
  const last=s.week===4;
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
- '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Unspent credits roll over. This week’s stock and deals expire. Buy any upgrades you can afford or save for next week.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
+ '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Credits carry over. Stock expires.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
 }
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
@@ -659,7 +663,7 @@ function upgradeView(){
  const perks=offers.slice(count).map((u,i)=>perkTile(u,count+i)).join('');
  return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
   '<p>Choose your upgrades for the next week</p>'+
-  '<div class="promo">'+categoryMark(next.cat)+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
+  '<div class="promo">'+categoryMark(next.cat)+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR · First '+cr(PROMO_CAP)+'</b>'+
   btn('tab:cal',ic('cal')+'Plan promotions','link')+'</div></section>'+
   conciergeButton()+(canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
@@ -699,17 +703,16 @@ function upgradeDialog(i,target){
  const ready=!choices||!!target,cost=(u.unit==='credits'?cr:pts)(u.fee);
  const next=copy(s);
  if(ready)buyUpgrade(next,i,target);
- let effect=u.t==='expand'?'Capacity changes from five to six cards.'+(has(s,'Vault')?' Vault needs all six slots filled for its bonus.':''):'';
- if(target){
-  if(u.t==='rank')effect=heldFamily(s,cards[target].family).join(' and ')+' each earn +1 PT per CR.';
-  else if(u.t==='mod')effect=target+' earns +1 PT per CR for the rest of this run.';
-  else effect='Sell '+target+' for +'+cr(SALE_PRICE)+' and buy '+u.c+' for '+cost+'.';
- }
- const changes=u.c&&ready?saleEffects(target,next):'';
- const balance=row('Trip balance after',pts(next.points))+row('Credits left',cr(next.credits));
- const summary=ready?'<div class="ticket col" role="status">'+(effect?'<b>'+effect+'</b>':'')+changes+balance+
-  row('Next payday',cr(income(next)))+row('Week '+(s.week+1)+' budget',cr(next.credits+income(next)))+'</div>':'';
- dialog(u.title,(u.c?cardSheet(u.c,s):'')+'<p>'+u.desc+'</p>'+
+ const trade=u.c&&target;
+ const note=trade?'Sell '+target+' for +'+cr(SALE_PRICE)+' · Buy '+u.c+' for '+cost:
+  u.t==='expand'&&has(s,'Vault')?'Vault needs all 6 slots filled.':'';
+ const changedBudget=next.credits+income(next)!==s.credits+income(s);
+ const summary=ready?'<div class="ticket col" role="status">'+(note?'<b>'+note+'</b>':'')+
+  (u.c?saleEffects(target,next):'')+
+  (next.points!==s.points?row('Trip balance after',pts(next.points)):'')+
+  (next.credits!==s.credits?row('Credits left',cr(next.credits)):'')+
+  (changedBudget?row('Week '+(s.week+1)+' budget',cr(next.credits+income(next))):'')+'</div>':'';
+ dialog(u.title,(u.c?cardSheet(u.c,s):'')+(u.desc&&!trade?'<p>'+u.desc+'</p>':'')+
   (choices?upgradePicker(i,u,choices,target):'')+summary,
   btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),u.c&&choices?'Confirm trade':'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
  if(picking){
@@ -752,27 +755,27 @@ function render(top=false){
 }
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
- '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At capacity, a replacement includes the same sale credit. After World Tour, a rare Wallet Expansion can open a sixth slot for 20,000 PT until the run ends. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
+ '<h3>Build your wallet</h3><p>Start with 1 of 3 cards, or pick 3 in Custom Mode. Between weeks, reveal one card free and buy it for 4,000 PT. Tap or drag to sell for '+cr(SALE_PRICE)+'. Trades give the same credit. Keep at least one card. After World Tour, Wallet Expansion can add a sixth slot for 20,000 PT.</p>'+
  '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 starts at '+pts(vacationTrip(6).goal)+'. Each new goal increases by 20,000 PT more than the last increase.</p>'+
- '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies to every card in the family while you hold at least two.</p>'+
+ '<h3>Upgrade your cards</h3><p>Card boost · +1 PT/CR once per card per run.<br>Family status · +1 PT/CR on every card in a family while you hold 2+.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
- '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
- (hasWeeklyOffer(s)?'<p>A colored ticket marks a <b>weekly card offer</b>. Pay with the named card for its first purchase in that category this week to earn the bonus.</p>':'')+
- '<h3>Use loyalty once per merchant</h3><p>Each purchase earns a stamp. Some vendors use spending or matching items instead. Standard rewards double your next purchase there, bonuses included. Check progress in Wallet.</p>'+
+ '<h3>Weekly promotion</h3><p>Add the promo rate to your card rate. All cards share the first '+cr(PROMO_CAP)+' spent in the featured category each week.</p>'+
+ (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
+ '<h3>Loyalty · Once per vendor each month</h3><p>Fill stamps or a spending goal for ×2 on your next purchase, bonuses included. Check Wallet for exceptions.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
- '<h3>Plan ahead</h3><p>Pay as many carts as you can afford. Between weeks you can buy each offer once or keep your balance. Stock expires each week. Navigator reveals all four promotions. Reserve one week per month. Navigator can use that reservation to change a future category for free. Reroll and Market Influence open between weeks. Rates stay fixed and deals remain a surprise.</p></div>',btn('close','Got it','big yellow'))
+ '<h3>Between weeks</h3><p>Buy upgrades, reroll promotions or save. Reserve one week per month to protect it from rerolls. Navigator can change its category for free.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip='passport',prior){
  const campaign=prior?!!prior.campaign:trip==='passport';
  if(campaign)trip='cruise';
  const mode=prior&&prior.starters.length===3?'custom':'draft';
- draft={campaign,pool:prior?prior.unlocks||[]:[...unlocked],poolFromHistory:!!prior,seed:prior?.seed||freshSeed(),classicSeed:prior&&!prior.seededPartners?prior.seed:null,trip,mode,cards:prior?[...prior.starters]:[]};
+ draft={campaign,poolVersion:prior?.poolVersion??currentPoolVersion,pool:prior?prior.unlocks||[]:[...unlocked],poolFromHistory:!!prior,seed:prior?.seed||freshSeed(),classicSeed:prior&&!prior.seededPartners?prior.seed:null,trip,mode,cards:prior?[...prior.starters]:[]};
  newDialog();
 }
 function starterButtons(){
  const custom=draft.mode==='custom';
  if(!custom&&!draft.seed)return small('Enter a seed or tap Randomize to deal three cards.');
- const opening=draft.seed?{week:1,signaturePartners:draft.seed===draft.classicSeed?classicPartners:drawPartners(draft.seed),cal:[forecast({seed:draft.seed,weights:cats.map(()=>0),roll:0},0)],u:{season:0}}:null;
+ const opening=draft.seed?{week:1,signaturePartners:draft.seed===draft.classicSeed?classicPartners:drawPartners(draft.seed,draft.poolVersion),cal:[forecast({seed:draft.seed,weights:cats.map(()=>0),roll:0},0)],u:{season:0}}:null;
  if(!custom)return openingCarousel(opening);
  return runCards(draft.pool).map(c=>{
   const picked=draft.cards.includes(c);
@@ -873,7 +876,7 @@ function input(action){
  }
  case 'retry':confirmAction('Replay '+s.seed+'?','<p>Start week 1 with the same cards and seed. Your current run will be replaced.</p>','replay','Replay');return;
  case 'replay':{
-  newRewards=[];const next=newRun(s.seed,s.starters,s.campaign?'cruise':s.trip,s.mode,s.unlocks,!!s.campaign);
+  newRewards=[];const next=newRun(s.seed,s.starters,s.campaign?'cruise':s.trip,s.mode,s.unlocks,!!s.campaign,s.poolVersion);
   if(!s.signaturePartners)delete next.signaturePartners;
   s=next;goto('shop');return;
  }
@@ -882,7 +885,7 @@ function input(action){
   if(validStarters(seed,draft.cards,draft.mode,draft.pool)){
    const c=draft.cards[0],origin=draft.mode==='draft'&&cardOrigin(panel,c);
    newRewards=[];
-   s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);
+   s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign,draft.poolVersion);
    if(seed===draft.classicSeed)delete s.signaturePartners;
    goto('shop');dealWeek();pocketCard(c,origin);
   }
@@ -976,8 +979,8 @@ function input(action){
   const cat=Number(b),p=s.cal[i];
   if(String(cat)!==b||!Number.isInteger(cat)||!cats[cat]||cat===p.cat)return;
   if(k==='plan'){
-   confirmAction('Set week '+(i+1)+' to '+cats[cat]+'?',
-    '<p>Replace '+cats[p.cat]+'. Keep +'+p.rate+' PT/CR and reserve this week. Deals are still a surprise.</p><b>Navigator · Free · Uses your one reservation this month</b>',
+   confirmAction('Reserve week '+(i+1)+' with Navigator?',
+    '<p>'+cats[p.cat]+' → '+cats[cat]+' · +'+p.rate+' PT/CR</p><b>Free · Uses your monthly reservation</b>',
     'setpromo:'+i+':'+cat,'Set promotion');return;
   }
   navigatorChoose(s,i,cat);close();say('Week '+(i+1)+' reserved · '+cats[cat]);break;
@@ -987,7 +990,7 @@ function input(action){
   if(inGuide||b===undefined||!calendarAllowed(s,a,j)||s.points<fee)return;
   let den=5+3*s.weights.reduce((a,b)=>a+b,0);
   confirmAction(a==='lock'?'Reserve week '+(j+1)+'?':a==='bias'?'Favor '+cats[j]+'?':'Reschedule promotions?',
-  '<p>'+(a==='lock'?'Keep this promotion through all rerolls. This uses your only reservation this month.':a==='bias'?'Odds rise to '+Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. Hidden offers redraw now. Visible offers stay until rerolled.':'Replace all unlocked future offers. A new draw may repeat a category.')+'</p>','commitcal:'+a+':'+j,'Pay '+pts(fee));return
+  '<p>'+(a==='lock'?cats[s.cal[j].cat]+' +'+s.cal[j].rate+' PT/CR · Protected from rerolls. Uses your monthly reservation.':a==='bias'?Math.round(100*(4+3*s.weights[j])/(den+3))+'% per draw. '+influenceTiming():'Redraw all unreserved future weeks. Repeats possible.')+'</p>','commitcal:'+a+':'+j,'Pay '+pts(fee));return
  }
  case 'commitcal':
   if(inGuide||b===undefined||!calendarAllowed(s,a,Number(b))||s.points<calendarFee(s,a))return;
@@ -1021,7 +1024,7 @@ function input(action){
   const u=upgrades(s)[i];
   if(!u?.c)return;
   if(!u.sold&&canAffordUpgrade(s,u)){upgradeDialog(i);return}
-  dialog(u.title,cardSheet(u.c,s)+small(u.sold?'Purchased this week.':u.desc),btn('close','Back to upgrades','big'));
+  dialog(u.title,cardSheet(u.c,s)+(u.sold?small('Purchased this week.'):u.desc?small(u.desc):''),btn('close','Back to upgrades','big'));
   return;
  }
  case 'upgrade':upgradeDialog(i);return;

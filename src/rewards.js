@@ -1,20 +1,24 @@
 // One quote at a time. Always replay the purchases above the edited line first.
-const merchantGoal=m=>merchants[m].bulk?'3 identical this week':money(merchants[m].goal)+(merchants[m].spend?' cr':' stamps');
-function loyaltyText(x,m){
- const {count,spent}=loyalty(x,m),a=merchants[m];
- if(spent)return 'Loyalty used this month';
- if(m==='Royale'&&count>=a.goal)return 'Your next Grand Royale purchase earns ×3.';
- if(count>=a.goal)return 'Your next '+merchName(m)+' purchase earns double points.';
- return money(count)+' / '+merchantGoal(m);
+// Tutorial checkouts use the original stamp programs even during a new run.
+const activePool=()=>inGuide?{poolVersion:2}:s;
+function merchantGoal(m,x=activePool()){
+ const a=loyaltyRule(m,x);
+ return a.bulk?'3 identical this week':a.spend?cr(a.goal):a.goal+' stamps';
 }
-function stampRule(m){
- if(merchants[m].bulk)return 'The third identical item this week earns ×2. Once per month.';
- if(m==='Royale')return 'Spend 5,000 CR here. Your next purchase earns ×3. Once per month.';
- return (merchants[m].spend?'Spend '+merchantGoal(m):'Collect '+merchantGoal(m))+' at '+merchName(m)+'. The next purchase there earns double points, once per month.';
+function loyaltyText(x,m){
+ const {count,spent}=loyalty(x,m),a=loyaltyRule(m,x);
+ if(spent)return 'Loyalty used this month';
+ if(count>=a.goal)return 'Next purchase ×'+loyaltyFactor(m);
+ return money(count)+' / '+merchantGoal(m,x);
+}
+function stampRule(m,x=activePool()){
+ const a=loyaltyRule(m,x);
+ if(a.bulk)return '×2 on the third identical item this week.';
+ return (a.spend?'Spend ':'')+merchantGoal(m,x)+' → next purchase ×'+loyaltyFactor(m)+'.';
 }
 function stampTrack(x,m){
  const {count,spent}=loyalty(x,m);
- return punches(m,count,spent);
+ return punches(m,count,spent,x);
 }
 function trioTrack(x){
  const count=Object.keys(x.u.marks).length;
@@ -78,7 +82,7 @@ function rewardLabel(r,k,n){
 }
 function rewardNote(r,previewing=false){
  if(!r.note)return '';
- const name=merchName(r.shop),a=merchants[r.shop],unit=a.spend?'spending goal':'stamp card';
+ const name=merchName(r.shop),a=loyaltyRule(r.shop,activePool()),unit=a.spend?'spending goal':'stamp card';
  if(r.note.includes('redeemed'))return previewing?'This uses your '+name+' reward for the month.':'You used this month’s '+name+' reward.';
  if(a.bulk)return r.note;
  if(r.shop==='Royale'&&r.note.includes('next purchase'))return 'Next Grand Royale purchase earns ×3.';
@@ -101,15 +105,15 @@ function breakdown(r,showNote=true){
 }
 function paymentOffer(d,prior,receipt){
  const l=loyalty(prior,d.shop);
- const due=!l.spent&&(merchants[d.shop].bulk?l.units?.[d.img]===2:l.count>=merchants[d.shop].goal);
+ const a=loyaltyRule(d.shop,prior),due=!l.spent&&(a.bulk?l.units?.[d.img]===2:l.count>=a.goal);
  const promo=prior.cal[prior.week-1],remaining=PROMO_CAP-prior.u.cap;
  const factor=receipt?.details.find(([key])=>key.includes(' loyalty'))?.[1]||'×'+loyaltyFactor(d.shop);
- const bulk=merchants[d.shop].bulk,count=bulk?(l.units?.[d.img]||0):l.count;
+ const bulk=a.bulk,count=bulk?(l.units?.[d.img]||0):l.count;
  const intro=due?'Loyalty reward':l.spent?'Loyalty used this month':bulk?count+' / 3 identical':loyaltyText(prior,d.shop);
  return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+categoryMark(d.cat)+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
-  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+punches(d.shop,count,l.spent)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
-  (!stampVendor(d.shop)?'':'<p>Earn 1 stamp per item. Stamps carry over between weeks.</p>')+'</details>')+
-  (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?ic('tag')+cats[d.cat]+' week · +'+promo.rate+' PT/CR on '+cr(Math.min(remaining,d.price)):'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
+  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+punches(d.shop,count,l.spent,prior)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop,prior)+'</p>'+
+  small((stampVendor(d.shop,prior)?'1 stamp per item · ':'')+'Once per month')+'</details>')+
+  (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?ic('tag')+cats[d.cat]+' week · +'+promo.rate+' PT/CR on '+cr(Math.min(remaining,d.price)):'Weekly bonus used up')+'</div>':'');
 }
 // Use the same row as checkout on a throwaway copy. Show the printed rate only,
 // never the numeric reward, and keep split rates distinct. Practice teaches
@@ -217,8 +221,8 @@ function effectPreview(r,prior,after){
  const notes=simple?[]:progressClues(r,prior,after);
  if(merchants[r.shop].bulk&&!r.stamps.spent)notes.push(r.note);
  else if(!simple&&!r.stamps.spent){
-  const a=merchants[r.shop],delta=r.stamps.count-loyalty(prior,r.shop).count;
-  notes.unshift('<span class="stampstat">'+punches(r.shop,r.stamps.count)+' '+(a.spend?money(r.stamps.count)+' / '+merchantGoal(r.shop):'+'+delta+' stamp'+(delta===1?'':'s'))+
+  const a=loyaltyRule(r.shop,prior),delta=r.stamps.count-loyalty(prior,r.shop).count;
+  notes.unshift('<span class="stampstat">'+punches(r.shop,r.stamps.count,false,prior)+' '+(a.spend?money(r.stamps.count)+' / '+merchantGoal(r.shop,prior):'+'+delta+' stamp'+(delta===1?'':'s'))+
    (r.stamps.extra?(delta===2?' · Signature extra':' · extra stamp used, only one fits'):'')+
    (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×'+loyaltyFactor(r.shop):'')+'</span>');
  }
