@@ -119,6 +119,14 @@ In **Wallet**, hover over or focus a card to lift it. Tap or click to inspect it
 
 The ten starter cards have no weekly card offers. Five unlocks can earn one bonus on the first matching purchase paid with that card each week. Crown pays 3,000 PT. Keystone, Orbit, Jubilee and Equinox each pay 1,250 PT. The market shows these offers only for cards you carry. Earlier receipts keep any bonuses earned. Unpaid carts use the new rules.
 
+### Reading the market
+
+Tap an illustration or its yellow price to pick a payment card. The eye means the item is over budget. Use the category icons or tap the weekly banner to narrow the shelf. **Price** cycles through low first, high first and the original seeded order. Neither view changes checkout order.
+
+Tap a merchant under a deal for the loyalty rules. Checkmarks and spending bars include the unpaid cart. A green ×2 or ×3 means the next qualifying item can claim a reward. A cart with a number shows which purchase has claimed it. At Warehouse the marks belong to identical items.
+
+Payment cards show the applicable base rate. Select one to see any split rate, active bonuses and multipliers. The final payout still waits for checkout. The market follows your device’s reduced motion preference.
+
 Open **Week guide** in the market or cart to check the shared weekly promotion, your card effects, any eligible offers and merchant loyalty. Progress includes unpaid items in checkout order. The guide keeps payout totals hidden until payment. Seasonal names the actual category for the selected seed, shows the upcoming promotion between weeks, and tracks its own 2,000 CR separately from the shared limit.
 
 The promotion calendar covers four seven-day weeks. Reserve one visible future week per month, either for 1,000 PT or with Navigator’s free category change. The reservation holds its rate and category, even through a reroll. A closed reservation still counts. Existing saves keep any previously reserved weeks.
@@ -254,7 +262,7 @@ For a first-time playtest, choose **Reset Everything** from **Weeks** in the tut
 - src/collection.js handles local unlocks, Index views and the Pivot picker.
 - src/ui.js renders the shop, wallet, calendar, payment steps and results. src/look.css holds the responsive styles. Original illustrations are in three embedded WebP files. Font licensing travels with the build.
 
-- `src/market-signals.js` connects offers and stamp cards to the projected purchases. `src/ordering.js` builds the sequential cart. `src/checkout.js` plays back settled rewards.
+- `src/shelves.js` and `src/shelves.css` handle browsing and decision feedback. `src/market-signals.js` connects offers and stamp cards to the projected purchases. `src/ordering.js` builds the sequential cart. `src/checkout.js` plays back settled rewards.
 - `src/guide.js` and `src/coach.js` run the practice screens and tips. `src/signals.css` styles the new interactions.
 
 ## Rules being tested

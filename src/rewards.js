@@ -105,11 +105,31 @@ function paymentOffer(d,prior,receipt){
  const due=!l.spent&&(merchants[d.shop].bulk?l.units?.[d.img]===2:l.count>=merchants[d.shop].goal);
  const promo=prior.cal[prior.week-1],remaining=PROMO_CAP-prior.u.cap;
  const factor=receipt?.details.find(([key])=>key.includes(' loyalty'))?.[1]||'×'+loyaltyFactor(d.shop);
- const intro=due?'Loyalty reward':l.spent?'Loyalty used this month':loyaltyText(prior,d.shop);
- return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
-  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+stampTrack(prior,d.shop)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
+ const bulk=merchants[d.shop].bulk,count=bulk?(l.units?.[d.img]||0):l.count;
+ const intro=due?'Loyalty reward':l.spent?'Loyalty used this month':bulk?count+' / 3 identical':loyaltyText(prior,d.shop);
+ return '<div class="row buyhead">'+thumb(d.id)+'<div class="grow"><h3>'+dealName(d)+'</h3>'+small(merchantSign(d.shop)+' · '+categoryMark(d.cat)+cats[d.cat])+'</div><b>'+cr(d.price)+'</b></div>'+
+  (inGuide&&prior.week===1?'':'<details class="details terms"><summary>'+punches(d.shop,count,l.spent)+intro+(due?' · '+factor:'')+'</summary><p>'+stampRule(d.shop)+'</p>'+
   (!stampVendor(d.shop)?'':'<p>Earn 1 stamp per item. Stamps carry over between weeks.</p>')+'</details>')+
-  (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?cats[d.cat]+' week · +'+promo.rate+' pts per credit on '+cr(Math.min(remaining,d.price))+' of this purchase.':'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
+  (!receipt&&promo.cat===d.cat?'<div class="salehint">'+(remaining?ic('tag')+cats[d.cat]+' week · +'+promo.rate+' PT/CR on '+cr(Math.min(remaining,d.price)):'You’ve used the full '+cr(PROMO_CAP)+' promotion this week.')+'</div>':'');
+}
+// Use the same row as checkout on a throwaway copy. Show the printed rate only,
+// never the numeric reward, and keep split rates distinct. Practice teaches
+// discovery by tapping, so it still waits for the player's selection.
+function tender(name,d,prior,can,current){
+ const chosen=name===queued.card,offer=offerMatches(prior,d,name);
+ let rate='';
+ if(can&&!inGuide){
+  const row=transact(copy({...prior,completed:undefined}),{...queued,card:name});
+  const [base]=effectTerms(row);
+  rate=base.includes(' on ')?base.split(' on ')[0]+' · split':base;
+ }
+ const label=['Pay with '+name,rate,chosen?'selected':'',current?'current':'',offer?'weekly offer':''].filter(Boolean);
+ return '<button type="button" data-do="choose:'+name+'" aria-pressed="'+chosen+'" aria-label="'+label.join(' · ')+
+  '" style="--stripe:'+color(name)+'" class="tender '+(chosen?'selected':'')+'">'+
+  '<span class="tender-head">'+chipcard(name)+(chosen?ic('check'):current?small('Current'):'')+'</span>'+
+  cardName(name)+(rate?'<span class="printed-rate">'+rate+'</span>':'')+
+  (name==='Seasonal'?'<span class="tender-rate">Featured · '+cardTag(name,prior)+'</span>':'')+
+  (offer?offerSeal(name,'Offer'):'')+'</button>';
 }
 function dealModal(id,i=-1,again=false){
  const state=inGuide?practiceModel(guide).s:s;
@@ -125,16 +145,15 @@ function dealModal(id,i=-1,again=false){
  const can=d.price<=spendingPower(available),c=queued.card;
  const after=copy(prior);
  const r=c&&can?transact(after,queued):null;
- const picker='<div class="choose-label">'+(c?'Pay with':'Choose a card to see its effects')+'</div><div class="tenders">'+state.wallet.map(name=>
-  btn('choose:'+name,chipcard(name)+cardName(name)+(name==='Seasonal'?'<span class="tender-rate">'+cardTag(name,prior)+'</span>':'')+(offerMatches(prior,d,name)?offerSeal(name,'Offer'):'')+(name===c?ic('check'):i>=0&&state.cart[i].card===name?small('Current'):''),
-   'tender '+(name===c?'selected':''),false,'Pay with '+name+(name===c?' · selected':'')+(i>=0&&state.cart[i].card===name?' · current':'')+(offerMatches(prior,d,name)?' · weekly offer':''))).join('')+'</div>';
+ const picker='<div class="choose-label">'+(inGuide?'Choose a card to see its effects':'Pay with')+'</div><div class="tenders">'+
+  state.wallet.map(name=>tender(name,d,prior,can,i>=0&&state.cart[i].card===name)).join('')+'</div>';
  const rules=c?'<details class="details terms"><summary>'+(c==='Signature'?'Signature partners & stamps':c==='Trio'?'How to earn the 6,000 pt bonus':c+(weeklyOffer(prior,c)?' rules & offers':' rules'))+'</summary><div class="col">'+small('Progress before this purchase')+cardRules(c,prior)+'</div></details>':'';
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&d.price>available.credits?small('Overdraft · '+cr(d.price-available.credits)+' owed at next payday'):'')+
   (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
   (r?effectPreview(r,prior,after)+(i>=0?changedAssignments(state,queued):'')+rules:''),
-  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',i<0?'Add to cart':'Update cart','yellow big',!can||!r),again);
+  btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',ic('cart')+(i<0?'Add to cart':'Update cart'),'yellow big',!can||!r),again);
  if(again){
   panel.querySelector(queued.card?'.tender.selected':'[data-do="voucher"]')?.focus({preventScroll:true});
   const effects=panel.querySelector('.effects');
@@ -162,8 +181,15 @@ function effectTerms(r){
  }
  return terms;
 }
+function effectMark(text){
+ if(text.includes('offer-seal'))return '';
+ const mark=text.includes('week ·')?'tag':text.includes('voucher')?'ticket':
+  /loyalty|ready/.test(text)?'gift':text.includes('Crown')?'crown':
+  text.includes('Trio')?'triple':text.includes('status')?'gem':text.includes('boost')?'growth':'wallet';
+ return ic(mark);
+}
 function tokens(terms){
- return '<div class="cart-clues">'+terms.map(t=>'<span class="'+(t.startsWith('×')?'factor':'')+'">'+t+'</span>').join('')+'</div>';
+ return '<div class="cart-clues">'+terms.map(t=>'<span class="'+(t.startsWith('×')?'factor':'')+'">'+effectMark(t)+t+'</span>').join('')+'</div>';
 }
 function progressClues(r,prior,after){
  const c=r.card,a=prior.u,b=after.u,cat=merchants[r.shop].cat,notes=[];
@@ -197,5 +223,5 @@ function effectPreview(r,prior,after){
    (r.stamps.extra?(delta===2?' · Signature extra':' · extra stamp used, only one fits'):'')+
    (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×'+loyaltyFactor(r.shop):'')+'</span>');
  }
- return '<div class="ticket effects col" role="status"><b>On this purchase</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
+ return '<div class="ticket effects col" role="status"><b class="effect-title">'+ic(cardMarks[r.card])+' '+r.card+' effects</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
 }

@@ -457,10 +457,10 @@ function side(x){
  let n=s.cart.length;
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','View upgrades','yellow big fit')+'</div></aside>';
  return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+exchangeButton('Exchange','link')+'</div>'+
- (n?miniCart(x):'<div class="empty">'+basket+'<h3>Your cart is empty</h3><p class="sub">Add a deal and choose a card to start earning points.</p></div>')+
+ (n?miniCart(x):'<div class="empty">'+basket+'<h3>Pick a deal to get started</h3></div>')+
  '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x)+'</aside>';
 }
-let layout=window.matchMedia?.('(max-width: 740px)').matches?'list':'grid';
+let layout='grid';
 try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
 const heart='<svg class="sigheart" viewBox="0 0 28 26" aria-hidden="true"><path fill="#7542ae" stroke="#321956" stroke-width="1.5" d="M14 24C-11 8 6-5 14 6C22-5 39 8 14 24Z"/><path fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" d="M16 9q-5-1.7-4.6 1.4c.3 2 5.5 1.1 5.1 3.7q-.4 2.8-5 1.1"/></svg>';
 const isSig=(d,x=s)=>has(x,'Signature')&&partner(x,d.shop);
@@ -471,36 +471,6 @@ function viewControl(){
 }
 function stockLabel(n){
  return n?'<span class="stock-count'+(n===1?' last-unit':'')+'">'+n+' left</span>':'';
-}
-function product(d,x){
- const stock=findDeal(x.next,d.id).stock,afford=d.price<=spendingPower(x.next),feat=s.cal[s.week-1].cat===d.cat&&x.next.u.cap<PROMO_CAP;
- const matches=dealOffers(d,x.next);
- let t=!stock?(d.stock?'In cart':'Sold out'):feat?'+'+s.cal[s.week-1].rate+' pts/cr':'';
- const ribbon=t?'<span class="photoTag '+(!stock?'gone':'event')+'">'+t+'</span>':'';
- const buy=btn('item:'+d.id,stock&&afford?ic('plus')+'Add':stock?'View':d.stock?'In cart':'Sold',stock&&!afford?'view-only':'',!stock,'Choose '+d.title+', '+stock+' left');
- const tagPrice='<div class="row price">'+coin+money(d.price)+'</div>';
- const title=btn('item:'+d.id,'<h3>'+dealName(d)+'</h3>','plain itemtitle');
- const merchant='<div class="dealtext">'+merchantSign(d.shop)+(isSig(d)?sigLabel():'')+small((d.carried?'Held · ':'')+cats[d.cat])+'</div>';
- if(layout==='list')return '<article class="listing '+(!stock?'disabled':'')+'">'+
- btn('item:'+d.id,thumb(d.id),'plain listthumb',false,'Inspect '+d.title+', '+stock+' left')+
- '<div class="grow">'+title+'<div class="byline">'+merchant+stockLabel(stock)+'</div>'+(t?'<div class="listtag">'+ribbon+'</div>':'')+matches+'</div>'+
- '<div class="action">'+tagPrice+buy+'</div>'+'</article>';
- return '<article class="product '+(!stock?'disabled':'')+'">'+
- '<button data-do="item:'+d.id+'" aria-label="Inspect '+d.title+', '+stock+' left" class="plain photo '+([4,5,6,7].includes(d.img)?'scenic':'')+'" style="background-color:'+art[d.img]+'">'+spr(d.img)+ribbon+stockLabel(stock)+'</button>'+
- '<div class="body"><div class="byline">'+merchant+'</div>'+title+matches+
- '<div class="spread action">'+tagPrice+buy+'</div></div></article>';
-}
-function market(x){
- const filters=['All',...cats];
- let cal=s.cal[s.week-1],show=s.deals.filter(d=>filter==='All'||cats[d.cat]===filter);
- return '<div class="layout"><div class="grow"><div class="promo">'+ic('tag')+'<div class="grow"><b>'+cats[cal.cat]+' week · +'+cal.rate+' pts per credit</b>'+small(cr(PROMO_CAP-x.next.u.cap)+' of bonus spend left'+(s.cart.length?' after cart':''))+'</div>'+pivotAction()+btn('tab:cal','Calendar','link')+'</div>'+
- section('Weekly deals','<div class="row dealtools">'+viewControl()+btn('end','End week '+s.week,'mobileonly mint')+'</div>')+
- '<div class="filters">'+filters.map(t=>btn('filter:'+t,t,'chip '+(filter===t?'active':''))).join('')+'</div>'+
- '<div class="legend"><select class="mobile-filter" id="dealFilter" aria-label="Filter deals">'+
- filters.map(t=>'<option '+(t===filter?'selected ':'')+'value="'+t+'">'+(t==='All'?'All deals':t)+'</option>').join('')+
- '</select>'+btn('offers',ic('tag')+'Week guide','plain offer-link')+(has(s,'Signature')?btn('card:Signature',heart+'<span class="sig-long">Signature partners earn 4 pts/cr</span><span class="sig-short">Partners</span>','plain siglegend'):'')+'</div>'+
- loyaltyBoard(x)+firstRunTip('market')+
- (show.length?'<div class="'+(layout==='list'?'listgoods box':'goods')+'">'+show.map(d=>product(d,x)).join('')+'</div>':'<div class="box empty"><h3>No deals in this category</h3></div>')+'</div>'+side(x)+'</div>';
 }
 function plastic(c,teaser=true,x=s){
  let f=cards[c].family;
@@ -561,7 +531,7 @@ function navigatorPicker(i){
  const p=s.cal[i];
  dialog('Week '+(i+1)+' promotion',
   '<b>Currently '+cats[p.cat]+' · +'+p.rate+' PT/CR</b><p>Choose a different category. Navigator keeps the rate and reserves the week for free.</p>'+
-  cats.map((name,j)=>j===p.cat?'':btn('plan:'+i+':'+j,name,'fit big')).join(''),
+  cats.map((name,j)=>j===p.cat?'':btn('plan:'+i+':'+j,categoryMark(j)+name,'fit big')).join(''),
   btn('close','Cancel'));
 }
 function calendar(){
@@ -580,7 +550,7 @@ function calendar(){
     '<div class="day-grid" aria-hidden="true">'+days.map((_,j)=>'<span>'+(7*i+j+1)+'</span>').join('')+'</div>'+
     '<div class="planner-band tone-'+(visibleWeek?p.cat:'hidden')+'"><div class="grow">'+
     '<div class="week-label">Week '+week+(status?' · '+status:'')+(p.locked?' · Reserved':'')+'</div>'+
-    '<b>'+(visibleWeek?cats[p.cat]+' · +'+p.rate+' PT/CR':'Reveals in week 2')+'</b></div>'+
+    '<b>'+(visibleWeek?categoryMark(p.cat)+cats[p.cat]+' · +'+p.rate+' PT/CR':'Reveals in week 2')+'</b></div>'+
     (action?'<div class="plan-actions">'+action+'</div>':'')+'</div></div>';
   }).join('')+'</div>';
  const note=reserved>=0?'Week '+(reserved+1)+' reserved · No reservations left':s.week===WEEKS?'Final week':'One reservation per month';
@@ -630,7 +600,7 @@ function cartDialog(keep=false){
  const x=preview(s);
  dialog('Your cart · '+s.cart.length,
  row('<b>'+cr(s.credits)+'</b>',exchangeButton('Exchange points','link'))+
- btn('offers:cart',ic('tag')+'Week guide','plain offer-link')+
+ btn('offers:cart',ic('index')+'Week guide','plain offer-link')+
  (s.cart.length?feeReminder(x)+cartList(x.rows)+
  cartTotals(x):'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
  s.cart.length?btn('close','Keep shopping')+btn('pay','Pay '+cr(x.cost),'big yellow'):btn('tab:shop','Shop deals','yellow big')+btn('end','End week '+s.week),keep);
@@ -670,8 +640,8 @@ function upgradeButton(u,i){
 function cardOffer(u,i){
  const compact=btn('inspect-upgrade:'+i,chipcard(u.c)+'<b>'+u.c+'</b>'+small(cardTag(u.c))+
   '<span>Details</span>','plain compact-offer',false,'View '+u.c+' details');
- return '<article class="shopcard box col">'+(i===2?tag('Revealed this week','minty'):'')+
-  cardSheet(u.c,s)+compact+'<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+
+ return '<article class="shopcard box col" data-upgrade="'+i+'">'+(i===2?tag('Revealed this week','minty'):'')+
+  cardSheet(u.c,s)+compact+(walletFull(s)&&!u.sold?small('Includes '+cr(SALE_PRICE)+' trade-in'):'')+
   upgradeButton(u,i)+'</article>';
 }
 function upgradeView(){
@@ -679,12 +649,10 @@ function upgradeView(){
  // The reveal inserts a card before the perks. Keep the original offer indices.
  const count=offers.filter(u=>u.c).length;
  const cardsRow=offers.slice(0,count).map(cardOffer).join('')+(count===2?revealSlot():'');
- const perks=offers.slice(count).map((u,i)=>
-  '<article class="shopcard box col'+(u.t==='expand'?' expansion-deal':'')+'"><h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem',expand:'wallet'})[u.t])+(u.t==='expand'?'Rare · ':'')+u.title+'</h3>'+
-  '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+upgradeButton(u,count+i)+'</article>').join('');
+ const perks=offers.slice(count).map((u,i)=>perkTile(u,count+i)).join('');
  return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
   '<p>Choose your upgrades for the next week</p>'+
-  '<div class="promo">'+ic('tag')+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
+  '<div class="promo">'+categoryMark(next.cat)+'<b class="grow">Week '+week+' · '+cats[next.cat]+' +'+next.rate+' PT/CR on the first '+cr(PROMO_CAP)+'</b>'+
   btn('tab:cal',ic('cal')+'Plan promotions','link')+'</div></section>'+
   conciergeButton()+(canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
@@ -737,14 +705,11 @@ function upgradeDialog(i,target){
  dialog(u.title,(u.c?cardSheet(u.c,s):'')+'<p>'+u.desc+'</p>'+
   (choices?upgradePicker(i,u,choices,target):'')+summary,
   btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),u.c&&choices?'Confirm trade':'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
- if(picking)panel.querySelector('.upgrade-choice[aria-pressed="true"]')?.focus({preventScroll:true});
-}
-document.addEventListener('change',e=>{
- if(e.target.id==='dealFilter'){
-  input('filter:'+e.target.value);
-  $('dealFilter')?.focus({preventScroll:true});
+ if(picking){
+  const choice=panel.querySelector('.upgrade-choice[aria-pressed="true"]');
+  choice?.focus({preventScroll:true});pressMark(choice);
  }
-});
+}
 function recap(){
  const won=s.points>=tripOf(s).goal,tx=s.log.filter(r=>r.card),best=tx.slice().sort((a,b)=>b.pts-a.pts)[0],nets=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
  return passportStrip(s)+'<div class="endcard box '+(s.trip==='resort'?'island':'')+'">'+(s.vacation?vacationArt(s.vacation,'scene'):'<div class="scene"></div>')+'<div class="gutter col">'+
@@ -871,7 +836,9 @@ function input(action){
    draft.cards=[a];
   }else if(draft.cards.includes(a))draft.cards=draft.cards.filter(c=>c!==a);
   else if(draft.cards.length<3&&runCards(draft.pool).includes(a))draft.cards.push(a);
-  newDialog(false,true);return;
+  newDialog(false,true);
+  const choice=panel.querySelector('[data-do="select:'+a+'"]');
+  choice?.focus?.({preventScroll:true});pressMark(choice);return;
  }
  case 'retry':confirmAction('Replay '+s.seed+'?','<p>Start week 1 with the same cards and seed. Your current run will be replaced.</p>','replay','Replay');return;
  case 'replay':{
@@ -881,7 +848,7 @@ function input(action){
  }
  case 'start':{
   const seed=currentSeed()||freshSeed();
-  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){newRewards=[];s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);if(seed===draft.classicSeed)delete s.signaturePartners;goto('shop')}return;
+  if(validStarters(seed,draft.cards,draft.mode,draft.pool)){newRewards=[];s=newRun(seed,draft.cards,draft.trip,draft.mode,draft.pool,draft.campaign);if(seed===draft.classicSeed)delete s.signaturePartners;goto('shop');dealWeek()}return;
  }
  case 'tab':if(a==='index')openIndex();else goto(a);return;
  case 'index':if(!inGuide)openIndex(a==='draft');return;
@@ -911,9 +878,10 @@ function input(action){
  case 'loyal':showLoyalty(a);return;
  case 'dismiss':dismissFirstTip(a);return;
  case 'tabletips':tableTips.off=!tableTips.off;tableTips.seen=[];storeGuide();render();showMenu();return;
- case 'offer':close();filter=cats[i];render();app.querySelector('.legend')?.scrollIntoView({block:'center'});return;
- case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}render();return;
- case 'filter':filter=a;render();return;
+ case 'offer':close();filter=cats[i];render();app.querySelector('.aisles')?.scrollIntoView({block:'center'});return;
+ case 'layout':layout=a;try{localStorage.setItem(storage+'-layout',layout)}catch{}browseShelf('.mode [aria-pressed=true]');return;
+ case 'filter':filter=a;browseShelf('.aisles [aria-pressed=true]');return;
+ case 'sort':priceOrder=priceOrder===0?1:priceOrder===1?-1:0;browseShelf('.price-sort');return;
  case 'card':viewCard(a);return;
  case 'sell-picker':sellPicker();return;
  case 'sell':saleDialog(a);return;
@@ -922,8 +890,8 @@ function input(action){
   sellCard(s,a);close();blip(3,.14);say('Sold '+a+' · +'+cr(SALE_PRICE));break;
  case 'item':dealModal(i);return;
  case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
- case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
- case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);return;
+ case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);blip(1,.045);return;
+ case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);pressMark(panel.querySelector('[data-do="voucher"]'));return;
  case 'add':{
   let {id,card,v,i:pos}=queued;
   const payment={id,card,v};
@@ -935,8 +903,8 @@ function input(action){
   else return;
   const cart=preview(s,lines),origin=pos===-1?addOrigin():null;
   s.cart=lines;close();render();save();
-  if(pos===-1)cartAdded(cart,origin);
-  else{blip(2);cartDialog()}
+  if(pos===-1){cartAdded(cart,origin);stockFeedback(cart)}
+  else{blip(2);cartDialog();pressMark(panel.querySelector('[data-do="edit:'+pos+'"]'))}
   return;
  }
  case 'cart':cartDialog();return;
@@ -1001,12 +969,16 @@ function input(action){
  case 'hold':
   if(inGuide||!panel.open||s.phase!=='upgrade'||!has(s,'Concierge'))return;
   holdDeal(s,a==='none'?null:i);close();break;
- case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');return;
- case 'reveal':
+ case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();return;
+ case 'reveal':{
   if(inGuide||!canReveal(s))return;
   revealCard(s);save();render();
-  app.querySelector('[data-do="upgrade:2"]')?.closest?.('.shopcard')?.scrollIntoView({block:'center'});
+  const revealed=app.querySelector('[data-upgrade="2"]');
+  revealed?.scrollIntoView?.({block:'nearest'});
+  revealed?.querySelector?.('button:not(:disabled):not(.compact-offer)')?.focus?.({preventScroll:true});
+  turnOffer(revealed);
   say('Revealed '+upgrades(s)[2].c);return;
+ }
  case 'inspect-upgrade':{
   if(inGuide||s.phase!=='upgrade')return;
   const u=upgrades(s)[i];
@@ -1034,9 +1006,10 @@ function input(action){
   say(u.title+' purchased');break;
  }
  case 'skip':confirmAction('Start week '+(s.week+1)+'?',row('Credits saved',cr(s.credits))+row('Payday',cr(income(s)))+row('Starting budget',cr(s.credits+income(s)))+'<p>Remaining offers expire when you leave.</p>','next','Start week '+(s.week+1));return;
- case 'next':advance(s);blip(3,.14);goto('shop');say('Week '+s.week+' · Payday +'+cr(income(s)));return;
+ case 'next':advance(s);blip(3,.14);goto('shop');dealWeek();say('Week '+s.week+' · Payday +'+cr(income(s)));return;
  }
  save();render();
+ purchaseFeedback(k,a,b);
 }
 document.addEventListener('click',e=>{
  if(ignoreDragClick&&e.detail){ignoreDragClick=false;return}

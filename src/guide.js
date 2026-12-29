@@ -64,7 +64,7 @@ function practiceWallet(m){
  if(s.week===3)return '<div id="lesson-stamps">'+merchantPass(cart,'Evergreen')+'</div>'+purse;
  if(s.week===4){
   const remaining=PROMO_CAP-cart.next.u.cap;
-  return '<div class="stampbox" id="lesson-promo"><b>'+ic('tag')+' Dining week</b>'+
+  return '<div class="stampbox" id="lesson-promo"><b>'+categoryMark(1)+' Dining week</b>'+
    small(remaining?'Earn 2 extra points per credit on the next '+cr(remaining)+' of dining. The limit is shared across cards.':'Dining bonus used up. The rest of your meals earn the usual card rate.')+'</div>'+purse;
  }
  return purse+(has(s,'Trio')?'<div class="stampbox trio-track">'+trioTrack(cart.next)+'</div>':'');
@@ -82,7 +82,7 @@ function shopLesson(m){
    '<div class="photo '+([4,5,6,7].includes(d.id)?'scenic':'')+'" style="background-color:'+art[d.id]+'">'+spr(d.id)+stockLabel(stock)+
    (label?tag(label,!stock?'minty':''):'')+'</div>'+
    '<div class="sampletext">'+row(merchantSign(d.shop),match?sigLabel():'','samplestore')+
-   '<b>'+dealName(d)+'</b>'+row('<strong>'+cr(d.price)+'</strong>',enabled?ic('plus'):added&&!stock?ic('check'):'View','sampleprice')+'</div></button>';
+   '<b>'+categoryMark(d.cat)+dealName(d)+'</b>'+row('<strong>'+cr(d.price)+'</strong>',enabled?ic('plus'):added&&!stock?ic('check'):'View','sampleprice')+'</div></button>';
  }).join('')+'</div></section></div>'+
  '<div class="weekbar"><div class="row"><div class="grow"><b>'+ic('cart')+' Cart · '+s.cart.length+'</b>'+small(s.cart.length?cr(cart.cost):'Pick a deal to start')+'</div>'+
  btn('learn:review','Review cart','big yellow',!s.cart.length)+'</div></div>';
@@ -220,7 +220,10 @@ function learn(action,arg){
    const next={...t,cart};if(!validPractice(next))return;
    const origin=edit<0?addOrigin():null;
    priorPracticeCart=null;enterGuide(next,false);
-   if(edit<0)cartAdded(practiceModel(next).cart,origin);
+   if(edit<0){
+    cartAdded(practiceModel(next).cart,origin);
+    pressMark(app.querySelector('[data-do="learn:deal:'+id+'"] .stock-count'));
+   }
    else blip(2);
    return
   }
