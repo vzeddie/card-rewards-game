@@ -99,7 +99,8 @@ function seasonalTerms(x){
 // One block per rule lets long effects wrap independently on a phone.
 function cardTerms(c,x,context=x||s){
  const {rate:base,effects}=c==='Seasonal'&&context?seasonalTerms(context):cards[c];
- const rate=c==='Signature'&&context?'4 PT per CR at '+partnerNames(context):base;
+ const rate=c==='Vault'&&context?.expanded?base.replace('a full wallet','all six slots filled'):
+  c==='Signature'&&context?'4 PT per CR at '+partnerNames(context):base;
  return '<span class="card-terms"><span class="card-rate">'+rate+'</span>'+
   effects.map(t=>'<span class="card-perk">'+t+'</span>').join('')+
   boostLines(c,x).map(t=>'<span class="card-perk good">'+t+'</span>').join('')+'</span>';
@@ -109,7 +110,8 @@ function cardSheet(c,x){
 }
 const merchName=m=>m==='Royale'?'Grand Royale':m==='Noodle'?'Noodle Club':m==='Byte'?'Byte Shop':m;
 const devBuild=$('build-version')?.textContent==='dev'||/[?&]dev=1(?:&|$)/.test(window.location?.search||'');
-const storage='perk-mart-run-01'+(devBuild?'-dev':'');
+const vacationDemo=devBuild&&/[?&]preview=endless(?:&|$)/.test(window.location?.search||'');
+const storage='perk-mart-run-01'+(vacationDemo?'-demo-endless':devBuild?'-dev':'');
 const guideKey=storage+'-tutorial-month-v1',legacyGuideKey=storage+'-tutorial-v1';
 const resetButton=btn('ask-reset',ic('trash')+'Reset Everything','reset-button danger');
 function askReset(){
@@ -182,7 +184,9 @@ function recordRun(){
  recordTrip();
  const totals=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
  if(nextStop(s))return;
- recent.unshift({finishedGoal:s.finishedGoal,poolVersion:2,campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
+ // Keep a single recent result for a Passport and its entire extension.
+ if(s.vacation&&recent[0]?.campaign&&recent[0].seed===s.seed)recent.shift();
+ recent.unshift({...(s.vacation?{vacation:s.vacation}:{}),finishedGoal:s.finishedGoal,poolVersion:2,campaign:!!s.campaign,unlocks:s.unlocks||[],mode:s.mode,seed:s.seed,seededPartners:!!s.signaturePartners,trip:s.trip,starters:[...s.starters],totals,points:s.points,exchanges:s.log.filter(r=>r.kind==='Points exchange').length});
  recent=recent.slice(0,3);
  try{localStorage.setItem(storage+'-recent',JSON.stringify(recent))}catch{}
 }
@@ -194,7 +198,21 @@ function pastRuns(){
 }
 
 const freshSeed=()=>Math.floor(100000+Math.random()*900000).toString();
-function loadSave(){try{let d=upgradePool(readStored(localStorage.getItem(storage)));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>runCards(d.unlocks).includes(c))){delete d.pins;if(d.signaturePartners)d.signaturePartners=drawPartners(d.seed);d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return {...newRun(freshSeed()),needsWallet:true}}
+// Optional, isolated playtest. Simulated balances never enter either player profile.
+function islandDemo(){
+ let x=newRun('HOLIDAY6',['Trio','Signature','Exchange'],'cruise','custom',rewardIds,true);
+ x.wallet.push('Summit','Companion');
+ x.rank.Affinity=3;x.bonus.Summit=1;
+ for(const trip of itinerary){
+  const island=trip==='island';
+  x.week=island?3:4;x.points=island?610000:trips[trip].goal;
+  x.log.push({week:x.week,kind:'Playtest balance',pts:x.points,cr:-x.credits+5000});
+  x.credits=5000;end(x);
+  if(island)return x;
+  x=continuePassport(x);
+ }
+}
+function loadSave(){try{let d=upgradePool(readStored(localStorage.getItem(storage)));if(d?.v===1&&/^[A-Z0-9-]{1,18}$/.test(d.seed)&&d.wallet.every(c=>runCards(d.unlocks).includes(c))){delete d.pins;if(d.signaturePartners)d.signaturePartners=drawPartners(d.seed);d.navigatorUsed??=false;d.mode=d.mode==='draft'&&d.starters?.length===1?'draft':'custom';d.revealWeek??=0;preview(d);return d}}catch{}return vacationDemo?islandDemo():{...newRun(freshSeed()),needsWallet:true}}
 let s=loadSave(),tab='shop',filter='All',draft,queued,muted=false,stored=true,audioCtx,toastTimer;
 try{muted=localStorage.getItem(storage+'-mute')==='1'}catch{}
 function save(){try{updateProfile();localStorage.setItem(storage,JSON.stringify(s));stored=true}catch{stored=false}}
@@ -258,7 +276,7 @@ function nav(mobile=false){
 const progress=(val,max)=>'<div class="progress" role="progressbar" aria-label="Trip points" aria-valuenow="'+Math.min(max,val)+'" aria-valuemin="0" aria-valuemax="'+max+'"><div style="width:'+Math.min(100,val/max*100)+'%"></div></div>';
 function hero(){
  const dest=tripOf(s);
- return passportStrip(s)+'<div class="hero '+(s.trip==='resort'?'escape':'')+'"><div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+tripHint(preview(s).next)
+ return passportStrip(s)+'<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+tripHint(preview(s).next)
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
 // Use the same cart-aware status for a peek, a single card and the full grid.
@@ -272,10 +290,22 @@ function walletStatus(c,cart){
 function walletItem(c,cart){
  return btn('card:'+c,cardSheet(c,s)+walletStatus(c,cart),'walletitem box');
 }
+// A fictional club pass behind the vinyl ID window.
+function idPocket(){
+ return '<div class="id-pocket" aria-hidden="true"><div class="id-window">'+
+  '<div class="club-pass"><b>✈ &nbsp; SKY CLUB</b>'+
+  '<svg viewBox="0 0 56 66"><rect width="56" height="66" fill="#b8d6d9"/>'+
+  '<path fill="#4e6377" d="M0 66q1-17 18-20l3-7h14l3 7q17 3 18 20"/>'+
+  '<path fill="#d9a67c" d="M20 35h16v12l-8 7-8-7z"/>'+
+  '<path fill="#f0bd8f" d="M11 23q1-19 17-19t17 19l-3 11q-8 15-14 14T14 34z"/>'+
+  '<path fill="#37495c" d="M12 29Q3 8 20 5q22-11 26 11l-2 13-4-11q-13 5-21-3z"/>'+
+  '<path fill="#fffbea" d="m18 45 10 8 10-8-2 12-8-4-8 4z"/></svg>'+
+  '<div><strong>A. Traveler</strong><i></i><i></i><em>MEMBER</em></div></div></div></div>';
+}
 function walletPocket(cart,mini=false){
  const x=cart.next;
  const selling=!inGuide&&canSellCard(s,s.wallet[0]);
- const slots=Array.from({length:5},(_,i)=>{
+ function sleeve(i){
   const c=s.wallet[i];
   if(!c)return '<div class="wallet-sleeve" aria-hidden="true"></div>';
   return '<div class="wallet-sleeve">'+
@@ -283,15 +313,19 @@ function walletPocket(cart,mini=false){
    '<span class="pocket-face plastic face-'+cards[c].family+'" style="--color:'+color(c)+'">'+
     '<span class="pocket-title"><i class="token"></i>'+cardName(c)+ic(cardMarks[c])+'</span>'+
     '<span class="pocket-rate">'+cardTag(c,x)+'</span></span></button></div>';
- }).join('');
+ }
+ const slots=Array.from({length:5},(_,i)=>sleeve(i)).join('');
+ const extra=s.expanded?'<div class="wallet-panel right-fold">'+
+  (s.wallet[5]?sleeve(5):'<div class="wallet-sleeve"><span class="vacant-six">Slot 6 · Open</span></div>')+
+  idPocket()+'</div>':'';
  const notes=s.wallet.map((c,i)=>
   '<div class="wallet-note'+(i===0?' current':'')+'">'+(mini?
    '<b>'+cardName(c)+'</b> · '+cardTag(c,x)+boostLines(c,x).map(small).join('')+walletStatus(c,cart):
    walletItem(c,cart))+'</div>').join('');
- return '<div class="wallet-display'+(mini?' compact-wallet':'')+'">'+
+ return '<div class="wallet-display'+(mini?' compact-wallet':'')+(s.expanded?' bifold':'')+'">'+
   '<div class="wallet-case" role="group" aria-label="Cards in your wallet"'+(selling?' data-selling':'')+'>'+
    '<div class="wallet-panel">'+slots+'<div class="wallet-front"><span aria-hidden="true">Swipe &amp; Scheme</span>'+
-   (selling?sellButton('leather-tag'):'')+'</div></div></div>'+
+   (selling?sellButton('leather-tag'):'')+'</div></div>'+extra+'</div>'+
   '<div class="wallet-notes">'+notes+'</div><div class="wallet-actions">'+
   (selling?small('Drag a card out to sell or tap it for details.'):'')+allBonuses()+'</div></div>';
 }
@@ -402,7 +436,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cardDrag){ignoreDra
 window.addEventListener('blur',cancelCardDrag);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelCardDrag()});
 function walletMini(cart=preview(s)){
- return '<div class="walletmini"><b>My wallet · '+s.wallet.length+'/5</b>'+walletPocket(cart,true)+'</div>';
+ return '<div class="walletmini"><b>My wallet · '+s.wallet.length+'/'+walletCapacity(s)+'</b>'+walletPocket(cart,true)+'</div>';
 }
 const locked=()=>s.phase!=='shop';
 function exchangeButton(label,style){
@@ -494,7 +528,7 @@ function missingFamily(f){
 }
 function showWallet(){
  const cart=preview(s),after=cart.next;
- return section('My wallet · '+s.wallet.length+'/5',exchangeButton('Exchange points','yellow'))+
+ return section('My wallet · '+s.wallet.length+'/'+walletCapacity(s),exchangeButton('Exchange points','yellow'))+
  (s.cart.length?small('Progress includes reservations in your unpaid cart.'):'')+
  (walletExpanded?
   '<div class="wallet-tools">'+btn('tab:wallet',ic('wallet')+'Back to wallet','link')+'</div>'+
@@ -568,7 +602,7 @@ function calendarDetail(r){
 }
 function ledger(){
  return section('Run ledger',btn('new','New run'))+(s.completed||[]).map(d=>
-  '<details class="box gutter"><summary>'+trips[d.trip].name+' · '+pts(d.points)+'</summary>'+monthLedger(d.log,4)+'</details>').join('')+
+  '<details class="box gutter"><summary>'+tripOf(d).name+' · '+pts(d.points)+'</summary>'+monthLedger(d.log,4)+'</details>').join('')+
   (s.campaign?section(tripOf(s).name):'')+monthLedger(s.log,s.week);
 }
 function monthLedger(log,weekCount){
@@ -616,7 +650,7 @@ function revealSlot(){
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
  const locked=upgradeTargets(s,u.t)?.length===0;
- const trade=u.c&&s.wallet.length===5,affordable=canAffordUpgrade(s,u);
+ const trade=u.c&&walletFull(s),affordable=canAffordUpgrade(s,u);
  const label=locked?(u.t==='rank'?'Need a pair':'All boosted'):!affordable?'Need':trade?'Trade':'Buy';
  const cost=u.unit==='credits'?cr(u.fee-(trade?SALE_PRICE:0)):pts(u.fee);
  return btn('upgrade:'+i,label+' · '+cost,'yellow big',locked||!affordable);
@@ -634,7 +668,7 @@ function upgradeView(){
  const count=offers.filter(u=>u.c).length;
  const cardsRow=offers.slice(0,count).map(cardOffer).join('')+(count===2?revealSlot():'');
  const perks=offers.slice(count).map((u,i)=>
-  '<article class="shopcard box col"><h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem'})[u.t])+u.title+'</h3>'+
+  '<article class="shopcard box col'+(u.t==='expand'?' expansion-deal':'')+'"><h3 class="row">'+ic(({mod:'plus',raise:'wallet',voucher:'gift',rank:'gem',expand:'wallet'})[u.t])+(u.t==='expand'?'Rare · ':'')+u.title+'</h3>'+
   '<p class="grow">'+(u.sold?'Purchased this week.':u.desc)+'</p>'+upgradeButton(u,count+i)+'</article>').join('');
  return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
   '<p>Choose your upgrades for the next week</p>'+
@@ -678,7 +712,7 @@ function upgradeDialog(i,target){
  const ready=!choices||!!target,cost=(u.unit==='credits'?cr:pts)(u.fee);
  const next=copy(s);
  if(ready)buyUpgrade(next,i,target);
- let effect='';
+ let effect=u.t==='expand'?'Capacity changes from five to six cards.'+(has(s,'Vault')?' Vault needs all six slots filled for its bonus.':''):'';
  if(target){
   if(u.t==='rank')effect=heldFamily(s,cards[target].family).join(' and ')+' each earn +1 PT per CR.';
   else if(u.t==='mod')effect=target+' earns +1 PT per CR for the rest of this run.';
@@ -701,9 +735,9 @@ document.addEventListener('change',e=>{
 });
 function recap(){
  const won=s.points>=tripOf(s).goal,tx=s.log.filter(r=>r.card),best=tx.slice().sort((a,b)=>b.pts-a.pts)[0],nets=s.cal.map((_,i)=>s.log.filter(r=>r.week===i+1).reduce((n,r)=>n+r.pts,0));
- return passportStrip(s)+'<div class="endcard box '+(s.trip==='resort'?'island':'')+'"><div class="scene"></div><div class="gutter col">'+
+ return passportStrip(s)+'<div class="endcard box '+(s.trip==='resort'?'island':'')+'">'+(s.vacation?vacationArt(s.vacation,'scene'):'<div class="scene"></div>')+'<div class="gutter col">'+
  (won?ticketArt(tripOf(s),true):'')+
- '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':s.campaign?'Passport run ended':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
+ '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':s.vacation?'Vacation '+s.vacation+' ended':s.campaign?'Passport run ended':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
  '<p>'+(won?pts(s.points-tripOf(s).goal)+' above goal.'+(nextStop(s)?' All points reset at the next stop.':''):pts(tripOf(s).goal-s.points)+' short of the trip.')+'</p>'+connection()+'<h3>Net points per week</h3><div class="plots">'+nets.map((n,i)=>'<div class="plot">Week '+(i+1)+'<div><div style="width:'+Math.max(0,n)/Math.max(1,...nets)*100+'%"></div></div><b>'+money(n)+'</b></div>').join('')+'</div>'+
  (best?'<details class="details ticket"><summary>Best purchase · '+best.kind+' · +'+pts(best.pts)+'</summary>'+breakdown(best)+'</details>':'')+
  btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry',s.campaign?'Restart passport':'Replay seed','grow big')+btn('new','New run',nextStop(s)?'grow big':'grow big yellow')+'</div></div></div>'
@@ -726,15 +760,15 @@ function render(top=false){
  let header='<header class="header"><div class="bar page row">'+btn('tab:shop',wordmark,'brand plain')+nav()+
  '<div class="bank"><div class="metric">'+coin+'<div><b>'+money(projecting?preview(s).next.credits:s.credits)+'</b>'+small(projecting?'After cart':'Credits')+'</div></div><div class="metric">'+star+'<div><b>'+money(s.points)+'</b>'+small(s.phase==='done'?'Final pts':'Points')+'</div></div></div>'+btn('menu',ic('menu'),'ghost',false,'Game menu')+'</div></header>';
  let page=tab==='shop'?market(preview(s)):tab==='cal'?calendar():tab==='wallet'?showWallet():tab==='receipt'?ledger():tab==='gift'?upgradeView():recap();
- app.innerHTML=header+'<main class="page">'+unlockNotice()+(tab==='shop'?hero():'')+
+ app.innerHTML=header+'<main class="page">'+(vacationDemo?'<div class="vacation-strip">Playtest · Separate save · Simulated start</div>':'')+unlockNotice()+(tab==='shop'?hero():'')+
  (s.phase!=='shop'&&tab!=='done'&&tab!=='gift'?'<div style="margin-bottom:18px">'+btn('tab:shop',s.phase==='done'?'Run results':'Return to upgrades','yellow')+'</div>':'')+page+
  '<div class="foot"><span>Swipe &amp; Scheme · '+(s.mode==='draft'?'Draft':'Custom')+' · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
  markCurrencies(app);if(top)window.scrollTo(0,0)
 }
 function help(){
  dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
- '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At five cards, a replacement includes the same sale credit. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
- '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p>'+
+ '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At capacity, a replacement includes the same sale credit. After World Tour, a rare Wallet Expansion can open a sixth slot for 20,000 PT until the run ends. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
+ '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 combines VIP and Resort loyalty. Vacation 7 adds Rail bonuses. Vacation 8 and beyond also reward World Tour switches. Each new goal increases by 20,000 PT more than the last increase.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies to every card in the family while you hold at least two.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
@@ -944,6 +978,15 @@ function input(action){
   if(inGuide||b===undefined||!calendarAllowed(s,a,Number(b))||s.points<calendarFee(s,a))return;
   calendarBuy(s,a,Number(b));close();say('Calendar updated');blip(3);break;
  case 'end':endModal();return;
+ case 'vacation':
+  if(inGuide||!canExtend(s))return;
+  s=continueVacation(s);recordVacation();goto('shop');return;
+ case 'retire':
+  if(inGuide||!canExtend(s))return;
+  confirmAction('Retire with your win?','<p>This closes Endless Vacation for this run. Your Passport, records and unlocks are safe.</p>','confirm-retire','Retire');return;
+ case 'confirm-retire':
+  if(inGuide||!panel.open||!canExtend(s))return;
+  s.retired=true;goto('done');return;
  case 'continue':if(inGuide||!nextStop(s))return;s=continuePassport(s);goto('shop');return;
  case 'concierge':if(!inGuide)conciergePicker();return;
  case 'hold':
@@ -972,6 +1015,13 @@ function input(action){
   const targets=upgradeTargets(s,u.t),target=targets?b:undefined;
   if(targets&&!targets.includes(target))return;
   buyUpgrade(s,i,target);blip(3,.14);close();
+  if(u.t==='expand'){
+   save();render();blip(6,.20,.23);
+   dialog('Wallet expanded','<div class="unfold" inert aria-hidden="true">'+walletPocket(preview(s),true)+'</div>'+
+    '<b>Slot 6 is open</b><p>Your next card can go above the ID window. This pocket stays open for the rest of the run.</p>',
+    btn('close','Back to upgrades','yellow big fit'));
+   return;
+  }
   say(u.title+' purchased');break;
  }
  case 'skip':confirmAction('Start week '+(s.week+1)+'?',row('Credits saved',cr(s.credits))+row('Payday',cr(income(s)))+row('Starting budget',cr(s.credits+income(s)))+'<p>Remaining offers expire when you leave.</p>','next','Start week '+(s.week+1));return;

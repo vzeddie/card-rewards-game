@@ -63,7 +63,7 @@ function checkoutTrip(cart,practice){
  return {...dest,start,crossing};
 }
 function ticketArt(dest,booked=false){
- return '<div class="travel-ticket"><div class="travel-window"></div><div class="ticket-print"><small>'+
+ return '<div class="travel-ticket">'+(dest.vacation?vacationArt(dest.vacation,'travel-window'):'<div class="travel-window"></div>')+'<div class="ticket-print"><small>'+
  (booked?'Boarding pass':'Trip fund')+'</small><strong>'+dest.name+'</strong>'+
  '<span class="unit points">'+pts(dest.goal)+'</span></div><i class="ink-stamp">'+(booked?'Booked':'Funded')+'</i></div>';
 }

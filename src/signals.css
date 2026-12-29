@@ -379,3 +379,89 @@
 .cart-parcel .thumb{width:100%;height:100%;border-radius:12px}
 .cart-parcel .guest-art{width:90%;height:90%}
 @media(prefers-reduced-motion:reduce){.cart-parcel{display:none}}
+
+/* Six borderless postcards in a 2 by 3 sheet. Keep each panel centered at
+   every aspect ratio, including the narrow window on a printed ticket. */
+.vacation-art{position:relative;container-type:size;overflow:hidden;background:#392962}
+.vacation-art:before{content:"";position:absolute;top:50%;left:50%;width:max(206cqw,309cqh);aspect-ratio:1;
+ transform:translate(var(--vx),var(--vy));background:url(@@vacations.webp) center/cover}
+.vacation-art.vista{position:absolute;inset:0 0 0 32%;z-index:-2}
+.hero:has(.vista):before{display:none}
+@media(max-width:900px){.vacation-art.vista{left:37%}}
+@media(max-width:660px){.vacation-art.vista{left:42%}}
+.vacation-art.postcard{height:clamp(105px,20vw,190px);border:var(--border);border-radius:10px}
+.vacation-strip{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:12px;padding:10px 14px;
+ color:#fff;background:linear-gradient(115deg,#261f51,#4933a3);border:var(--border);border-radius:12px;font-weight:700}
+.vacation-strip b{margin-left:auto;color:var(--yellow)}
+.endless{background:linear-gradient(150deg,#eee9ff,#fff9e7)}
+.endless>b{display:flex;gap:6px;align-items:center;color:var(--green)}
+.perk-set .expansion-deal{grid-column:1/-1;background:linear-gradient(125deg,#fff0b7,#fffaf0 54%,#e9ddff);border-color:#7147bc}
+@media(min-width:861px){
+ .perk-set .expansion-deal{display:flex;align-items:center;flex-direction:row;flex-wrap:wrap}
+ .expansion-deal p{flex-basis:248px}
+}
+
+/* The second panel pivots on the shaded central gusset. */
+.wallet-stage:has(.bifold){padding-inline:clamp(10px,2.5vw,28px)}
+.wallet-stage .bifold{grid-template-columns:minmax(0,1fr) min(63%,730px);column-gap:3%}
+.bifold .wallet-case{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4%;padding:5px;width:100%;border-radius:15px;
+ background:var(--grain),linear-gradient(90deg,#85421d,#b46431 46%,#8d421e 48.5%,#58230d 50%,#9a4e25 52%,#ca793c 62%,#8b411c);
+ background-blend-mode:soft-light,normal;perspective:1050px
+}
+.bifold .wallet-panel{min-width:0;display:flex;flex-direction:column}
+.bifold .wallet-front{flex:auto}
+.bifold .right-fold{border-radius:5px 11px 11px 5px;transform-origin:left center;box-shadow:-3px 2px 6px #46170499}
+.id-pocket{position:relative;flex:1;display:grid;align-items:center;justify-items:center;padding:10%;
+ border-radius:4px 4px 11px 5px;background:var(--grain),linear-gradient(145deg,#ffffff13,#6528052b),var(--hide);
+ background-blend-mode:soft-light,normal,normal;box-shadow:inset 0 2px #ffe2a682,0 -2px 4px #4d1d0a92;border-top:1px solid #763816}
+.id-window{position:relative;width:100%;padding:4%;border-radius:4%;background:#793919;
+ box-shadow:inset 0 3px 4px #481707,0 2px 1px #ffcf8f99;outline:1px dashed #7b391b;outline-offset:4px;overflow:hidden}
+.id-window:after{content:"";position:absolute;inset:2%;border-radius:5%;background:linear-gradient(124deg,#fff4,transparent 24%,#fff5 25% 36%,#fff1 37% 47%,transparent 48% 75%,#fff3);box-shadow:inset 0 0 5px #fff8}
+.club-pass{display:grid;grid-template-columns:36% 1fr;grid-template-rows:26% 1fr;gap:6%;aspect-ratio:1.56;
+ background:repeating-linear-gradient(37deg,#d3eee8 0 2px,#e9f6e9 2px 4px);border-radius:4%;color:#1e4959;overflow:hidden}
+.club-pass>b{grid-column:span 2;display:flex;align-items:center;font-size:2.1cqw;letter-spacing:.15em;
+ background:#234b65;color:white;padding-left:6%;white-space:nowrap}
+.club-pass svg{width:87%;margin-left:15%;border-radius:6%;border:1px solid #23606c61}
+.club-pass strong{display:block;font-size:3.2cqw;line-height:1.35;font-family:Georgia,serif}
+.club-pass i{display:block;width:81%;height:.68cqw;background:#68909b99;margin:6% 0}
+.club-pass i+i{width:50%}
+.club-pass em{display:block;font:700 1.8cqw monospace;letter-spacing:.16em}
+.vacant-six{height:var(--peek);display:grid;place-items:center;border:1px dashed #ffcd84;border-bottom:none;
+ background:#6733146b;color:#fff3de;border-radius:8px 8px 0 0;font-size:clamp(12px,3.5cqw,16px);font-weight:700}
+.bifold .wallet-panel{--peek:clamp(36px,7.2cqw,47px);--welt:clamp(6px,2cqw,14px);
+ --vacant:clamp(23px,5cqw,36px);--front:clamp(52px,11cqw,88px)}
+.bifold .pocket-title{gap:2cqw;font-size:clamp(12px,3.55cqw,22px)}
+.bifold .pocket-rate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,2.4cqw,14px)}
+@container(max-width:580px){
+ .bifold .wallet-case .pocket-title>.ic,.bifold .wallet-case .pocket-title .token{display:none}
+ .bifold .wallet-case .pocket-title{font-size:clamp(11px,3.9cqw,18px)}
+ .bifold .wallet-case .wallet-front>span{font-size:clamp(11px,3.4cqw,15px)}
+ .bifold .wallet-case[data-selling] .wallet-front>span{display:none}
+ .bifold .wallet-case .leather-tag{margin:auto;font-size:12px;padding:4px;white-space:normal}
+}
+@media(max-width:900px){
+ .wallet-stage .bifold{grid-template-columns:minmax(0,1fr)}
+ .wallet-stage .bifold .wallet-case{grid-area:auto;justify-self:center;max-width:650px}
+ .wallet-stage .bifold .wallet-actions{width:100%;margin:0}
+ .wallet-stage .bifold .wallet-notes{display:none}
+ .wallet-stage .bifold .wallet-panel{--peek:44px}
+}
+.unfold{padding:10px 0 18px}
+.unfold .wallet-actions,.unfold .wallet-notes,.unfold .leather-tag{display:none}
+.unfold .wallet-case{margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .unfold .right-fold:before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;
+  background:var(--grain),var(--hide);background-blend-mode:soft-light;animation:turn-cover .94s cubic-bezier(.25,.66,.34,1) both}
+ .unfold .right-fold{animation:open-bifold .94s cubic-bezier(.25,.66,.34,1) both}
+ .unfold .wallet-case{animation:center-bifold .94s ease-out both}
+ .unfold .vacant-six{animation:six-glow .65s .83s ease-out}
+}
+@keyframes turn-cover{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes open-bifold{
+ from{transform:rotateY(-178deg);filter:brightness(.48)}
+ 50%{filter:brightness(.75)}
+ to{transform:rotateY(0);filter:brightness(1)}
+}
+@keyframes center-bifold{from{transform:translateX(22%) scale(.9)}to{transform:none}}
+@keyframes six-glow{50%{box-shadow:0 0 15px 4px #ffe57a;background:#61418b}}

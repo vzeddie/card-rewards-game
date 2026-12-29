@@ -188,7 +188,7 @@ function progressClues(r,prior,after){
   if(c===card&&a[key])used(label,settled.u[key]);
  }
  if(c==='Signature'&&partner(prior,r.shop)&&a.partner&&!r.stamps.spent)used('Extra stamp',settled.u.partner);
- if(prior.trip==='tour'&&a.last&&!qualifiesTour(prior,c,cat))notes.push('World tour needs a different card and category from '+a.last.card+' on '+cats[a.last.cat]+'.');
+ if(tourActive(prior)&&a.last&&!qualifiesTour(prior,c,cat))notes.push('World tour needs a different card and category from '+a.last.card+' on '+cats[a.last.cat]+'.');
  return notes;
 }
 function effectPreview(r,prior,after){

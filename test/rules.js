@@ -713,4 +713,69 @@ check('Shared stamps, bulk reset and triple loyalty follow stock and spending ru
  eq(transact(x,line(26)).details.at(-1)[1],'×2');assert(x.loyal.Warehouse.spent);
  assert(!transact(x,line(26)).details.some(([k])=>k.includes(' loyalty')));
 });
+check('Endless play is opt-in after Island, with fresh deterministic markets, increasing goals and no cap',()=>{
+ let x=newRun('TRAVEL',['Trio','Signature','Exchange'],'cruise','custom',[],true);
+ for(const stop of itinerary){
+  eq(x.trip,stop);assert.throws(()=>continueVacation(x));
+  x.week=4;x.points=tripOf(x).goal;end(x);
+  if(stop!=='island'){assert(!canExtend(x));x=continuePassport(x)}
+ }
+ for(const invalid of [{retired:true},{campaign:false},{points:0},{phase:'shop'}])
+  assert.throws(()=>continueVacation({...x,...invalid}));
+ Object.assign(x,{credits:2300,voucher:2,rank:{Affinity:2},bonus:{Trio:1},expanded:true,raise:3000,loyal:{Byte:{spent:true}}});
+ const seeds=new Set();
+ for(let i=6;i<=35;i++){
+  const y=continueVacation(x);
+  eq(y,continueVacation(copy(x)));assert(!nextStop(y));eq(y.vacation,i);
+  eq(y.completed.length,i-1);eq(y.week,1);eq(y.points,0);eq(y.raise,0);eq(y.loyal,{});
+  eq(y.wallet,x.wallet);eq(y.credits,x.credits+5000);eq(y.voucher,2);eq(y.rank,x.rank);eq(y.bonus,x.bonus);
+  eq(walletCapacity(y),6);eq(tripOf(y).name,'Vacation '+i);
+  if(i<=11)eq(tripOf(y).goal,[600000,650000,720000,810000,920000,1050000][i-6]);
+  seeds.add(JSON.stringify([y.deals,y.cal]));
+  y.week=4;end(y);y.points=tripOf(y).goal-1;assert(!canExtend(y));y.points++;assert(canExtend(y));
+  x=y;
+ }
+ eq(seeds.size,30);
+});
+check('Vacation rules stack in order and VIP remains once per week',()=>{
+ for(const vacation of [6,7,8,14]){
+  const x=fixture(['Trio','Signature']);
+  x.trip='vacation';x.vacation=vacation;x.loyal.Evergreen={count:2,spent:false};
+  play(x,0,'Trio');
+  const r=transact(x,{id:4,card:'Signature',vip:true});
+  const labels=r.details.map(([k])=>k);
+  assert(labels.indexOf('Resort week · guest bonus')>=0);
+  assert(labels.indexOf('Resort week · guest bonus')<labels.indexOf('Evergreen loyalty'));
+  eq(labels.some(k=>k.startsWith('Rail stop 2')),vacation>=7);
+  eq(labels.includes('World tour · +2/cr'),vacation>=8);
+  eq(r.details.at(-1),['VIP purchase','×2']);assert(!vipAvailable(x));
+  assert.throws(()=>transact(x,{id:1,card:'Trio',vip:true}));
+  end(x);advance(x);assert(vipAvailable(x));assert(!x.u.rail&&!x.u.last);
+ }
+});
+check('Rare sixth pocket is gated, purchaseable once, survives travel and preserves five-card milestones',()=>{
+ let x=newRun('HOLIDAY6',['Trio','Signature','Exchange'],'cruise','custom',rewardIds,true);
+ for(const trip of ['cruise','resort','tour','rail']){
+  if(trip!=='rail')assert(!expansionOffer(x));
+  x.week=4;x.points=tripOf(x).goal;end(x);x=continuePassport(x);
+ }
+ x.wallet.push('Vault','Companion');x.week=3;end(x);
+ const pick=t=>upgrades(x).findIndex(o=>o.t===t);
+ assert(pick('expand')>=0);assert(!expansionOffer({...x,campaign:false}));
+ assert(!expansionOffer({...x,completed:[]}));
+ x.points=19999;assert.throws(()=>buyUpgrade(x,pick('expand')));eq(x.points,19999);
+ x.points=24000;revealCard(x);assert(pick('expand')>=0);
+ const old=pick('expand');buyUpgrade(x,old);eq(x.points,4000);eq(walletCapacity(x),6);
+ eq(x.log.at(-1).pts,-20000);eq(pick('expand'),-1);assert.throws(()=>buyUpgrade(x,old));
+ assert(earnedRewards(x).includes('Reserve'));eq(upgradeTargets(x,'card'),null);
+ eq(specialRates.Vault(x,{price:1000}),2);
+ x.credits=CARD_PRICE-SALE_PRICE;
+ assert(!canAffordUpgrade(x,upgrades(x)[0]));assert.throws(()=>buyUpgrade(x,0));
+ buyUpgrade(x,1);eq(x.wallet.length,6);eq(x.points,0);eq(specialRates.Vault(x,{price:1000}),4);
+ eq(upgradeTargets(x,'card'),x.wallet);assert(canAffordUpgrade(x,upgrades(x)[0]));
+ assert.throws(()=>buyUpgrade(x,0));buyUpgrade(x,0,x.wallet[5]);eq(x.credits,0);eq(x.wallet.length,6);
+ sellCard(x,x.wallet[0]);eq(x.wallet.length,5);assert(!walletFull(x));eq(walletCapacity(x),6);
+ advance(x);x.points=trips.island.goal;end(x);x=continueVacation(x);eq(walletCapacity(x),6);
+ assert(!expansionOffer(x));eq(walletCapacity(newRun('HOLIDAY6')),5);
+});
 console.log(checked+' rule groups passed');

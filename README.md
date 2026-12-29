@@ -16,6 +16,27 @@ Passport and Single trip use the same goals. Unfinished months use the current t
 
 Check the goal at the end of week 4, including any exchanges. Miss it and the run ends. Surplus points expire on departure. Credits (including debt), cards, boosts, family status, Signature partners and unused vouchers travel with you. Every stop has three upgrade shops, fresh loyalty, calendar, raises and monthly effects. A new stop starts with a normal payday. Earlier stops remain in the ledger. Replaying the seed restarts the whole Passport with its original pool.
 
+### Endless Vacation
+
+Book Private Island at the end of a Passport to retire or continue with your build. A missed vacation ends the run and preserves the Passport win. Each new four-week month carries the ordinary Passport benefits and starts a new seeded market. The Passport records the furthest vacation reached and the furthest booked separately. Recent runs keep one entry for the whole campaign.
+
+| Vacation | Goal | Added rule |
+| --- | ---: | --- |
+| 6 | 600,000 PT | Keep weekly VIP and add Resort loyalty |
+| 7 | 650,000 PT | Add Rail category bonuses |
+| 8 | 720,000 PT | Add World Tour switches |
+| 9 | 810,000 PT | Keep all four rules |
+| 10 | 920,000 PT | Keep all four rules |
+| 11 | 1,050,000 PT | Keep all four rules |
+
+There is no final vacation. For vacation number V, the target is 570,000 + 10,000 × (V − 5) × (V − 3). Six illustrated destinations repeat in order.
+
+### Wallet Expansion
+
+Each between-week shop after World Tour in a Passport has an independent seeded 10% chance of offering a sixth slot for 20,000 PT, including in Endless Vacation. The offer is extra and stays fixed through reveals and reloads. The purchase opens the other side of the wallet, with a pocket above a fictional club ID. The player still buys the card separately. The new capacity lasts until the run ends. Five-card milestones stay at five. Vault needs all available slots filled.
+
+[Try both features in a separate playtest](https://vzeddie.github.io/card-rewards-game/?dev=1&preview=endless). This isolated save opens at the final Island shop with simulated balances and a seeded expansion offer. Buy it, add a card, start week 4, then end the week to continue. Reset Everything in this playtest to restore its starting position.
+
 ### Adding to the cart
 
 Adding a deal sends its picture to the cart and confirms the payment card, item count and any highlighted effect. The confirmation reserves stock. Points post at checkout. Sound follows the game’s sound setting and the flight respects reduced motion.
@@ -44,7 +65,7 @@ Arguments are profile, policy, first numeric seed, count, beam width and optiona
 
 The driver keeps the seed, hidden promotions, future inventory and unrevealed shop cards outside decisions. It reveals the free card before evaluating each shop. All proposed carts settle through the game and must reconcile with the ledger. The planner searches current stock, scores partial loyalty and retained credits heuristically and can make one midweek exchange. It puts one available voucher and the island VIP on the largest planned transaction. It does not optimize paid calendar changes, intentional standalone sales or future inventory.
 
-Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (starter family only), wide (broad wallet), economy (economic cards), noRank, noTrade, noBank, noRaise, noBoost, noVoucher, noPivot or noHold. The last eight change decisions without modifying rules. Use randomStart, second and third to force each displayed starter under the same shopping policy. Conditional results for later destinations exclude earlier losses. These policies measure achievable outcomes, not optimal play or human win rates.
+The benchmark stops after Island. Only the wide policy buys Wallet Expansion. Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (starter family only), wide (broad wallet), economy (economic cards), noRank, noTrade, noBank, noRaise, noBoost, noVoucher, noPivot or noHold. The last eight change decisions without modifying rules. Use randomStart, second and third to force each displayed starter under the same shopping policy. Conditional results for later destinations exclude earlier losses. These policies measure achievable outcomes, not optimal play or human win rates.
 
 ## Index and unlocks
 
