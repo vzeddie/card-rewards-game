@@ -76,8 +76,8 @@ normal(`
  assert.match(app.innerHTML,/10\\/34/);assert.doesNotMatch(app.innerHTML,/Show all|Unlock all|Pivot/);
  assert.doesNotMatch(app.innerHTML,/Pinnacle|index-goal|Hold two|Fill all five|Win the/);
  input('index-show');input('index-unlock');input('index-grant');assert(!unlocked.length);
- input('index-page:Vendors');assert.match(app.innerHTML,/6\\/13/);assert(!app.innerHTML.includes('Harvest'));
- input('index-page:Items');assert.match(app.innerHTML,/15\\/29/);assert.match(app.innerHTML,/Villa day pass/);
+ input('index-page:Vendors');assert.match(app.innerHTML,/8\\/18/);assert(!app.innerHTML.includes('Harvest'));
+ input('index-page:Items');assert.match(app.innerHTML,/17\\/37/);assert.match(app.innerHTML,/Villa day pass/);
  input('index-back');assert(panel.open);assert.equal(draft.seed,'INDEX');
  s=newRun('EARN',['Trio','Exchange','Echo']);goto('shop');
  assert.deepEqual(unlocked,['Dividend']);
@@ -118,7 +118,7 @@ profile('?dev=1')(`
  input('index-page:Items');assert.match(app.innerHTML,/Smartwatch/);
  input('index-unlock');input('close');assert.equal(unlocked.length,0);
  input('index-unlock');input('index-grant');assert.deepEqual(unlocked,rewardIds);
- input('index-back');input('mode:custom');assert.equal(draft.pool.length,31);
+ input('index-back');input('mode:custom');assert.equal(draft.pool.length,34);
  for(const c of [...draft.cards])input('select:'+c);
  for(const c of ['Pivot','Navigator','Seasonal'])input('select:'+c);
  input('start');assert(has(s,'Pivot'));assert.match(app.innerHTML,/Pivot · Redirect/);
@@ -139,7 +139,7 @@ profile('?dev=1')(`
  }
 `);
 profile('?dev=1')(`
- assert.equal(unlocked.length,31);assert(s.u.pivot);assert(has(s,'Pivot'));
+ assert.equal(unlocked.length,34);assert(s.u.pivot);assert(has(s,'Pivot'));
  input('reset-all');
 `);
 assert.deepEqual(data,beforeDev);

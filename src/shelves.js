@@ -26,15 +26,19 @@ function shelfTabs(){
   '<span class="wide-name">'+t+'</span><span class="short-name">'+short[i]+'</span></button>').join('')+'</div>';
 }
 function shelfPass(d,cart){
- const m=d.shop,a=loyaltyRule(m,cart.next),status=merchantStatus(cart,m);
- // Warehouse counts copies of this item, even if another SKU has more stamps.
- const count=a.bulk?(loyalty(cart.next,m).units?.[d.img]||0):status.count;
- const ready=!status.spent&&(a.bulk?count===a.goal-1:status.ready);
- const caption=ready?'Next earns ×'+loyaltyFactor(m):a.bulk&&!status.spent?count+' of 3 identical':status.caption;
- const cue=ready?'×'+loyaltyFactor(m):status.state==='attached'?ic('cart')+'#'+(status.line+1):
-  status.spent?ic('check')+'Used':(a.spend?'<span class="spend-unit">CR</span>':'')+punches(m,count,false,cart.next);
+ const m=d.shop,a=loyaltyRule(m,cart.next);
+ if(a.plain)return '<div class="shelf-pass budget-shop">'+merchantSign(m)+'<span>No perks</span></div>';
+ const status=merchantStatus(cart,m),l=loyalty(cart.next,m);
+ const count=a.bulk?(l.units?.[d.img]||0):status.count;
+ const ready=earnsLoyalty(cart.next,d,l);
+ const payoff=a.cashback?'+'+cr(a.cashback):a.vipRate?'VIP':'×'+loyaltyFactor(m);
+ const caption=ready?'Next earns '+payoff:a.bulk&&!status.spent?count+' of 3 identical':status.caption;
+ const unit=a.cashback?ic('repeat'):a.vipRate?ic('crown'):a.spend?'<span class="spend-unit">CR</span>':'';
+ const cue=ready?payoff:status.spent&&a.vipRate?'VIP +'+a.vipRate+' PT/CR':
+  status.state==='attached'?ic('cart')+'#'+(status.line+1):
+  status.spent?ic('check')+'Used':unit+punches(m,count,false,cart.next);
  return btn('loyal:'+m,'<span class="seller">'+merchantSign(m)+(isSig(d)?sigLabel():'')+'</span>'+
-  '<span class="pass-cue">'+cue+'</span>','plain shelf-pass '+(ready?'ready':status.state),false,
+  '<span class="pass-cue">'+cue+'</span>','plain shelf-pass '+(ready||a.vipRate&&status.spent?'ready':status.state),false,
   merchName(m)+' loyalty · '+caption+(isSig(d)?' · Signature partner':''));
 }
 function product(d,x){

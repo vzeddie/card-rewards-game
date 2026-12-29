@@ -427,6 +427,28 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.match(ledger(),/class="steps"/);
  // Remove occurrences, not products. Replaying changes reservations only.
  const planned=(id,card='Trio',v=false)=>({id,card,v});
+ {
+  const prior=s;
+  assert(allItems.every(([id])=>art[id]&&!spr(id).includes('undefined')));
+  s=newRun('PERKS30',['Trio','Companion','Jubilee'],'cruise','custom',rewardIds,true);
+  const plain=shelfPass(findDeal(s,30),preview(s));
+  assert.match(plain,/No perks/);assert.doesNotMatch(plain,/data-do/);
+  input('loyal:Skyway');assert.match(popup(),/Frequent Flyer/);assert.match(popup(),/flight-weeks/);input('close');
+  s.cart=[planned(26),planned(26)];
+  input('item:26');input('choose:Jubilee');
+  assert.match(popup(),/6 PT\/CR/);assert.match(popup(),/×2/);input('close');
+  s.cart=[planned(35),planned(35,'Jubilee')];save();s=loadSave();
+  assert.equal(s.credits,5000);assert.equal(preview(s).cashback,500);
+  assert.equal(merchantStatus(preview(s),'Circuit').line,1);
+  s.cart.push(planned(26),planned(26),planned(26));
+  assert.equal(preview(s).next.credits,250);
+  input('edit:1');input('choose:Companion');assert.doesNotMatch(popup(),/Short by/);input('add');
+  assert.equal(s.cart[1].card,'Companion');assert.equal(preview(s).cashback,500);
+  s.cart.length=2;
+  input('cart');assert.match(popup(),/Cashback/);input('pay');input('pay');
+  assert.equal(s.credits,1900);assert.match(ledger(),/Circuit cashback/);input('close');
+  s=prior;save();
+ }
  const unchanged=()=>JSON.stringify({...s,cart:[]});
  s=classicRun('ROAM',['Trio','Crown','Signature']);delete s.signaturePartners;s.credits=30000;s.voucher=1;
  s.exclusive.Crown.cat=2;s.cal[0].cat=2;

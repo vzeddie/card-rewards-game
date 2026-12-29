@@ -59,7 +59,7 @@ function indexEntry(id,category,contents){
  const status=!award?'Starter':!owned?'Locked':s.needsWallet||indexOrigin?.fromDraft||s.unlocks?.includes(id)?'Unlocked':'Next run';
  return '<article class="index-entry box '+(owned?'':'sealed')+'">'+row('<b>'+category+'</b>','<span class="index-badge">'+status+'</span>')+
   (visible?contents():'<div class="index-mystery">'+ic('padlock')+'<b>Undiscovered</b></div>')+
-  (award&&branches[id]?'<div class="index-goal">'+(owned?ic('check'):'')+(id==='Warehouse'&&!unlocked.includes('Harvest')&&!showHidden?'Redeem loyalty at the second grocery vendor.':award.hint)+'</div>':'')+'</article>';
+  (award&&branches[id]?'<div class="index-goal">'+(owned?ic('check'):'')+(branches[branches[id].from]&&!unlocked.includes(branches[id].from)&&!showHidden?'Redeem loyalty at another '+cats[branches[id].cat]+' vendor.':award.hint)+'</div>':'')+'</article>';
 }
 function collectionIndex(){
  const counts={Cards:[runCards(unlocked).length,allNames.length],Vendors:[runShops({unlocks:unlocked}).length,Object.keys(merchants).length],
@@ -74,8 +74,8 @@ function collectionIndex(){
    families.filter(f=>(devBuild&&showHidden)||runCards(unlocked).some(c=>cards[c].family===f)).map(f=>group(lettering(f,f),allNames.filter(c=>cards[c].family===f).map(c=>indexEntry(c,f,()=>
     '<div class="row">'+chipcard(c)+cardName(c)+'</div>'+cardTerms(c,undefined,null))))).join('');
  }else if(indexPage==='Vendors'){
-  body='<p>1 stamp per item · One reward per vendor each month</p>'+
-   group('Market directory',Object.keys(merchants).map(m=>indexEntry(m,cats[merchants[m].cat],()=>merchantSign(m)+
+  body='<p>1 stamp per item · Rewards reset each month</p>'+
+   group('Market directory',Object.keys(merchants).map(m=>indexEntry(m,cats[merchants[m].cat],()=>merchantSign(m)+(programNames[m]?small(programNames[m]):'')+
     '<b>'+stampRule(m)+'</b>'+small(allItems.filter(d=>d[2]===m).map(d=>d[1]).join(' · ')))));
  }else{
   const price=(name,base)=>row('<b>'+name+'</b>',cr(base-100)+' – '+cr(base+100));

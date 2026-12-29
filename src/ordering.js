@@ -8,7 +8,8 @@ function cartClues(r,rows,prior,after){
  const terms=effectTerms(r).filter(t=>!t.includes(' loyalty'));
  const notes=progressClues(r,prior,after);
  const why=[rewardLabel(r,...r.details[0])];
- if(!r.stamps.spent)why.push(stampRule(r.shop,prior));
+ if(merchants[r.shop].plain)why.push('No vendor perks.');
+ else if(!r.stamps.spent||r.cashback||r.vip)why.push(stampRule(r.shop,prior));
  else if(loyaltyMultiplier(r))why.push('Uses this month’s '+merchName(r.shop)+' reward after additive bonuses.');
  else{
   const j=loyaltyUse(rows,r.shop);
@@ -38,12 +39,14 @@ function cartList(rows){
  }).join('')+'</div>';
 }
 function cartTotals(cart){
- return '<div class="ticket col cart-totals">'+row('Spend',cr(cart.cost))+row('Credits left',cr(cart.next.credits))+'</div>';
+ return '<div class="ticket col cart-totals">'+row('Spend',cr(cart.cost+(cart.cashback||0)))+
+  (cart.cashback?row('Cashback','+'+cr(cart.cashback)):'')+row('Credits left',cr(cart.next.credits))+'</div>';
 }
 function miniCart(cart){
  return '<div class="gutter basketlist sortlist mini">'+cart.rows.map((r,i)=>{
   const terms=effectTerms(r),setup=r.note.includes('next purchase');
   const focus=terms.filter(t=>t.startsWith('×')||t.includes('offer')||t.includes('Trio bonus'));
+  if(r.cashback||r.vip)focus.unshift(r.cashback?'+'+cr(r.cashback)+' back':'VIP active');
   if(setup)focus.unshift(merchName(r.shop)+' ready');
   return '<div class="sortrow">'+btn('edit:'+i,'<div class="grow"><b>'+(i+1)+'. '+dealName(r)+'</b>'+small(paidCard(r.card)+' · '+cr(-r.cr))+
    tokens((focus.length?focus:terms).slice(0,2))+'<span class="sr-edit">Edit payment</span></div>','plain grow')+'</div>';
@@ -94,7 +97,7 @@ function addOrigin(){
 function cartAdded(cart,origin){
  const r=cart.rows.at(-1),n=cart.rows.length;
  const loyalty=loyaltyMultiplier(r),ready=r.note.includes('next purchase');
- const combo=loyalty?'Loyalty '+loyalty:ready?merchName(r.shop)+' reward ready':
+ const combo=r.cashback?'+'+cr(r.cashback)+' back':r.vip?'VIP active':loyalty?'Loyalty '+loyalty:ready?merchName(r.shop)+' reward ready':
   r.details.some(([k])=>k.includes('three categories'))?'Trio bonus':offerLine(r)?'Weekly offer':'';
  say('✓ Added '+r.kind+' · '+r.card+' · '+n+(n===1?' item':' items')+(combo?' · '+combo:''));
  const list=app.querySelector('.basketlist');

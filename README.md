@@ -73,7 +73,7 @@ The benchmark stops after Island. The `earlyVoucher` policy uses adaptive decisi
 
 ## Index and unlocks
 
-Open **Index** from New run or the game menu. A fresh profile starts with 10 cards, 6 vendors and 15 items. The complete Index has 34 cards, 13 vendors and 29 items. The Index hides card unlock conditions and undiscovered families. It lists card rules and prices, vendor hints, loyalty goals, item price ranges and the four lower-cost variants. In the regular market each weekly price is the base (50%), 100 CR lower (25%) or 100 CR higher (25%). Cart quantities reserve stock immediately. Practice prices stay fixed.
+Open **Index** from New run or the game menu. A fresh profile starts with 10 cards, 8 vendors and 17 items. The complete Index has 34 cards, 18 vendors and 37 items. The Index hides card unlock conditions and undiscovered families. It lists card rules and prices, vendor hints, loyalty goals, item price ranges and the four lower-cost variants. In the regular market each weekly price is the base (50%), 100 CR lower (25%) or 100 CR higher (25%). Cart quantities reserve stock immediately. Practice prices stay fixed.
 
 Draft and Custom Mode both earn rewards on this device. The tutorial has its own fixed pool. New unlocks enter future runs. Restart and recent-run replays use the pool from that run, so sharing a seed also requires matching the unlocks. Existing passport wins count. Reset Everything clears the current profile, including unlocks.
 
@@ -95,7 +95,7 @@ Holding three Foundation, Cycle, Affinity or Solstice cards grants Daybreak, Flu
 
 Each wallet goal checks the cards held at the same time. Rewards survive later sales and losses. Pivot lets you inspect stock, then redirect the current promotion once per week before paying, with an empty cart. The rate, inventory, card offers and monthly reservation are preserved. Navigator still handles future promotions.
 
-Redeem loyalty at Orchard, Noodle Club, Evergreen, Cloudline or Byte Shop to open Harvest, Kiln, Harbor, Jetstream or Pixel respectively. Each guest vendor brings two possible items. Up to four guest stalls appear per week, with at least two visits per unlocked vendor over the month.
+Redeem loyalty at Orchard, Noodle Club, Evergreen, Cloudline or Byte Shop to open Harvest, Kiln, Harbor, Jetstream or Pixel respectively. Redeem loyalty at Harvest, Mirage, Jetstream, Pixel or Harbor to open Warehouse, Grand Royale, Skyway, Circuit or Regent respectively. Each guest vendor brings one of two items per visit. Up to six guest stalls appear per week. Skyway visits every week once unlocked and each other unlocked guest visits at least twice per month.
 
 [Developer save](https://vzeddie.github.io/card-rewards-game/?dev=1) opens a separate local profile. In the Index, **Show all** previews locked entries and **Unlock all** grants the full pool for new runs after confirmation. Unstamped local builds also use this profile.
 
@@ -109,19 +109,31 @@ Choose one of three cards on any trip. The seed fixes the draft, while the marke
 
 Signature picks two partners per seed from Orchard, Noodle Club, Evergreen and Byte Shop. Hearts mark eligible deals. Selling and reacquiring Signature keeps the pair. The tutorial uses Evergreen and Orchard. Existing saves and their replays keep the original vendor rules and partners.
 
-Each vendor has one loyalty track and pays once per month. Fill it to double the **next** purchase there, including bonuses. A stamp is one item. CR tracks use the actual purchase price. Both carry across weeks.
+Standard loyalty tracks pay once per month. Fill one to double the **next** purchase there, including bonuses. A stamp is one item. CR tracks use the actual purchase price. Both carry across weeks.
 
 | Category | Stamps | CR spent | Special rule |
 | --- | --- | --- | --- |
-| Groceries | Orchard 3, Harvest 3 | | Warehouse doubles the third identical item in one week |
-| Dining | Noodle Club 3, Kiln 2 | | |
-| Hotels | Evergreen 2, Harbor 2 | Mirage 2,500, Grand Royale 5,000 | Grand Royale pays ×3 |
-| Airfare | | Cloudline 3,000, Jetstream 2,000 | |
-| Electronics | Byte Shop 2 | Pixel 1,500 | |
+| Groceries | Orchard 3, Harvest 3 | | Corner has no perks. Warehouse doubles the third identical item in one week |
+| Dining | Noodle Club 3, Kiln 2 | | Deli has no perks |
+| Hotels | Evergreen 2, Harbor 2 | Mirage 2,500, Grand Royale 5,000 | Grand Royale pays ×3. Regent unlocks VIP at 5,000 CR, adding 2 PT/CR to each later Regent stay that month |
+| Airfare | | Cloudline 3,000, Jetstream 2,000 | Skyway Frequent Flyer pays ×3 on the first flight in a third distinct week |
+| Electronics | Byte Shop 2 | Pixel 1,500 | Circuit returns 500 CR on reaching 3,000 CR spent |
+
+Corner and Deli sell one inexpensive item each week. Normal card rates and promotions apply. They give no stamps or loyalty rewards.
+
+Jubilee earns 6 PT/CR on the purchase that triggers a reward, including Warehouse’s third identical item, the qualifying flight, cashback or VIP activation. Companion only boosts point multipliers. Pay the qualifying Circuit item in full first. The refund can fund later items in the same cart. Regent VIP applies before multipliers. These rewards trigger once per vendor each month.
+
+For a quick test, unlock all in the developer Index, then start a Custom Cruise with seed `PERKS30`, Trio, Companion and Jubilee. The first week includes Warehouse, Skyway, Circuit and Regent.
 
 After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Between weeks you can sell cards for **150 CR each** (25% of the 600 CR offer price). Drag a card out of the wallet, tap it and choose Sell, or use the shop’s Sell a card button on smaller screens. Review the impact on your next budget and confirm. Keep at least one card. A full-wallet replacement credits the same 150 CR toward the transaction, even if you pay points for the new card. Selling never refreshes the offers or unlocks a second purchase of the same offer.
 
 Card boost adds 1 PT per CR once per card per run. A sold or replaced card keeps its boost if you find it again. Family status applies to every held card in the family while you have at least two. It can be upgraded again in later shops. Locked offers stay in the shop and can become available if you buy a qualifying card there.
+
+Corner and Deli sell one inexpensive item each week. Normal card rates and promotions apply. They give no stamps or loyalty rewards.
+
+Jubilee earns 6 PT/CR on the purchase that triggers a reward, including Warehouse’s third identical item, the qualifying flight, cashback or VIP activation. Companion only boosts point multipliers. Pay the qualifying Circuit item in full first. The refund can fund later items in the same cart. Regent VIP applies before multipliers. These rewards trigger once per vendor each month.
+
+For a quick test, unlock all in the developer Index, then start a Custom Cruise with seed `PERKS30`, Trio, Companion and Jubilee. The first week includes Warehouse, Skyway, Circuit and Regent.
 
 After weeks 1–3, tap the gray third slot to reveal one extra card in each shop. Unused reveals do not carry forward. The reveal is free and the card costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Check the upcoming promotion above the cards and the next week’s budget below the upgrades. That budget includes your remaining credits and next payday. Start the next week when finished.
 

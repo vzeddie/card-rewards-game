@@ -39,7 +39,7 @@ function step(z,i,c){
  return {x,line,r:transact(x,line)};
 }
 // Estimate stamp opportunities using merchant rules and live inventory only.
-const potential={Orchard:1250,Noodle:2400,Evergreen:4900,Mirage:4800,Cloudline:4900,Byte:4200,Harvest:750,Kiln:1500,Harbor:3300,Jetstream:3000,Pixel:2600,Warehouse:0,Royale:9800};
+const potential={Orchard:1250,Noodle:2400,Evergreen:4900,Mirage:4800,Cloudline:4900,Byte:4200,Harvest:750,Kiln:1500,Harbor:3300,Jetstream:3000,Pixel:2600,Warehouse:0,Royale:9800,Skyway:3200,Circuit:2200,Regent:3600};
 function potentialAt(m,l){
  if(!l||l.spent)return 0;
  return potential[m]*(.27+.73*l.count/merchants[m].goal);
