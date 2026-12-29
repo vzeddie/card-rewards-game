@@ -119,19 +119,19 @@ function weeklyOffers(fromCart=false){
    Signature:'4 PT/CR at '+partnerNames(x)+' · +1 stamp on the first eligible visit',
    Companion:'First loyalty reward on this card pays ×2.5'+(x.unlocks?.includes('Royale')?' or ×3.5 at Grand Royale':''),
    Seasonal:'5 PT/CR on '+cats[promo.cat]+' · Separate from the weekly bonus',
-   Pivot:'Redirect this week’s category once before buying. Keep the rate and your reservation.',
+   Pivot:'Change category once before shopping. Keep the rate and reservation.',
    Navigator:'See all promotions and change one with your reservation',
    Summit:'6 PT/CR on the first 2,500+ CR purchase, up to 4,000 CR',
    Crown:'Spend 500+ CR on two cards, then 3,000+ CR on Crown for ×1.5',
-   Exchange:'Trade 10,000 PT once a week',
-   Dividend:'+40% CR on a points exchange'
+   Exchange:cards.Exchange.effects[0],
+   Dividend:cards.Dividend.effects[0]
   }[c]||(collectionMarks[c]&&!specialRates[c]?cards[c].effects[0]:cards[c].rate);
-  const progress=c==='Crown'&&!u.crown&&u.used.length>=2?'×1.5 ready':cardProgress(c,x);
-  const setup=c==='Trio'&&!u.diverse?Object.keys(u.marks).map(i=>cats[i]):c==='Crown'&&!u.crown?u.used:[];
+  const progress=cardProgress(c,x);
+  const setup=c==='Trio'&&!u.diverse?Object.keys(u.marks).map(i=>cats[i]):[];
   const key={Trio:'diverse',Signature:'partner',Companion:'companion',Summit:'summit',Crown:'crown'}[c];
   const state=key&&u[key]?(s.u[key]?'spent':'attached'):'';
   return '<div class="week-card" style="--accent:'+color(c)+'">'+
-   row(paidCard(c),'<b class="week-state '+state+'">'+(state==='attached'?'In cart':progress)+'</b>')+
+   row(paidCard(c),progress?'<b class="week-state '+state+'">'+(state==='attached'?'In cart':progress)+'</b>':'')+
    (c==='Seasonal'?meter(SEASON_CAP-u.season,SEASON_CAP):'')+
    '<p>'+rule+'</p>'+(setup.length?small('Counted · '+setup.join(', ')):'')+
    boostLines(c,x).map(t=>small(t)).join('')+

@@ -23,13 +23,11 @@ function trioTrack(x){
  small(count?Object.keys(x.u.marks).map(i=>cats[i]).join(' · '):'Earn 6,000 points for 3 different categories this month.');
 }
 function partnerList(x){
- return '<div class="partners col"><h3>'+heart+' Signature partners</h3>'+
+ return '<div class="partners col"><h3>'+heart+' Partner stamps</h3>'+
  partnersFor(x).map(m=>{
-  const examples=catalog.filter(d=>d[2]===m);
-  return '<div class="row">'+thumb(examples[0][0])+'<div class="grow">'+merchantSign(m)+' · '+cats[merchants[m].cat]+
-   small(examples.map(d=>findDeal(x,d[0])?.title||d[1]).join(' · '))+
+  return '<div class="row">'+thumb(catalog.find(d=>d[2]===m)[0])+'<div class="grow">'+merchantSign(m)+' · '+cats[merchants[m].cat]+
    '<div class="stampstat">'+stampTrack(x,m)+loyaltyText(x,m)+'</div></div></div>';
- }).join('')+'<p>Each purchase earns a stamp. Fill a row, then your <b>next</b> purchase at that merchant earns double points. Once per merchant this month.</p></div>';
+ }).join('')+'<p>Fill a row for ×2 on your next purchase there. Once per partner each month.</p></div>';
 }
 function categoryProgress(x){
  const {marks,diverse}=x.u;
@@ -40,13 +38,13 @@ function categoryProgress(x){
 }
 function cardRules(c,x,showFace=false){
  const a=weeklyOffer(x,c);
- const showProgress=c!=='Trio'&&(c!=='Seasonal'||seasonalWeek(x).left<SEASON_CAP);
+ const exchangeButtonShowsUse=showFace&&(c==='Exchange'||c==='Dividend')&&x.u.converted;
+ const progress=c==='Trio'||exchangeButtonShowsUse?'':cardProgress(c,x,true);
  return (showFace?cardSheet(c,x):cardTerms(c,x))+
   (c==='Signature'?partnerList(x):c==='Trio'?categoryProgress(x):'')+
-  (c==='Crown'?small('Setup cards this week · '+(x.u.used.join(', ')||'None')):'')+
-  (showProgress?'<b>'+cardProgress(c,x)+'</b>':'')+
-  (!a?'':x.phase==='upgrade'?small(exclusive(c,x)):a.cat>=0?'<div class="subtle">'+offerSeal(c)+' <b>Weekly offer</b><p>'+
-   (!inGuide&&!s.u.offers.includes(c)&&x.u.offers.includes(c)?'Reserved for the first matching purchase in your cart.':exclusive(c,x)+(x.u.offers.includes(c)?'.':' on '+c+'.'))+'</p></div>':'');
+  (progress?'<b>'+progress+'</b>':'')+
+  (!a?'':x.phase==='upgrade'?small(exclusive(c,x)):a.cat>=0?'<div class="subtle">'+offerSeal(c,'Weekly offer')+'<p>'+
+   (!inGuide&&!s.u.offers.includes(c)&&x.u.offers.includes(c)?'In your cart':x.u.offers.includes(c)?'Used':exclusive(c,x))+'</p></div>':'');
 }
 function viewCard(c){
  const state=inGuide?practiceModel(guide).s:s;

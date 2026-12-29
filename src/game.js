@@ -29,37 +29,31 @@ function tripOf(x){
  return Number.isSafeInteger(x.finishedGoal)?{...trip,goal:x.finishedGoal}:trip;
 }
 const SEASON_CAP=2000;
-const trioPromo='Earn 6,000 PT for buying in 3 different categories with Trio. Once per month, no minimum spend.';
+const trioPromo='+6,000 PT once per month for using Trio in 3 categories.';
 const cards={
- Reserve:def('Foundation','+1,000 cr / week','2 PT per CR',
-  '+1,000 CR every payday while you hold this card.'),
- Trio:def('Foundation','3 pts/cr on food','3 PT per CR on groceries and dining',
-  '2 PT per CR elsewhere',
+ Reserve:def('Foundation','+1,000 cr / week','2 PT/CR',
+  '+1,000 CR each payday.'),
+ Trio:def('Foundation','3 pts/cr on food','3 PT/CR on groceries & dining',
+  '2 PT/CR otherwise.',
   trioPromo),
- Exchange:def('Cycle','2,500 cr for 10k pts','2 PT per CR',
-  'Trade 10,000 PT for 2,500 CR once a week.',
-  'Trade from your wallet or cart.'),
- Dividend:def('Cycle','+40% exchange value','2 PT per CR',
-  'Get 40% more CR when you trade in points.',
-  'With Exchange, 10,000 PT buys 3,500 CR.'),
- Signature:def('Affinity','4 pts/cr at partners','4 PT per CR at two partners',
-  '2 PT per CR elsewhere',
-  '+1 stamp on your first stamp-earning partner purchase each week.'),
- Companion:def('Affinity','×2.5 loyalty','2 PT per CR',
-  'Your first loyalty reward on Companion each week pays ×2.5 instead of ×2. Adds 0.5 to larger loyalty multipliers.'),
- Seasonal:def('Solstice','5 pts/cr on the weekly promotion','5 PT per CR on the weekly promotion',
-  'Applies to the first 2,000 CR in that category on Seasonal each week.',
-  '2 PT per CR on all other spending',
-  'The weekly promotion stacks with this rate.'),
- Navigator:def('Solstice','Choose a future promo','2 PT per CR',
-  'See all four weeks of promotions.',
-  'Use your one monthly reservation to change a future category for free. The rate stays the same.'),
- Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT per CR on your first purchase of 2,500 CR or more each week',
-  'Up to 4,000 CR of that purchase earns this rate.',
-  '2 PT per CR on all other spending'),
- Crown:def('Pinnacle','×1.5 after two cards','2 PT per CR',
-  'Spend 500 CR or more in one purchase on each of two cards this week. Crown can be one.',
-  'Then earn 1.5× on your next Crown purchase of 3,000 CR or more. Once a week.')
+ Exchange:def('Cycle','2,500 cr for 10k pts','2 PT/CR',
+  'Once a week, trade 10,000 PT for 2,500 CR.'),
+ Dividend:def('Cycle','+40% exchange value','2 PT/CR',
+  '+40% CR on point exchanges.'),
+ Signature:def('Affinity','4 pts/cr at partners','4 PT/CR at two partners',
+  '2 PT/CR otherwise.',
+  '+1 stamp on your first eligible partner purchase each week.'),
+ Companion:def('Affinity','×2.5 loyalty','2 PT/CR',
+  'First loyalty payout on this card each week · ×2 → ×2.5 or ×3 → ×3.5.'),
+ Seasonal:def('Solstice','5 pts/cr on the weekly promotion','5 PT/CR on the first '+money(SEASON_CAP)+' CR in each week’s promoted category',
+  '2 PT/CR otherwise.'),
+ Navigator:def('Solstice','Choose a future promo','2 PT/CR',
+  'See all 4 weeks. Change a future promotion category for free using your monthly reservation. Keep the rate.'),
+ Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT/CR on this card’s first 2,500+ CR purchase each week',
+  'First 4,000 CR only. 2 PT/CR otherwise.'),
+ Crown:def('Pinnacle','×1.5 after two cards','2 PT/CR',
+  'Spend 500+ CR in one purchase on each of 2 cards this week. Crown counts.',
+  'Next 3,000+ CR Crown purchase earns ×1.5. Once per week.')
 };
 const classicNames=Object.keys(cards),families=[...new Set(classicNames.map(c=>cards[c].family))];
 const merchants={
@@ -118,34 +112,34 @@ const milestones={
 const specialRates={};
 function unlockCard(name,family,count,tag,rate,condition,active){
  if(count)milestones[name]={hint:'Hold '+count+' '+family+' cards at once.',earned:s=>heldFamily(s,family).length>=count};
- cards[name]=def(family,tag,rate+' PT per CR '+condition,'2 PT per CR elsewhere.');
+ cards[name]=def(family,tag,rate+' PT/CR '+condition,'2 PT/CR otherwise.');
  specialRates[name]=(s,d,l,featured)=>active(s,d,l,featured)?rate:2;
 }
-unlockCard('Pocket','Foundation',0,'4× small buys',4,'on purchases of 500 CR or less',(_,d)=>d.price<=500);
-unlockCard('Daybreak','Foundation',3,'4× opening buy',4,'on the first purchase of the week',s=>!s.u.previous);
-unlockCard('Mosaic','Foundation',0,'4× mixed wallet',4,'while holding at least four different families',s=>familyCount(s)>=4);
-unlockCard('Keystone','Foundation',5,'5× three allies',5,'while holding at least three Foundation cards',s=>heldFamily(s,'Foundation').length>=3);
+unlockCard('Pocket','Foundation',0,'4× small buys',4,'on purchases up to 500 CR',(_,d)=>d.price<=500);
+unlockCard('Daybreak','Foundation',3,'4× opening buy',4,'on the week’s first purchase',s=>!s.u.previous);
+unlockCard('Mosaic','Foundation',0,'4× mixed wallet',4,'with 4+ card families',s=>familyCount(s)>=4);
+unlockCard('Keystone','Foundation',5,'5× three allies',5,'with 3+ Foundation cards',s=>heldFamily(s,'Foundation').length>=3);
 unlockCard('Echo','Cycle',0,'4× repeat item',4,'when repeating the previous item this week',(s,d)=>s.u.previous?.id===d.id);
 unlockCard('Flux','Cycle',3,'4× after exchange',4,'after exchanging points this week',s=>s.u.converted);
-unlockCard('Relay','Cycle',0,'4× switch cards',4,'when switching cards within the same category this week',(s,d)=>s.u.previous?.cat===d.cat&&s.u.previous.card!=='Relay');
-unlockCard('Orbit','Cycle',5,'6× return trip',6,'when returning to a category after one purchase outside it this week',(s,d)=>s.u.penultimate===d.cat&&s.u.previous?.cat!==d.cat);
-unlockCard('Scout','Affinity',0,'4× first visit',4,'on your first visit to each vendor this month',(_,d,l)=>!l.count&&!l.spent);
+unlockCard('Relay','Cycle',0,'4× switch cards',4,'right after another card in the same category this week',(s,d)=>s.u.previous?.cat===d.cat&&s.u.previous.card!=='Relay');
+unlockCard('Orbit','Cycle',5,'6× return trip',6,'on a category’s return after one purchase elsewhere this week',(s,d)=>s.u.penultimate===d.cat&&s.u.previous?.cat!==d.cat);
+unlockCard('Scout','Affinity',0,'4× first visit',4,'at vendors with no loyalty progress this month',(_,d,l)=>!l.count&&!l.spent);
 unlockCard('Regular','Affinity',3,'4× repeat visits',4,'at vendors with partial loyalty progress',(_,d,l)=>l.count>0&&l.count<merchants[d.shop].goal);
-unlockCard('Patron','Affinity',0,'5× after loyalty',5,'at vendors where you already redeemed loyalty this month',(_,d,l)=>l.spent);
-unlockCard('Jubilee','Affinity',5,'6× loyalty payout',6,'on the purchase that redeems loyalty, before doubling',(_,d,l)=>!l.spent&&l.count>=merchants[d.shop].goal);
-unlockCard('Eclipse','Solstice',0,'3× off promo',3,'outside the weekly promotion category',(_s,_d,_l,featured)=>!featured);
-unlockCard('Afterglow','Solstice',3,'5× after cap',5,'in the promoted category if its weekly cap was already spent',(s,d,l,featured)=>featured&&s.u.cap>=PROMO_CAP);
-cards.Pivot=def('Solstice','Redirect this week','2 PT per CR','Change this week’s promotion category for free before the first purchase. Empty cart required. Once a week. Keeps the rate and your monthly reservation.');
-unlockCard('Equinox','Solstice',5,'6× promo switch',6,'in the promoted category right after a different category this week',(s,d,l,featured)=>featured&&!!s.u.previous&&s.u.previous.cat!==d.cat);
+unlockCard('Patron','Affinity',0,'5× after loyalty',5,'at vendors whose loyalty reward you used this month',(_,d,l)=>l.spent);
+unlockCard('Jubilee','Affinity',5,'6× loyalty payout',6,'when redeeming a loyalty reward, before its multiplier',(_,d,l)=>!l.spent&&l.count>=merchants[d.shop].goal);
+unlockCard('Eclipse','Solstice',0,'3× off promo',3,'outside this week’s promoted category',(_s,_d,_l,featured)=>!featured);
+unlockCard('Afterglow','Solstice',3,'5× after cap',5,'in the promoted category after its weekly cap runs out',(s,d,l,featured)=>featured&&s.u.cap>=PROMO_CAP);
+cards.Pivot=def('Solstice','Redirect this week','2 PT/CR','Change the weekly category once for free before shopping. Empty cart required. Keep the rate and reservation.');
+unlockCard('Equinox','Solstice',5,'6× promo switch',6,'in the promoted category right after another category this week',(s,d,l,featured)=>featured&&!!s.u.previous&&s.u.previous.cat!==d.cat);
 unlockCard('Crest','Pinnacle',0,'4× last in stock',4,'on the last unit of an item',(_,d)=>d.stock===1);
-unlockCard('Vista','Pinnacle',0,'4× midrange',4,'on purchases from 1,500 through 2,499 CR',(_,d)=>d.price>=1500&&d.price<2500);
-unlockCard('Vault','Pinnacle',0,'4× full wallet',4,'on purchases of 1,000 CR or more with a full wallet',(s,d)=>walletFull(s)&&d.price>=1000);
-unlockCard('Zenith','Pinnacle',0,'7× big finale',7,'on purchases of 2,500 CR or more that leave under 500 CR',(s,d)=>d.price>=2500&&s.credits-d.price<500);
+unlockCard('Vista','Pinnacle',0,'4× midrange',4,'on purchases of 1,500–2,499 CR',(_,d)=>d.price>=1500&&d.price<2500);
+unlockCard('Vault','Pinnacle',0,'4× full wallet',4,'on purchases of 1,000+ CR with a full wallet',(s,d)=>walletFull(s)&&d.price>=1000);
+unlockCard('Zenith','Pinnacle',0,'7× big finale',7,'on 2,500+ CR purchases leaving under 500 CR',(s,d)=>d.price>=2500&&s.credits-d.price<500);
 Object.assign(cards,{
- Overdraft:def('Cycle','2,000 CR credit line','2 PT per CR','Spend up to 2,000 CR below zero on market purchases. Your balance carries into the next payday.'),
- Concierge:def('Solstice','Hold an item','2 PT per CR','Between weeks, keep one remaining unit at its current price for next week.'),
- Ambassador:def('Affinity','Shared stamps','2 PT per CR','Shopping at a stamp vendor adds one stamp at every other stamp vendor in its category.'),
- Compound:def('Foundation','10% interest','2 PT per CR','Each payday adds 10% of your positive credit balance, rounded down. Maximum 500 CR.')
+ Overdraft:def('Cycle','2,000 CR credit line','2 PT/CR','Shop down to −2,000 CR. Debt carries over to payday.'),
+ Concierge:def('Solstice','Hold an item','2 PT/CR','Between weeks, hold 1 unsold item at its current price.'),
+ Ambassador:def('Affinity','Shared stamps','2 PT/CR','Buying at a stamp vendor adds 1 stamp at all other stamp vendors in its category.'),
+ Compound:def('Foundation','10% interest','2 PT/CR','Each payday, earn 10% on unspent CR, rounded down (max 500 CR).')
 });
 Object.assign(milestones,{
  Overdraft:{hint:'Exchange points twice in one destination.',earned:s=>s.log.filter(r=>r.kind==='Points exchange').length>=2},

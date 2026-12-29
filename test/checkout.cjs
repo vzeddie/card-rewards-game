@@ -26,21 +26,50 @@ const samples=vm.runInContext(String.raw`(()=>{
  for(const c of names){
   const html=cardTerms(c);
   if(c==='Signature'){
-   assert(html.includes('4 PT per CR at '+partnerNames(s)));
+   assert(html.includes('4 PT/CR at '+partnerNames(s)));
    assert(!html.includes('at two partners'));continue;
   }
   if(c==='Seasonal'){
-   assert(html.includes('5 PT per CR on the first 2,000 cr in '+cats[s.cal[0].cat]));
-   assert(html.includes('2 PT per CR on all other spending'));
+   assert(html.includes('5 PT/CR on the first 2,000 cr in '+cats[s.cal[0].cat]));
+   assert(html.includes('2 PT/CR otherwise.'));
    assert.equal((html.match(/2,000 cr/g)||[]).length,1);
    assert(cardSheet(c).includes(html));
    continue;
   }
   assert(html.startsWith('<span class="card-terms"><span class="card-rate">'+cards[c].rate+'</span>'));
-  assert.match(cards[c].rate,/^[2-6] PT per CR/);
+  assert.match(cards[c].rate,/^[2-6] PT\/CR/);
   assert(cards[c].effects.length>0);
   for(const effect of cards[c].effects)assert(html.includes('<span class="card-perk">'+effect+'</span>'));
   assert(cardSheet(c).includes(html));
+ }
+ // A progress line must add information rather than echoing a static rule.
+ {
+  const status=newRun('COPY',['Trio','Crown','Exchange','Ambassador','Summit'],'cruise','custom',rewardIds);
+  const between={...status,phase:'upgrade'};
+  for(const c of allNames){
+   const detail=cardRules(c,between,true);
+   assert(!/undefined|NaN/.test(detail),c);
+   if(specialRates[c]){
+    assert.equal(cardProgress(c,between),'',c);
+    assert.match(cardProgress(c,status),/eligible deal/);
+    assert(!detail.includes(cards[c].tag),c);
+   }
+  }
+  assert.equal(cardProgress('Ambassador',status),'');
+  assert.equal(cardProgress('Summit',status),'Ready');
+  assert.equal(cardProgress('Exchange',status),'');
+  status.wallet.push('Dividend');
+  assert.equal(cardProgress('Exchange',status),'3,500 cr with Dividend');
+  assert.equal(cardProgress('Dividend',status),'3,500 cr per exchange');
+  status.u.used=['Trio'];
+  const crown=cardRules('Crown',status,true);
+  assert.match(crown,/1 \/ 2 setup cards · Trio/);
+  assert.equal((crown.match(/Trio/g)||[]).length,1);
+  assert.equal((crown.match(/Weekly offer/g)||[]).length,1);
+  status.u.used.push('Crown');assert.equal(cardProgress('Crown',status),'Ready');
+  status.u.crown=true;assert.equal(cardProgress('Crown',status),'Sequence used');
+  assert.equal(cardProgress('Crown',between),'');
+  assert.equal(labelParts('500+ CR')[0].text,'500+ CR');
  }
  const boosted=classicRun('STACK',['Reserve','Trio']);
  boosted.rank.Foundation=1;boosted.bonus.Trio=2;
@@ -241,7 +270,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  delete s.revealWeek;delete s.mode;save();s=loadSave();assert.equal(s.mode,'custom');assert.equal(s.revealWeek,0);
  // A seed preview, partner hearts, payment math and the Week guide must agree.
  input('new');input('abandon:passport');input('mode:custom');$('seed').value='SIG22';refreshDraft();
- assert($('starter-options').innerHTML.includes('4 PT per CR at Noodle Club & Byte Shop'));
+ assert($('starter-options').innerHTML.includes('4 PT/CR at Noodle Club & Byte Shop'));
  input('start');
  assert.deepEqual(s.signaturePartners,['Noodle','Byte']);
  for(const d of s.deals)assert.equal(isSig(d),['Noodle','Byte'].includes(d.shop));
@@ -253,8 +282,8 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('replay');assert.deepEqual(s.signaturePartners,['Noodle','Byte']);
  // Partners are public on an unowned offer and stay the same after purchase.
  s=classicRun('SIG3',['Dividend'],'cruise','draft');input('finish');
- assert.match(app.innerHTML,/4 PT per CR at Byte Shop & Cloudline/);
- input('upgrade:0');assert.match(popup(),/4 PT per CR at Byte Shop & Cloudline/);
+ assert.match(app.innerHTML,/4 PT\/CR at Byte Shop & Cloudline/);
+ input('upgrade:0');assert.match(popup(),/4 PT\/CR at Byte Shop & Cloudline/);
  input('buy:0');s=loadSave();assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
  input('next');assert.deepEqual(partnersFor(s),['Byte','Cloudline']);
  // Shelf operations do not reorder the engine's stock, consume rewards or change the cart.
@@ -462,7 +491,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal((app.innerHTML.match(/class="wallet-slot"/g)||[]).length,5);
  for(const c of s.wallet)assert(app.innerHTML.includes('Inspect '+c+' bonuses'));
  assert.match(app.innerHTML,/Offer on #1 in cart/);
- input('card:Signature');assert.match(popup(),/your card boost/);input('close');
+ input('card:Signature');assert.match(popup(),/Card boost/);input('close');
  input('wallet-all');assert.match(app.innerHTML,/Back to wallet/);
  assert.equal((app.innerHTML.match(/class="walletitem box"/g)||[]).length,5);
  for(const c of s.wallet)assert(app.innerHTML.includes(cardSheet(c,s)));
@@ -562,7 +591,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  const frozen=copy(s);input('commitcal:roll:0');input('commitcal:bias:1');assert.deepEqual(s,frozen);
  s.cart=[];input('finish');input('tab:cal');
  assert.match(calendar(),/buycal:roll/);assert.match(calendar(),/buycal:bias:1/);
- assert.match(cardSheet('Seasonal',s),/Week 2 · 5 PT per CR on the first 2,000 cr in Airfare/);
+ assert.match(cardSheet('Seasonal',s),/Week 2 · 5 PT\/CR on the first 2,000 cr in Airfare/);
  input('buycal:lock:1');input('commitcal:lock:1');assert.doesNotMatch(calendar(),/buycal:lock/);
  input('buycal:bias:1');input('commitcal:bias:1');input('buycal:roll:0');input('commitcal:roll:0');
  assert.equal(s.points,10500);assert.equal(s.weights[1],1);
