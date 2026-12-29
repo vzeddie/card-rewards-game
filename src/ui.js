@@ -583,7 +583,7 @@ function calendarDetail(r){
  return saved===base/4?small('Navigator · 25% off · saved '+pts(saved))+small('Regular fee '+pts(base)):'';
 }
 function ledger(){
- return section('Run ledger',btn('new','New run'))+(s.completed||[]).map(d=>
+ return section('Run ledger',btn('new','New Game (5 Trips)'))+(s.completed||[]).map(d=>
   '<details class="box gutter"><summary>'+tripOf(d).name+' · '+pts(d.points)+'</summary>'+monthLedger(d.log,4)+'</details>').join('')+
   (s.campaign?section(tripOf(s).name):'')+monthLedger(s.log,s.week);
 }
@@ -625,10 +625,6 @@ function endModal(){
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
  '<p class="subtle">'+(last?(s.points>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-s.points)+' short. Ending this week will close the run.'):'Unspent credits roll over. This week’s stock and deals expire. Buy any upgrades you can afford or save for next week.')+'</p>','finish',last?(s.points>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
 }
-function revealSlot(){
- return btn('reveal','<span class="mystery-mark" aria-hidden="true">?</span><b>Reveal card</b>'+
-  small('One free reveal each week')+small('4,000 PT to buy'),'mystery-slot',!canReveal(s));
-}
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
  const locked=upgradeTargets(s,u.t)?.length===0;
@@ -637,18 +633,11 @@ function upgradeButton(u,i){
  const cost=u.unit==='credits'?cr(u.fee-(trade?SALE_PRICE:0)):pts(u.fee);
  return btn('upgrade:'+i,label+' · '+cost,'yellow big',locked||!affordable);
 }
-function cardOffer(u,i){
- const compact=btn('inspect-upgrade:'+i,chipcard(u.c)+'<b>'+u.c+'</b>'+small(cardTag(u.c))+
-  '<span>Details</span>','plain compact-offer',false,'View '+u.c+' details');
- return '<article class="shopcard box col" data-upgrade="'+i+'">'+(i===2?tag('Revealed this week','minty'):'')+
-  cardSheet(u.c,s)+compact+(walletFull(s)&&!u.sold?small('Includes '+cr(SALE_PRICE)+' trade-in'):'')+
-  upgradeButton(u,i)+'</article>';
-}
 function upgradeView(){
  const week=s.week+1,next=s.cal[week-1],offers=upgrades(s);
  // The reveal inserts a card before the perks. Keep the original offer indices.
  const count=offers.filter(u=>u.c).length;
- const cardsRow=offers.slice(0,count).map(cardOffer).join('')+(count===2?revealSlot():'');
+ const cardsRow=shopCarousel(offers.slice(0,count));
  const perks=offers.slice(count).map((u,i)=>perkTile(u,count+i)).join('');
  return '<section class="upgrade-intro"><h2>Week '+s.week+' Complete!</h2>'+
   '<p>Choose your upgrades for the next week</p>'+
@@ -657,7 +646,7 @@ function upgradeView(){
   conciergeButton()+(canSellCard(s,s.wallet[0])?sellButton('shop-sell'):'')+
   firstRunTip('upgrade')+
   '<div class="layout upgrade-layout"><div class="upgrade-offers">'+
-  '<div class="cardset" role="group" aria-label="Card offers">'+cardsRow+'</div>'+
+  cardsRow+
   '<div class="cardset perk-set" role="group" aria-label="Other upgrades">'+perks+'</div></div>'+
   '<aside class="right box">'+walletMini()+'</aside></div>'+
   '<div class="shop-summary box gutter"><div aria-live="polite">'+
@@ -717,11 +706,11 @@ function recap(){
  '<div class="sticker">Week 4 · '+s.seed+'</div><h1>'+(won?tripOf(s).name+' booked!':s.vacation?'Vacation '+s.vacation+' ended':s.campaign?'Passport run ended':'The ship has sailed')+'</h1><div class="score">'+money(s.points)+' <span>/ '+pts(tripOf(s).goal)+'</span></div>'+
  '<p>'+(won?pts(s.points-tripOf(s).goal)+' above goal.'+(nextStop(s)?' All points reset at the next stop.':''):pts(tripOf(s).goal-s.points)+' short of the trip.')+'</p>'+connection()+'<h3>Net points per week</h3><div class="plots">'+nets.map((n,i)=>'<div class="plot">Week '+(i+1)+'<div><div style="width:'+Math.max(0,n)/Math.max(1,...nets)*100+'%"></div></div><b>'+money(n)+'</b></div>').join('')+'</div>'+
  (best?'<details class="details ticket"><summary>Best purchase · '+best.kind+' · +'+pts(best.pts)+'</summary>'+breakdown(best)+'</details>':'')+
- btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry',s.campaign?'Restart passport':'Replay seed','grow big')+btn('new','New run',nextStop(s)?'grow big':'grow big yellow')+'</div></div></div>'
+ btn('passport',ic('gem')+'Trip passport','mint fit')+row(btn('tab:receipt','View ledger','link'),btn('recent','Last three runs','link'))+'<div class="row">'+btn('retry',s.campaign?'Restart passport':'Replay seed','grow big')+btn('new','New Game (5 Trips)',nextStop(s)?'grow big':'grow big yellow')+'</div></div></div>'
 }
 function welcomePage(){
  return '<main class="page"><div class="hero"><div class="objective"><h1 class="brand">'+wordmark+'</h1><p>Pick a trip and build your wallet.</p></div></div>'+
-   '<div class="row gutter">'+btn('new','New run','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
+   '<div class="row gutter">'+btn('new','New Game (5 Trips)','yellow big')+btn('learn:options','Tutorial','big')+btn('index','Index','big')+'</div></main>';
 }
 function render(top=false){
  cancelCardDrag();
@@ -739,7 +728,7 @@ function render(top=false){
  let page=tab==='shop'?market(preview(s)):tab==='cal'?calendar():tab==='wallet'?showWallet():tab==='receipt'?ledger():tab==='gift'?upgradeView():recap();
  app.innerHTML=header+'<main class="page">'+(vacationDemo?'<div class="vacation-strip">Playtest · Separate save · Simulated start</div>':'')+unlockNotice()+(tab==='shop'?hero():'')+
  (s.phase!=='shop'&&tab!=='done'&&tab!=='gift'?'<div style="margin-bottom:18px">'+btn('tab:shop',s.phase==='done'?'Run results':'Return to upgrades','yellow')+'</div>':'')+page+
- '<div class="foot"><span>Swipe &amp; Scheme · '+(s.mode==='draft'?'Draft':'Custom')+' · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New run','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
+ '<div class="foot"><span>Swipe &amp; Scheme · '+(s.mode==='draft'?'Draft':'Custom')+' · Seed '+s.seed+'</span>'+btn('learn:options','Tutorial','link')+btn('help','How to play','link')+btn('new','New Game (5 Trips)','link')+'</div>'+(!stored?'<div class="warn">Browser storage unavailable. Keep this tab open to keep your run.</div>':'')+'</main>'+nav(true);
  markCurrencies(app);if(top)window.scrollTo(0,0)
 }
 function help(){
@@ -765,10 +754,11 @@ function starterButtons(){
  const custom=draft.mode==='custom';
  if(!custom&&!draft.seed)return small('Enter a seed or tap Randomize to deal three cards.');
  const opening=draft.seed?{week:1,signaturePartners:draft.seed===draft.classicSeed?classicPartners:drawPartners(draft.seed),cal:[forecast({seed:draft.seed,weights:cats.map(()=>0),roll:0},0)],u:{season:0}}:null;
- return (custom?runCards(draft.pool):starterOffers(draft.seed,draft.pool)).map(c=>{
+ if(!custom)return openingCarousel(opening);
+ return runCards(draft.pool).map(c=>{
   const picked=draft.cards.includes(c);
   return btn('select:'+c,chipcard(c)+'<div class="grow">'+cardName(c,true)+cardTerms(c,undefined,opening)+'</div>'+
-   ic(picked?'check':'plus'),'payopt '+(picked?'active':''),custom&&!picked&&draft.cards.length===3);
+   ic(picked?'check':'plus'),'payopt '+(picked?'active':''),!picked&&draft.cards.length===3);
  }).join('');
 }
 function refreshDraft(){
@@ -777,26 +767,32 @@ function refreshDraft(){
  if(!custom)draft.cards=[];
  const choices=$('starter-options');
  choices.innerHTML=starterButtons();markCurrencies(choices);
- panel.querySelector('[data-do="start"]').disabled=!draft.seed||!custom||draft.cards.length!==3;
+ const summary=panel.querySelector('.run-settings summary');
+ if(summary)summary.textContent=(draft.campaign?'Passport · 5 trips':trips[draft.trip].name)+' · Seed '+(draft.seed||'—');
+ setStartButton();
 }
 document.addEventListener('input',e=>{if(e.target.id==='seed')refreshDraft()});
 function newDialog(reset=false,keep=false){
  if(reset)return setupWallet();
  const {mode,seed,cards:chosen}=draft,custom=mode==='custom';
- const config='<div class="draft-modes">'+btn('mode:draft','Wallet draft',custom?'':'mint',!custom)+btn('mode:custom','Custom Mode',custom?'mint':'',custom)+'</div>'+
+ const modeSwitch='<div class="draft-modes">'+btn('mode:draft','Wallet draft',custom?'':'mint',!custom)+btn('mode:custom','Custom Mode',custom?'mint':'',custom)+'</div>';
+ const settings='<details class="run-settings"'+(custom||!draft.campaign?' open':'')+'><summary>'+
+  (draft.campaign?'Passport · 5 trips':trips[draft.trip].name)+' · Seed '+(seed||'—')+'</summary><div class="col">'+
   draftRoutes()+row('<b>Run seed</b>',btn('random',ic('repeat')+'Randomize','link'))+
-  '<input aria-label="Run seed" id="seed" autocomplete="off" maxlength="18" value="'+seed+'">';
+  '<input aria-label="Run seed" id="seed" autocomplete="off" maxlength="18" value="'+seed+'"></div></details>';
  const title=custom?'Choose any three · '+chosen.length+'/3':'Pick one of three';
- const hint=custom?'Tap a selected card to free a slot.':'Start with one card. Buy more cards or upgrades between weeks.';
- const replace=s.needsWallet?'':'<small>Starting a run replaces your current run.</small>';
- dialog('<span class="brand draft-brand">'+wordmark+'</span>',row(small(devBuild?'New run · Developer save':'New run'),btn('index:draft',ic('index')+'Index','link'))+config+row('<h3>'+title+'</h3>',custom?btn('shuffle','Deal three','link'):'')+
-  small(hint)+'<div id="starter-options" class="col">'+starterButtons()+'</div>'+replace,
-  btn('close','Cancel')+btn('start',draft.campaign?'Start passport':'Start month','yellow big',chosen.length!==(custom?3:1)),keep);
+ const choices=starterButtons();
+ dialog('<span class="brand draft-brand">'+wordmark+'</span>',
+  '<div class="draft-screen col">'+row('<h3>'+title+'</h3>',btn('index:draft',ic('index')+'Index','link'))+
+  (custom?modeSwitch+settings+row(small('Tap a selected card to free a slot.'),btn('shuffle','Deal three','link')):'')+
+  '<div id="starter-options" class="col">'+choices+'</div>'+
+  (custom?'':settings+modeSwitch)+(devBuild?small('Developer save'):'')+'</div>',
+  btn('close','Cancel')+btn('start',custom?(draft.campaign?'Start passport':'Start month'):'Start with '+(draft.cards[0]||'a card'),'yellow big',!seed||draft.cards.length!==(custom?3:1)),keep);
 }
 let walletExpanded=false;
 function goto(t,expanded=false){close();walletExpanded=expanded;tab=t;filter='All';save();render(true)}
 function showMenu(){
- dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New run & starter cards')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
+ dialog('Game menu','<div class="row">'+logo+'<div><h3>Swipe &amp; Scheme</h3>'+small('Week '+s.week+' · Seed '+s.seed)+'</div></div>'+btn('learn:options',ic('list')+'Play tutorial','yellow big')+btn('help',ic('info')+'How to play')+btn('passport',ic('gem')+'Trip passport')+(recent.length?'':btn('tabletips',tableTips.off?'Turn on first-run tips':'Turn off first-run tips'))+btn('index',ic('index')+'Index · Cards, vendors & items')+btn('recent','Last three runs')+btn('sound',ic('sound')+'Sound '+(muted?'off':'on'))+btn('retry','Restart this seed')+btn('new','New Game (5 Trips)')+small(stored?'Progress saves on this device.':'Browser saving is unavailable.')+btn('about','About')+resetButton)
 }
 function input(action){
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
@@ -821,11 +817,26 @@ function input(action){
  case 'sound':muted=!muted;try{localStorage.setItem(storage+'-mute',muted?'1':'0')}catch{}blip();showMenu();return;
  case 'recent':pastRuns();return;
  case 'passport':passport();return;
- case 'destination':setupWallet(a);return;
+ case 'destination':requestRun(a);return;
  case 'route':draft.seed=currentSeed();draft.campaign=a==='passport';draft.trip=draft.campaign?'cruise':a;newDialog(false,true);return;
- case 'practice':setupWallet(recent[i].trip||'cruise',recent[i]);return;
+ case 'practice':requestRun(recent[i].trip||'cruise',recent[i]);return;
  case 'random':$('seed').value=freshSeed();refreshDraft();return;
- case 'new':setupWallet();return;
+ case 'new':requestRun();return;
+ case 'abandon':
+  if(!panel.open)return;
+  if(a==='history')setupWallet(recent[b].trip||'cruise',recent[b]);
+  else setupWallet(a);
+  return;
+ case 'spin':spinCarousel(i);return;
+ case 'seat':turnCarousel(i);return;
+ case 'focus-card':{
+  const deck=activeCarousel();
+  if(deck?.dataset&&Number(deck.dataset.front)===i&&deck.classList.contains('shop-carousel')){
+   if(i===2&&canReveal(s))input('reveal');
+   else input('inspect-upgrade:'+i);
+  }else turnCarousel(i);
+  return;
+ }
  case 'mode':
   draft.seed=currentSeed();draft.mode=a;draft.cards=a==='custom'?s.starters.filter(c=>runCards(draft.pool).includes(c)):[];newDialog();return;
  case 'shuffle':draft.seed=currentSeed();draft.cards=shuffle(Math.random,runCards(draft.pool)).slice(0,3);newDialog(false,true);return;
@@ -833,7 +844,8 @@ function input(action){
   draft.seed=currentSeed();
   if(draft.mode==='draft'){
    if(!draft.seed||!starterOffers(draft.seed,draft.pool).includes(a))return;
-   draft.cards=[a];
+   turnCarousel(starterOffers(draft.seed,draft.pool).indexOf(a));
+   return;
   }else if(draft.cards.includes(a))draft.cards=draft.cards.filter(c=>c!==a);
   else if(draft.cards.length<3&&runCards(draft.pool).includes(a))draft.cards.push(a);
   newDialog(false,true);
@@ -969,14 +981,13 @@ function input(action){
  case 'hold':
   if(inGuide||!panel.open||s.phase!=='upgrade'||!has(s,'Concierge'))return;
   holdDeal(s,a==='none'?null:i);close();break;
- case 'finish':end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();return;
+ case 'finish':shopFront=1;end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();return;
  case 'reveal':{
   if(inGuide||!canReveal(s))return;
-  revealCard(s);save();render();
-  const revealed=app.querySelector('[data-upgrade="2"]');
-  revealed?.scrollIntoView?.({block:'nearest'});
-  revealed?.querySelector?.('button:not(:disabled):not(.compact-offer)')?.focus?.({preventScroll:true});
-  turnOffer(revealed);
+  revealCard(s);shopFront=2;save();render();
+  const revealed=app.querySelector('.shop-carousel [data-seat="2"]');
+  revealed?.focus?.({preventScroll:true});
+  turnOffer(revealed?.querySelector?.('.floating-card'));
   say('Revealed '+upgrades(s)[2].c);return;
  }
  case 'inspect-upgrade':{

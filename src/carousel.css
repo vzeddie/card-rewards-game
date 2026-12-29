@@ -1,0 +1,129 @@
+/* A single card counter for the draft and each between-week visit. */
+#panel:has(.draft-screen){width:min(770px,96vw);max-height:95dvh}
+#panel:has(.draft-screen) .dfoot{padding-block:10px max(13px,env(safe-area-inset-bottom))}
+#panel:has(.draft-screen) .dfoot .big{flex:2}
+#panel:has(.draft-screen)>.gutter{padding-block:12px}
+.draft-screen{gap:10px}
+.draft-screen h3{font-size:21px}
+.draft-screen>small{font-size:12px;text-align:center}
+.run-settings{padding:0 12px;background:var(--tint);border-radius:10px;overflow-wrap:anywhere}
+.run-settings summary{padding:10px 0;font-weight:700;font-size:14px;cursor:pointer;color:#44377a}
+.run-settings>.col{padding-bottom:14px}
+.run-settings input{width:100%;min-width:0}
+.carousel{min-width:0;container-type:inline-size;overflow:hidden;background:white;
+ border:var(--border);border-radius:16px;box-shadow:0 3px var(--ink);isolation:isolate}
+.orbit-window{position:relative;display:grid;align-items:center;height:clamp(178px,33cqw,278px);
+ overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+ background:radial-gradient(ellipse at 50% 108%,#a390ff 0%,#554398 35%,transparent 71%),
+ radial-gradient(ellipse at 50% 16%,#564996,#2d265d 60%,#191739);
+ border-bottom:var(--border)}
+.orbit-window:before,.orbit-window:after{content:"";position:absolute;pointer-events:none}
+.orbit-window:before{inset:0;background:radial-gradient(#fff5 1px,transparent 1.5px) 50% 0/10px 10px;
+ mask-image:linear-gradient(110deg,black,transparent 36%,transparent 64%,black)}
+.orbit-window:after{width:77%;height:28%;bottom:5%;left:11.5%;border:1px solid #ffdf9780;
+ border-radius:50%;box-shadow:0 0 0 7px #dccaff18,inset 0 0 0 5px #dccaff12;
+ background:radial-gradient(ellipse at center,#140e4299 12%,transparent 67%)}
+.orbit-track{position:relative;z-index:1;height:100%;display:grid;place-items:center;
+ perspective:150cqw;transform-style:preserve-3d;--radius:48cqw}
+.carousel .orbit-track .orbit-card{
+ grid-area:1/1;position:relative;display:block;width:min(40cqw,342px);aspect-ratio:1.6;
+ transform:translateZ(calc(-1 * var(--radius))) rotateY(calc(var(--turn) * 120deg))
+ translateZ(var(--radius)) rotateY(calc(var(--turn) * -120deg)) rotateY(calc(var(--side) * -21deg))
+ translateY(calc(var(--side) * var(--side) * -6%)) rotateZ(calc(var(--side) * 6deg));
+ transition:transform .56s cubic-bezier(.24,.75,.22,1);
+ border-radius:6% / 10%;box-shadow:none;background:none;filter:none;outline-offset:5px;
+ color:white;font-weight:400;padding:0;cursor:pointer}
+.orbit-window .orbit-card:is(:hover,:active):not(:disabled){filter:none;box-shadow:none}
+.orbit-card:focus-visible{outline-color:var(--yellow)}
+.floating-card{display:block;position:relative;height:100%;width:100%;border-radius:inherit;pointer-events:none;
+ filter:drop-shadow(0 12px 7px #130b3999);transition:filter .36s}
+.orbit-card[aria-pressed=false] .floating-card{filter:brightness(.76) saturate(.85) drop-shadow(0 9px 7px #100c32aa)}
+.orbit-card[aria-pressed=false]:is(:hover,:focus-visible) .floating-card{filter:brightness(.97) drop-shadow(0 9px 6px #0f092b77)}
+.orbit-card .plastic{width:100%;height:100%;min-height:0;gap:1px;text-align:left;padding:6% 7%;
+ border:1.5px solid #ffffffb8;border-radius:inherit;box-shadow:inset 0 1px 1px #ffffff70,inset 0 -3px 1px #1c12413b,0 3px #171238;
+ text-shadow:0 1px 2px #14103280;background-color:var(--color)}
+.orbit-card .plastic:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+ background:linear-gradient(112deg,transparent 28%,#fff1 34%,#fff5 41%,#fff1 43%,transparent 50%);
+ background-size:260% 100%;background-position:68% 0}
+.orbit-card .plastic .sticker{font-size:clamp(12px,1.85cqw,16px)}
+.orbit-card .plastic .ic,.orbit-card .plastic .sigheart{width:clamp(24px,4cqw,36px);height:auto}
+.orbit-card .plastic>b{font-size:clamp(22px,4.05cqw,36px);white-space:nowrap;display:block}
+.orbit-card .plastic .token{display:block;width:15%;height:auto;aspect-ratio:1.34;border:1px solid #7e5418;
+ background:linear-gradient(90deg,transparent 31%,#996733 32% 34%,transparent 35% 65%,#996733 66% 68%,transparent 69%),
+ linear-gradient(transparent 30%,#996733 31% 33%,transparent 34% 66%,#996733 67% 69%,transparent 70%),
+ linear-gradient(132deg,#ffe084,#fff3c7 42%,#e6a532 78%,#fada87);position:relative}
+.orbit-card .token:after{content:"";position:absolute;inset:22% 25%;background:#ffe7a0;border:1px solid #976226;border-radius:4px}
+.orbit-card .chip-row{gap:4%}
+.orbit-card .chip-row .ic{width:9%;color:#fffc}
+.orbit-card .mystery-face{display:grid;place-items:center;
+ background:repeating-linear-gradient(130deg,#fff1 0 2px,transparent 2px 9px),linear-gradient(130deg,#868b9c,#48495a)}
+.orbit-card .mystery-face:after{content:"";position:absolute;inset:6%;border:2px dashed #fff9;border-radius:10px}
+.orbit-card .mystery-face>b{font:900 clamp(60px,13cqw,108px)/1 DM,sans-serif;color:white;text-shadow:0 4px #303048}
+.owned-mark{position:absolute;top:42%;right:7%;transform:rotate(-7deg);background:#c5ffdd;
+ color:#15573e;border:2px dashed;border-radius:6px;padding:4px 8px;font-weight:700}
+.turn-arrow{position:absolute;z-index:2;top:calc(50% - 23px);width:46px;height:46px;
+ border-radius:50%;background:#fffbeb;padding:0;box-shadow:0 3px #141129}
+.turn-arrow .ic{stroke-width:3}
+.turn-arrow.turn-left{left:2%}
+.turn-arrow.turn-right{right:2%}
+.orbit-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#f4f2ff;border-bottom:1px solid var(--line)}
+.orbit-tabs .orbit-tab{display:flex;flex-wrap:wrap;align-content:center;min-height:44px;gap:2px 8px;
+ border-radius:0;min-width:0;font-size:16px;padding:7px 3px;color:#4a4565}
+.orbit-tabs .orbit-tab+.orbit-tab{border-left:1px solid var(--line)}
+.orbit-tabs .orbit-tab[aria-pressed=true]{color:var(--ink);background:#fff3b4;box-shadow:inset 0 -4px #ecb22c}
+.orbit-tab small{color:inherit;font-size:13px}
+.orbit-tab:focus-visible{outline-offset:-4px}
+.orbit-details{display:grid;grid-template-columns:minmax(0,1fr)}
+.orbit-info{display:flex;grid-area:1/1;gap:12px;align-items:center;padding:13px 18px;min-width:0}
+.orbit-info[hidden]{visibility:hidden;pointer-events:none;display:flex}
+.orbit-info .card-terms{padding:0;gap:3px;line-height:1.32;font-size:15px}
+.orbit-info .card-rate{font-size:16px}
+.orbit-info .card-perk{margin:0;padding:0;border:0}
+.orbit-info .tag{margin-bottom:6px}
+.orbit-action{display:grid;gap:6px;text-align:center}
+.orbit-action .big,.orbit-action .purchased{min-width:158px}
+.orbit-action small{font-size:12px}
+.orbit-info .big:disabled{opacity:.85;background:var(--tint)}
+@container (max-width:540px){
+ .orbit-window{height:clamp(158px,49cqw,235px)}
+ .orbit-track{--radius:58cqw;perspective:170cqw}
+ .carousel .orbit-track .orbit-card{width:59cqw}
+ .orbit-card .plastic>b{font-size:6cqw}
+ .orbit-card .plastic .sticker{font-size:3.2cqw}
+ .orbit-card .plastic .ic,.orbit-card .plastic .sigheart{width:6.6cqw}
+ .orbit-card .chip-row .ic{width:10%}
+ .orbit-card .mystery-face>b{font-size:18cqw}
+ .turn-arrow{width:42px;height:42px;top:auto;bottom:8%}
+ .turn-arrow.turn-left{left:1.2%}
+ .turn-arrow.turn-right{right:1.2%}
+ .orbit-tabs .orbit-tab{font-size:clamp(12px,3.9cqw,16px);flex-direction:column;flex-wrap:nowrap}
+ .orbit-tab small{font-size:12px}
+ .orbit-info{flex-direction:column;align-items:stretch;gap:8px;padding:12px}
+ .orbit-info .grow{flex:auto}
+ .orbit-info .card-terms,.orbit-info .card-rate{font-size:14px}
+ .orbit-action{gap:5px}
+ .owned-mark{font-size:12px;padding:3px}
+}
+@media(max-width:520px){
+ #panel:has(.draft-screen)>.gutter{padding:10px}
+ #panel:has(.draft-screen) .dfoot .big{font-size:14px}
+ .draft-screen>small{font-size:11px}
+ .draft-screen h3{font-size:18px}
+ .draft-modes button{min-height:41px;font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .orbit-card .floating-card{animation:card-float 7.8s ease-in-out infinite}
+ .orbit-card .plastic:before{animation:foil-light 7.8s ease-in-out infinite}
+ .orbit-card:nth-child(2) .floating-card,.orbit-card:nth-child(2) .plastic:before{animation-delay:-2.1s}
+ .orbit-card:nth-child(3) .floating-card,.orbit-card:nth-child(3) .plastic:before{animation-delay:-4.7s}
+ .orbit-info:not([hidden]) .card-terms{animation:terms-in .26s ease-out}
+ @keyframes card-float{
+  0%,100%{transform:perspective(800px) translateY(2%) rotateX(4deg) rotateY(-10deg) rotateZ(-1deg)}
+  50%{transform:perspective(800px) translateY(-2%) rotateX(-5deg) rotateY(10deg) rotateZ(1deg)}
+ }
+ @keyframes foil-light{0%,100%{background-position:99% 0}50%{background-position:2% 0}}
+ @keyframes terms-in{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+ .carousel .orbit-card,.floating-card{transition:none}
+}

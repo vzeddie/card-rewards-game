@@ -97,14 +97,14 @@ normal(`
  assert(preview(s).next.loyal.Orchard.spent);assert(!unlocked.includes('Harvest'));
  s=checkout(s).next;save();assert(unlocked.includes('Harvest'));
  assert(!runShops(s).includes('Harvest'));assert(!s.exclusive.Dividend);
- input('new');assert(draft.pool.includes('Harvest'));input('close');
+ input('new');assert.match(panel.innerHTML,/Abandon this run/);input('abandon:passport');assert(draft.pool.includes('Harvest'));input('close');
  input('replay');assert(!s.unlocks.length);
  s.week=4;s.points=TARGET;input('finish');assert(unlocked.includes('Pivot'));
- input('practice:0');assert(!draft.pool.length);
+ input('practice:0');assert.doesNotMatch(panel.innerHTML,/Abandon this run/);assert(!draft.pool.length);
 `);
 profile()(`
  assert(unlocked.includes('Dividend')&&unlocked.includes('Harvest')&&unlocked.includes('Pivot'));
- input('new');assert(draft.pool.includes('Pivot'));input('index:draft');
+ input('new');assert.doesNotMatch(panel.innerHTML,/Abandon this run/);assert(draft.pool.includes('Pivot'));input('index:draft');
  assert.match(app.innerHTML,/Pivot/);assert(!app.innerHTML.includes('Show all'));
  assert.doesNotMatch(app.innerHTML,/index-goal/);
  for(const c of pinnacle)assert(unlocked.includes(c)&&app.innerHTML.includes(c));
@@ -162,7 +162,7 @@ profile('?dev=1')(`
  s.points=tripOf(s).goal;s.week=4;input('finish');assert.match(app.innerHTML,/Passport complete/);
  assert.equal(recent.length,1);assert.match(ledger(),/Luxury Rail/);
  input('replay');assert.equal(s.trip,'cruise');assert(s.campaign);assert.equal(s.completed.length,0);
- input('new');input('mode:custom');input('route:island');input('start');
+ input('new');input('abandon:passport');input('mode:custom');input('route:island');input('start');
  assert(!s.campaign);assert.equal(s.trip,'island');input('reset-all');
 `);
 assert.deepEqual(data,new Map(other));

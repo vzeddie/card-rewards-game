@@ -101,6 +101,10 @@ Redeem loyalty at Orchard, Noodle Club, Evergreen, Cloudline or Byte Shop to ope
 
 ## One-card draft playtest
 
+**New Game (5 Trips)** asks before replacing an active run. You can cancel at the prompt or close the new game screen. Your old save stays intact until you start with a new wallet.
+
+Use the arrows, left and right keys, a horizontal swipe or a background card to turn the carousel. The center card is your choice. Open the seed row for a specific seed or a single trip. In the weekly shop, turn to the gray question mark and choose **Reveal card**. Revealing is free once per shop. Buying the revealed card is separate. Reduced motion keeps navigation instant.
+
 Choose one of three cards on any trip. The seed fixes the draft, while the market uses its own random stream. Custom Mode lets you choose three unlocked cards. Older three-card drafts replay in Custom Mode.
 
 Signature picks two partners once per seed from Orchard, Noodle Club, Evergreen, Cloudline and Byte Shop. Mirage tracks spending instead of stamps. You can see the pair before drafting or buying. Hearts mark eligible deals. Selling and reacquiring Signature keeps the pair. The tutorial, older saves and their replays keep Evergreen and Orchard.

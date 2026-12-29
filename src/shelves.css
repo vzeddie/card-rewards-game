@@ -220,7 +220,6 @@ button.week-loyal>span:last-child{margin-left:auto}
  .effects .punches .filled:last-of-type{animation:post-effect .3s .12s backwards}
  @keyframes deal-confirm{0%{transform:translateY(3px) scale(.96)}45%{transform:translateY(-2px) scale(1.03)}100%{transform:none}}
  [data-do=add]:enabled{animation:deal-confirm .28s ease-out}
- .mystery-slot:active:not(:disabled) .mystery-mark{transform:rotate(9deg) scale(.86)}
  @keyframes post-effect{
   from{transform:translateY(6px) scale(.8);opacity:.45}
   60%{transform:translateY(-2px) scale(1.06);opacity:1}
