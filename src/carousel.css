@@ -23,10 +23,11 @@
 .orbit-window:after{width:77%;height:28%;bottom:5%;left:11.5%;border:1px solid #ffdf9780;
  border-radius:50%;box-shadow:0 0 0 7px #dccaff18,inset 0 0 0 5px #dccaff12;
  background:radial-gradient(ellipse at center,#140e4299 12%,transparent 67%)}
-.orbit-track{position:relative;z-index:1;height:100%;display:grid;place-items:center;
+/* The track plane sits in front of both rear cards in 3D hit testing. */
+.orbit-track{position:relative;pointer-events:none;z-index:1;height:100%;display:grid;place-items:center;
  perspective:150cqw;transform-style:preserve-3d;--radius:48cqw}
 .carousel .orbit-track .orbit-card{
- grid-area:1/1;position:relative;display:block;width:min(40cqw,342px);aspect-ratio:1.6;
+ grid-area:1/1;position:relative;pointer-events:auto;display:block;width:min(40cqw,342px);aspect-ratio:1.6;
  transform:translateZ(calc(-1 * var(--radius))) rotateY(calc(var(--turn) * 120deg))
  translateZ(var(--radius)) rotateY(calc(var(--turn) * -120deg)) rotateY(calc(var(--side) * -21deg))
  translateY(calc(var(--side) * var(--side) * -6%)) rotateZ(calc(var(--side) * 6deg));
@@ -47,7 +48,9 @@
  background-size:260% 100%;background-position:68% 0}
 .orbit-card .plastic .sticker{font-size:clamp(12px,1.85cqw,16px)}
 .orbit-card .plastic .ic,.orbit-card .plastic .sigheart{width:clamp(24px,4cqw,36px);height:auto}
-.orbit-card .plastic>b{font-size:clamp(22px,4.05cqw,36px);white-space:nowrap;display:block}
+.orbit-card .plastic>b{font-size:clamp(22px,4.05cqw,36px);white-space:nowrap;display:flex}
+/* Slide the name to the exposed edge of the right-hand card. */
+.orbit-card .plastic:not(.mystery-face)>b:before{content:"";flex-grow:max(0,var(--side));transition:flex-grow .44s ease}
 .orbit-card .plastic .token{display:block;width:15%;height:auto;aspect-ratio:1.34;border:1px solid #7e5418;
  background:linear-gradient(90deg,transparent 31%,#996733 32% 34%,transparent 35% 65%,#996733 66% 68%,transparent 69%),
  linear-gradient(transparent 30%,#996733 31% 33%,transparent 34% 66%,#996733 67% 69%,transparent 70%),
@@ -55,9 +58,9 @@
 .orbit-card .token:after{content:"";position:absolute;inset:22% 25%;background:#ffe7a0;border:1px solid #976226;border-radius:4px}
 .orbit-card .chip-row{gap:4%}
 .orbit-card .chip-row .ic{width:9%;color:#fffc}
-.orbit-card .mystery-face{display:grid;place-items:center;
+.orbit-card .mystery-face{display:grid;place-content:center;place-items:center;padding:0;
  background:repeating-linear-gradient(130deg,#fff1 0 2px,transparent 2px 9px),linear-gradient(130deg,#868b9c,#48495a)}
-.orbit-card .mystery-face:after{content:"";position:absolute;inset:6%;border:2px dashed #fff9;border-radius:10px}
+.orbit-card .mystery-face:after{content:"";position:absolute;inset:6%;width:auto;height:auto;transform:none;background:none;border:2px dashed #fff9;border-radius:10px}
 .orbit-card .mystery-face>b{font:900 clamp(60px,13cqw,108px)/1 DM,sans-serif;color:white;text-shadow:0 4px #303048}
 .owned-mark{position:absolute;top:42%;right:7%;transform:rotate(-7deg);background:#c5ffdd;
  color:#15573e;border:2px dashed;border-radius:6px;padding:4px 8px;font-weight:700}
@@ -93,6 +96,7 @@
  .orbit-card .plastic .ic,.orbit-card .plastic .sigheart{width:6.6cqw}
  .orbit-card .chip-row .ic{width:10%}
  .orbit-card .mystery-face>b{font-size:18cqw}
+ .orbit-card[aria-pressed=false] .mystery-face>b{transform:translateX(calc(var(--side) * 56%))}
  .turn-arrow{width:42px;height:42px;top:auto;bottom:8%}
  .turn-arrow.turn-left{left:1.2%}
  .turn-arrow.turn-right{right:1.2%}
@@ -125,5 +129,5 @@
  @keyframes terms-in{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
 }
 @media(prefers-reduced-motion:reduce){
- .carousel .orbit-card,.floating-card{transition:none}
+ .carousel .orbit-track .orbit-card,.floating-card,.orbit-card .plastic:not(.mystery-face)>b:before{transition:none}
 }
