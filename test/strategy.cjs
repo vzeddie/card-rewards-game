@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const [destination='cruise',requested='pair',first='900000',n='200',width='16',prefix='']=process.argv.slice(2);
 const study=requested==='navigator',policy=study?'flex':requested;
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
-const {classicPool,cards,cats,loyaltyRule,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {classicPool,cards,cats,loyaltyRule,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
+const {classicPool,cards,cats,loyaltyRule,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,calendarBuy,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {classicPool,cards,cats,loyaltyRule,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,calendarBuy,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
 const TARGET=trips[destination].goal;
 assert(['solo','pair','wide','economy','flex','greedy','single','common','first','plain','noReveal','soloFirst','soloOnce','soloBare','soloNoBoost','soloGreedy','duo','soloNoRank','soloNoRaise','soloNoVoucher'].includes(policy));
 // Boundary: no seed, no RNG, no unseen calendar slots, no unheld card offers, no shop draw.
@@ -201,6 +201,12 @@ function run(seed,forced,method='hotels'){
   else pay(plan.lines);
   assert.equal(s.points,plan.points);assert.equal(s.credits,plan.credits);
   end(s);
+  function unlockWeeks(){
+   if(has(s,'Navigator'))for(const i of [2,3])if(!visible(s,i)){
+    calendarBuy(s,'reveal',i);actions.push('Unlock W'+(i+1));
+   }
+  }
+  unlockWeeks();
   if(method==='hotels'&&has(s,'Navigator')&&!s.navigatorUsed&&week<4){
    const cal=view(s).cal,k=cal.findIndex((p,i)=>i>=week&&p&&!p.locked&&p.cat!==2);
    if(k>=0){navigatorChoose(s,k,2);actions.push('Set W'+(k+1)+' Hotels')}
@@ -213,6 +219,7 @@ function run(seed,forced,method='hotels'){
     const offers=upgrades(s),[i,target]=shop(view(s),offers);
     if(i<0)break;
     const u=offers[i];buyUpgrade(s,i,target);
+    if(u.c==='Navigator')unlockWeeks();
     bought.push([u.c||u.t,target,i,u.fee,u.unit]);
     if(policy==='single'||policy==='soloOnce')break;
    }

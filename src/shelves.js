@@ -170,12 +170,19 @@ function dealWeek(){
 }
 function purchaseFeedback(action,key,arg){
  // The calendar can shrink after a reservation or grow after a reveal.
- const slot=action==='setpromo'?key:action==='commitcal'&&['lock','reveal'].includes(key)?arg:null;
+ const unlock=action==='buycal'&&key==='reveal';
+ const slot=action==='setpromo'?key:unlock||action==='commitcal'&&['lock','reveal'].includes(key)?arg:null;
  const band=slot===null?null:app.querySelector('.planner-week[data-week="'+slot+'"] .planner-band');
  const bounds=band?.getBoundingClientRect?.();
  if(bounds&&(bounds.top<90||bounds.bottom>window.innerHeight-100))band.scrollIntoView({block:'center',behavior:'instant'});
  if(!canAnimate())return;
- if(action==='buy'){
+ if(unlock){
+  band?.animate?.([
+   {transform:'perspective(480px) rotateX(-75deg)',filter:'brightness(1.6)'},
+   {transform:'perspective(480px) rotateX(9deg)',offset:.65},
+   {transform:'perspective(480px) rotateX(0deg)',filter:'brightness(1)'}
+  ],{duration:390,easing:'ease-out'});
+ }else if(action==='buy'){
   const offer=upgrades(s)[Number(key)];
   inkStamp(app.querySelector('[data-upgrade="'+key+'"] .purchased'));
   pressMark(app.querySelector('.bank .metric:'+(offer.unit==='credits'?'first':'last')+'-child'));

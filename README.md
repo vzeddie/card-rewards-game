@@ -161,7 +161,7 @@ Open **Week guide** in the market or cart to check the shared weekly promotion, 
 
 The calendar shows all four weeks. The promotions for weeks 3 and 4 stay hidden until those weeks start. Between weeks, use **Reveal** in either row to see its promotion early. Each reveal costs 500 CR on the cruise, 1,000 at the resort, 1,500 on World Tour, 2,000 on Luxury Rail and 2,500 on Private Island or any Endless Vacation. A revealed week stays visible through rerolls. The free weekly card reveal is separate.
 
-Between weeks, **Reserve** protects one visible future promotion per month from rerolls for 1,000 PT. Navigator reveals all four weeks and makes the reservation free, with the option to change the category while keeping the rate. Both choices use the same reservation, even after the reserved week ends.
+Between weeks, **Reserve** protects one visible future promotion per month from rerolls for 1,000 PT. With Navigator, tap **Unlock · FREE** on each hidden week in the calendar, even while shopping. Each unlocked week stays visible if you sell the card. Navigator also makes the reservation free, with the option to change the category while keeping the rate. Both choices use the same reservation, even after the reserved week ends.
 
 After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influence costs 1,500 PT once per break and lasts through every stop and Endless Vacation. Each category starts with one share. Each purchase adds three shares to the chosen category. After one Dining purchase, Dining has 4 of 8 shares (50%) and each other category has 1 of 8 (12.5%). These are per-draw chances. Hidden promotions redraw immediately. Visible ones keep their current result until rerolled. A new run resets all shares. Reroll costs 2,000 PT per use, up to twice per break, and redraws all unreserved future weeks. These actions close when shopping starts.
 
@@ -233,7 +233,7 @@ To inspect a local revision, copy `dist/index.html` to a separate file and run `
 
 - Pick a deal and choose one card to see the applicable rate, covered credits, active offers, progress and separate multipliers. The trip meter uses settled points. Pay to discover each payout and inspect the arithmetic in the receipt or ledger.
 - Build the sequence by adding purchases. Edit a payment in place to see which later claims would change. Remove any unpaid occurrence to release its stock, credits and voucher. The other purchases retain their order. Adding a removed deal again puts it last.
-- Navigator reveals the calendar and lets its holder change one future unreserved category per month. Confirming reserves the week for free and keeps the rate. Stock remains a surprise. Without Navigator a reservation costs 1,000 PT. Influence and rerolls cost 1,500 and 2,000 PT respectively for every wallet.
+- Navigator unlocks hidden weeks individually for free and lets its holder change one future unreserved category per month. Confirming reserves the week for free and keeps the rate. Stock remains a surprise. Without Navigator a reservation costs 1,000 PT. Influence and rerolls cost 1,500 and 2,000 PT respectively for every wallet.
 - Checkout shows stamp progress and pauses briefly when a reward becomes ready. Trio completion gets a dedicated marker. Skip, Escape or reduced motion lead to the scored receipt. The upgrade reminder lists optional credit costs. The selection appears when the week ends.
 
 The purchase scorer, rates, goals, fixed practice inventory and safety thresholds are unchanged. Existing v1 runs keep their cart and settled history. A missing Navigator flag still allows a free change if the card is held and no week is reserved. Replacing it cannot restore a spent choice. The ledger still explains past discounts, without refunds or new charges. The Everyday migration and separate practice replay still apply.
@@ -242,7 +242,7 @@ The purchase scorer, rates, goals, fixed practice inventory and safety threshold
 
 1. Find a heart on a 2,000 CR deal in practice. Choose Signature, check its rate and pay. Open the receipt to connect the rate to the points. Try Trio in week two and check which categories count.
 2. Jump to week three from a fresh practice month. Add Alpine cabin and Lagoon villa on Signature. Find the setup and claim before Pay. Preview Trio on the cabin, cancel and check the link again. Remove one stay and watch the tracker. With both original lines restored in order, Pay reveals 4,000 and 24,000 PT.
-3. Start a cruise with Navigator and finish week one. Compare the week-three rate before and after choosing another category. Verify the reservation in Calendar and the free entry in Ledger. Check whether the deals that arrive fit your plan.
+3. Start a cruise with Navigator and finish week one. Unlock week three in Calendar. Compare its rate before and after choosing another category. Verify the reservation in Calendar and the free entry in Ledger. Check whether the deals that arrive fit your plan.
 4. Draft Signature on seed `SIG22` to see Noodle Club and Byte Shop. Try `900080` for Cloudline and Byte Shop, or take Navigator in that same draft and follow the replay above. The older `916530` regression in `test/checkout.cjs` uses the original fixed partners.
 
 ### Pre-alpha 0.8 diagnostics
