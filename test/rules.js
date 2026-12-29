@@ -534,4 +534,94 @@ check('reveal once per shop, free to see, costs points to take, expires on advan
  }
  const practice=practiceStock(newRun('BAY',['Signature']));end(practice);assert.throws(()=>revealCard(practice));
 });
+check('Collection gates, independent family ladders and starter fixtures',()=>{
+ const seed='COLLECT',starter=newRun(seed);
+ eq(runCards(),names);eq(runShops(starter),baseShops);
+ eq(allNames.length,30);eq(allItems.length,25);eq(rewardIds.length,25);
+ assert.throws(()=>newRun(seed,['Pivot']));
+ assert(!validStarters(seed,['Pivot','Trio','Summit'],'custom'));
+ const wins={cruise:'Pivot',resort:'Patron',tour:'Relay'};
+ for(const [trip,reward] of Object.entries(wins)){
+  const s=newRun(seed,['Trio'],trip);s.points=trips[trip].goal;
+  eq(earnedRewards(s),[]);s.phase='done';eq(earnedRewards(s),[reward]);
+  eq(earnedRewards(starter,{[trip]:s.points}),[reward]);s.points--;eq(earnedRewards(s),[]);
+ }
+ const mixed=newRun(seed,families.map(f=>familyMembers[f][0]));
+ eq(earnedRewards(mixed).sort(),['Mosaic','Vault']);
+ const other=[...Object.values(wins),...earnedRewards(mixed)];
+ for(const f of families){
+  let pool=[],s;
+  for(const count of [2,3,5]){
+   if(count===5)pool.push(...other);
+   const held=runCards(pool).filter(c=>cards[c].family===f);
+   eq(held.length,count);
+   s=newRun(seed,held,'cruise','custom',pool);
+   const next=earnedRewards(s).filter(id=>cards[id]?.family===f&&!pool.includes(id));
+   eq(next.length,1);pool.push(...next);
+   assert(!runCards(s.unlocks).includes(next[0]));
+  }
+  s.wallet=s.wallet.slice(2);assert(familyComplete(s,f));
+  s.wallet.pop();assert(familyComplete(s,f));s.wallet.pop();assert(!familyComplete(s,f));
+ }
+});
+check('Pivot respects paid and pending purchases, keeps rates, offers and reservation',()=>{
+ const s=newRun('SWITCH',['Pivot','Seasonal','Navigator'],'tour','custom',['Pivot']);
+ const promo=s.cal[0],rate=promo.rate,next=(promo.cat+1)%5,stock=copy(s.deals),offers=copy(s.exclusive);
+ assert(!canPivot(newRun('SWITCH',['Navigator'])));
+ assert.throws(()=>redirectPromo(s,promo.cat));assert.throws(()=>redirectPromo(s,10));
+ s.cart=[line(0,'Pivot')];assert.throws(()=>redirectPromo(s,next));assert(!canPivot(checkout(s).next));s.cart=[];
+ redirectPromo(s,next);eq(promo.cat,next);eq(promo.rate,rate);eq(s.exclusive,offers);eq(s.deals,stock);
+ assert.throws(()=>redirectPromo(s,(next+1)%5));
+ navigatorChoose(s,1,(s.cal[1].cat+1)%5);eq(reservedWeek(s),1);
+ end(s);assert(!canPivot(s));advance(s);assert(canPivot(s));
+ redirectPromo(s,(s.cal[1].cat+1)%5);eq(reservedWeek(s),1);assert(s.navigatorUsed);
+});
+check('Loyalty redemption, guest stock, and repeatable expanded runs',()=>{
+ const s=newRun('GUEST',['Trio']);s.cart=Array(3).fill(line(1));
+ const stamped=checkout(s).next;eq(earnedRewards(stamped),[]);
+ stamped.cart=[line(0)];const paid=checkout(stamped).next;
+ eq(earnedRewards(paid),['Harvest']);eq(earnedRewards(stamped),[]);eq(runShops(paid),baseShops);
+ const seen=new Set(),drawn=new Set();
+ for(let i=0;i<120;i++){
+  const seed='INDEX'+i,offers=starterOffers(seed,rewardIds);
+  assert(starterOffers(seed).every(c=>names.includes(c)));
+  const x=newRun(seed,[offers[0]],'cruise','draft',rewardIds);
+  const visits={};
+  for(let w=1;w<=4;w++){
+   const guests=x.deals.filter(d=>branches[d.shop]);
+   eq(guests.length,3);eq(new Set(guests.map(d=>d.shop)).size,3);
+   for(const d of guests){
+    visits[d.shop]=(visits[d.shop]||0)+1;seen.add(d.id);
+    assert(Math.abs(d.price-additions.find(a=>a[0]===d.id)[3])<=100);
+    assert(transact(x,line(d.id,offers[0])).pts>0);
+   }
+   end(x);
+   if(w<4){revealCard(x);for(const u of upgrades(x))if(u.c)drawn.add(u.c);advance(x)}
+  }
+  for(const m in branches)assert(visits[m]>=2);
+ }
+ eq(seen.size,additions.length);eq(drawn.size,allNames.length);
+});
+check('Every unlocked points card has both a qualifying and a base purchase',()=>{
+ const cases={
+  Pocket:[500],Daybreak:[600],Mosaic:[700,{},['Seasonal','Signature','Dividend']],Keystone:[800,{},['Reserve','Trio']],
+  Echo:[600,{previous:{cat:0,id:0}}],Flux:[400,{converted:true}],Relay:[600,{previous:{cat:0,card:'Trio'}}],
+  Orbit:[600,{penultimate:0,previous:{cat:1}}],Scout:[600],Regular:[600,{},[],1],Patron:[600,{},[],3,true],
+  Jubilee:[600,{},[],3],Eclipse:[600],Afterglow:[600,{cap:2000}],Equinox:[600,{previous:{cat:2}}],
+  Crest:[600],Vista:[1500],Vault:[1200,{},['Trio','Crown','Summit','Signature']],Zenith:[2800]
+ };
+ eq(Object.keys(cases).sort(),Object.keys(specialRates).sort());
+ for(const [c,[price,u={},others=[],count=0,spent=false]] of Object.entries(cases)){
+  const s=newRun('RATES',[c,...others],'cruise','custom',rewardIds);
+  s.cal[0].cat=c==='Eclipse'?1:0;
+  s.deals[0]={id:0,shop:'Orchard',price,stock:c==='Crest'?1:3,cat:0,title:'Test'};
+  s.credits=price+450;Object.assign(s.u,u);s.loyal.Orchard={count,spent};
+  const bonus=preview(s,[line(0,c)]).rows[0];
+  eq(bonus.details[0][1],parseInt(cards[c].rate)*price);
+  const base=newRun('BASE',[c],'cruise','custom',rewardIds);base.cal[0].cat=0;
+  base.u.previous={cat:0,id:1,card:c};base.loyal.Orchard={count:c==='Scout'?1:0,spent:false};
+  base.deals[0]={...s.deals[0],price:700,stock:3};
+  eq(transact(base,line(0,c)).details[0][1],1400);
+ }
+});
 console.log(checked+' rule groups passed');

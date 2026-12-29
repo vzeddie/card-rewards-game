@@ -1,5 +1,5 @@
 // The tutorial has its own save slot and never posts a finish to the full game.
-let guide=practiceMonth(),inGuide=true,guideStored=true,priorPracticeCart=null;
+let guide=practiceMonth(),inGuide=!devBuild,guideStored=true,priorPracticeCart=null;
 try{
  const state=readStored(localStorage.getItem(guideKey));
  loadTableTips(state?.fieldTips);

@@ -208,7 +208,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   assert.equal(offerPosition([],c),-1);
  }
  assert.match(feeReminder(preview(s)),/600 cr/);
- input('catalog');for(const c of names)assert(popup().includes(cardTerms(c)));input('close');
+ input('tab:index');for(const c of names)assert(app.innerHTML.includes(cardTerms(c,undefined,null)));input('index-back');
  input('new');input('mode:custom');for(const c of names)assert(popup().includes(cardTerms(c,undefined,newRun(draft.seed))));input('close');
  for(const c of s.wallet)assert(showWallet().includes(cardSheet(c,s)));
  for(const offer of upgrades(s).filter(o=>o.c))assert(upgradeView().includes(cardSheet(offer.c,s)));

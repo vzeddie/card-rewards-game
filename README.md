@@ -2,15 +2,35 @@
 
 PerkMart is the fictional shop. The game title is open. This build asks whether ordering a small payment to set up a much larger one makes four weeks of deals worth replaying.
 
+## Index and unlocks
+
+Open **Index** from New run or the game menu. A fresh profile starts with 10 cards, 6 vendors and 15 items. The complete Index has 30 cards, 11 vendors and 25 items. It lists unlock hints, card rules and prices, loyalty goals, item price ranges and the four lower-cost variants.
+
+Draft and Custom Mode both earn rewards on this device. The tutorial has its own fixed pool. New unlocks enter future runs. Restart and recent-run replays use the pool from that month, so sharing a seed also requires matching the unlocks. Existing passport wins count. Reset Everything clears the current profile, including unlocks.
+
+| Family | Hold two | Hold three | Independent milestone | Hold five |
+| --- | --- | --- | --- | --- |
+| Foundation | Pocket | Daybreak | Mosaic for holding one card from every family | Keystone |
+| Cycle | Echo | Flux | Relay for winning World tour | Orbit |
+| Affinity | Scout | Regular | Patron for winning Resort week | Jubilee |
+| Solstice | Eclipse | Afterglow | Pivot for winning the 5-day cruise | Equinox |
+| Pinnacle | Crest | Vista | Vault for filling all five wallet slots | Zenith |
+
+Each wallet goal checks the cards held at the same time. Rewards survive later sales and losses. Pivot lets you inspect stock, then redirect the current promotion once per week before paying, with an empty cart. The rate, inventory, card offers and monthly reservation are preserved. Navigator still handles future promotions.
+
+Redeem loyalty at Orchard, Noodle Club, Evergreen, Cloudline or Byte Shop to open Harvest, Kiln, Harbor, Jetstream or Pixel respectively. Each guest vendor brings two possible items. Up to three guest stalls appear per week, with at least two visits per unlocked vendor over the month.
+
+[Developer save](https://vzeddie.github.io/card-rewards-game/?dev=1) opens a separate local profile. In the Index, **Show all** previews locked entries and **Unlock all** grants the full pool for new runs after confirmation. Unstamped local builds also use this profile.
+
 ## One-card draft playtest
 
-Choose one of three cards on any trip. The seed fixes the draft, while the market uses its own random stream. Custom Mode still lets you choose any three of the ten cards. Older three-card drafts replay in Custom Mode.
+Choose one of three cards on any trip. The seed fixes the draft, while the market uses its own random stream. Custom Mode lets you choose three unlocked cards. Older three-card drafts replay in Custom Mode.
 
 Signature picks two partners once per seed from Orchard, Noodle Club, Evergreen, Cloudline and Byte Shop. Mirage tracks spending instead of stamps. You can see the pair before drafting or buying. Hearts mark eligible deals. Selling and reacquiring Signature keeps the pair. The tutorial, older saves and their replays keep Evergreen and Orchard.
 
 After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Between weeks you can sell cards for **150 CR each** (25% of the 600 CR offer price). Drag a card out of the wallet, tap it and choose Sell, or use the shop’s Sell a card button on smaller screens. Review the impact on your next budget and confirm. Keep at least one card. A full-wallet replacement credits the same 150 CR toward the transaction, even if you pay points for the new card. Selling never refreshes the offers or unlocks a second purchase of the same offer.
 
-Card boost adds 1 PT per CR once per card per run. A sold or replaced card keeps its boost if you find it again. Family status requires both cards in the family. It can be upgraded again in later shops, pauses when the pair is split, and resumes when reunited. Locked offers stay in the shop and can become available if you buy a qualifying card there.
+Card boost adds 1 PT per CR once per card per run. A sold or replaced card keeps its boost if you find it again. Family status applies to every held card in the family while you have at least two. It can be upgraded again in later shops. Locked offers stay in the shop and can become available if you buy a qualifying card there.
 
 After weeks 1–3, tap the gray third slot to reveal one extra card in each shop. Unused reveals do not carry forward. The reveal is free and the card costs 4,000 PT to buy. Offers stay fixed through purchases and reloads. Check the upcoming promotion above the cards and the next week’s budget below the upgrades. That budget includes your remaining credits and next payday. Start the next week when finished.
 
@@ -150,6 +170,7 @@ For a first-time playtest, choose **Reset Everything** from **Weeks** in the tut
 - `node test/reset.cjs` checks the packaged game’s reset and cancellation paths with disposable saves.
 - `node test/run.cjs --simulate` samples 50 seeds per wallet per strategy.
 - src/game.js holds the rules. Keep changes in transact so preview and settlement agree. Weekly draws are seeded separately for inventory, fares, calendar and upgrades.
+- src/collection.js handles local unlocks, Index views and the Pivot picker.
 - src/ui.js renders the shop, wallet, calendar, payment steps and results. src/look.css holds the responsive styles. Original illustrations are in three embedded WebP files. Font licensing travels with the build.
 
 - `src/market-signals.js` connects offers and stamp cards to the projected purchases. `src/ordering.js` builds the sequential cart. `src/checkout.js` plays back settled rewards.

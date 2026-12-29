@@ -11,7 +11,7 @@ const licenses=fs.readdirSync('assets').filter(name=>/^OFL.*\.txt$/.test(name))
 const html=read('src/index.html')
  .replace('/*styles*/',()=>read('src/look.css')+'\n'+read('src/interactions.css')+'\n'+read('src/signals.css'))
  .replace('//engine',()=>require('./scripts/engine.cjs'))
- .replace('//view',()=>['brands','ui','market-signals','journeys','rewards','ordering','checkout','coach','guide'].map(name=>read('src/'+name+'.js')).join('\n'))
+ .replace('//view',()=>['brands','ui','market-signals','journeys','collection','rewards','ordering','checkout','coach','guide'].map(name=>read('src/'+name+'.js')).join('\n'))
  .replaceAll(/@@([\w.]+)/g,(_,file)=>data(file))
  .replace('<!--license-->',()=>licenses);
 fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.html',html);

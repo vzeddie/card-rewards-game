@@ -19,3 +19,12 @@ function merchantSign(m){
  const [color,path]=shops[m];
  return '<span class="shop-sign" style="--shop:'+color+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'+merchName(m)+'</span>';
 }
+
+Object.assign(shopStyles,{Harvest:'Foundation',Kiln:'Foundation',Harbor:'Affinity',Jetstream:'Solstice',Pixel:'Cycle'});
+Object.assign(shops,{
+ Harvest:['#287242','M12 22V9M12 9Q5 3 12 1Q19 3 12 9ZM12 14Q3 14 3 6Q12 6 12 14ZM12 19Q21 19 21 11Q12 11 12 19Z'],
+ Kiln:['#ae3822','M4 19Q0 10 10 4L9 10L16 2Q24 13 19 19ZM9 19Q7 15 13 12L15 19'],
+ Harbor:['#006688','M12 9a3 3 0 1 0 0-6 3 3 0 1 0 0 6v12M7 11h10M2 14q10 14 20 0m-4 0h4v4M2 18v-4h4'],
+ Jetstream:['#3855a5','M2 8h9Q17 8 15 3Q12 0 10 4M3 12h16Q24 11 21 7M6 16h9Q21 17 17 21Q14 23 12 20'],
+ Pixel:['#803eb0','M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z']
+});

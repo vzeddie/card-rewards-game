@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const [destination='cruise',requested='pair',first='900000',n='200',width='16',prefix='']=process.argv.slice(2);
 const study=requested==='navigator',policy=study?'flex':requested;
 const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
-const {cards,cats,merchants,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {cards,cats,merchants,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
+const {cards,cats,merchants,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}=new Function(game+'\nreturn {cards,cats,merchants,baseShops,upgradeTargets,canAffordUpgrade,newRun,end,advance,upgrades,checkout,convertPoints,navigatorChoose,visible,transact,value,trips,starterOffers,canReveal,revealCard,buyUpgrade}')();
 const TARGET=trips[destination].goal;
 assert(['solo','pair','wide','economy','flex','greedy','single','common','first','plain','noReveal','soloFirst','soloOnce','soloBare','soloNoBoost','soloGreedy','duo','soloNoRank','soloNoRaise','soloNoVoucher'].includes(policy));
 // Boundary: no seed, no RNG, no unseen calendar slots, no unheld card offers, no shop draw.
@@ -17,7 +17,7 @@ function view(s) {
    exclusive:Object.fromEntries(wallet.map(c=>[c,s.exclusive[c]]))};
 }
 const has=(s,c)=>s.wallet.includes(c);
-const shops=Object.keys(merchants);
+const shops=baseShops;
 // Only branch on this week's displayed deals. transact implements the visible arithmetic.
 function step(s,i,c){
  const deals=s.deals.slice(),d=deals[i]={...deals[i]},l=s.loyal[d.shop];

@@ -46,3 +46,74 @@ for(const menu of ['menu','learn:options']){
  assert.equal(boot().app.innerHTML,fresh);
 }
 console.log('Both reset paths, cancellation, unrelated data and first launch passed');
+
+// Simulate releases and the Pages developer link against the same browser.
+function profile(search=''){
+ const element={querySelector:()=>null,showModal(){this.open=true},close(){this.open=false}};
+ const elements={seed:{value:'INDEX'},app:{...element},panel:{...element},notice:{},'build-version':{textContent:'v1'}};
+ const document={getElementById:id=>elements[id],addEventListener(){},createTreeWalker:()=>({nextNode:()=>false})};
+ const window={location:{search,reload(){}},scrollTo(){},addEventListener(){}};
+ return runInNewContext(code+'\n(source)=>eval(source)',{localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
+}
+const normal=profile();
+normal(`
+ input('learn:exit');input('index:draft');
+ assert.match(app.innerHTML,/10\\/30/);assert.doesNotMatch(app.innerHTML,/Show all|Unlock all|Pivot/);
+ input('index-show');input('index-unlock');input('index-grant');assert(!unlocked.length);
+ input('index-page:Vendors');assert.match(app.innerHTML,/6\\/11/);assert(!app.innerHTML.includes('Harvest'));
+ input('index-page:Items');assert.match(app.innerHTML,/15\\/25/);assert.match(app.innerHTML,/Villa day pass/);
+ input('index-back');assert(panel.open);assert.equal(draft.seed,'INDEX');
+ s=newRun('EARN',['Trio','Reserve','Navigator']);goto('shop');
+ assert.deepEqual(unlocked,['Pocket']);
+ s.cart=Array(3).fill({id:1,card:'Trio'});s=checkout(s).next;save();
+ s.cart=[{id:0,card:'Trio'}];save();assert(!unlocked.includes('Harvest'));
+ assert(preview(s).next.loyal.Orchard.spent);assert(!unlocked.includes('Harvest'));
+ s=checkout(s).next;save();assert(unlocked.includes('Harvest'));
+ assert(!runShops(s).includes('Harvest'));assert(!s.exclusive.Pocket);
+ input('new');assert(draft.pool.includes('Harvest'));input('close');
+ input('replay');assert(!s.unlocks.length);
+ s.week=4;s.points=TARGET;input('finish');assert(unlocked.includes('Pivot'));
+ input('practice:0');assert(!draft.pool.length);
+`);
+profile()(`
+ assert(unlocked.includes('Pocket')&&unlocked.includes('Harvest')&&unlocked.includes('Pivot'));
+ input('new');assert(draft.pool.includes('Pivot'));input('index:draft');
+ assert.match(app.innerHTML,/Pivot/);assert(!app.innerHTML.includes('Show all'));
+`);
+const beforeDev=new Map(data);
+profile('?dev=1')(`
+ assert(devBuild);assert(!inGuide);assert.equal(unlocked.length,0);
+ input('index:draft');input('index-show');assert.match(app.innerHTML,/Pivot/);
+ assert.equal(unlocked.length,0);
+ input('index-page:Vendors');assert.match(app.innerHTML,/Harvest/);
+ input('index-page:Items');assert.match(app.innerHTML,/Smartwatch/);
+ input('index-unlock');input('close');assert.equal(unlocked.length,0);
+ input('index-unlock');input('index-grant');assert.deepEqual(unlocked,rewardIds);
+ input('index-back');input('mode:custom');assert.equal(draft.pool.length,25);
+ for(const c of [...draft.cards])input('select:'+c);
+ for(const c of ['Pivot','Navigator','Seasonal'])input('select:'+c);
+ input('start');assert(has(s,'Pivot'));assert.match(app.innerHTML,/Pivot · Redirect/);
+ const from=s.cal[0].cat,to=(from+1)%5;
+ input('pivot');input('pivot:'+to);input('close');assert.equal(s.cal[0].cat,from);
+ input('pivot');input('pivot:'+to);input('redirect:'+to);assert.equal(s.cal[0].cat,to);
+ assert(s.u.pivot);assert.equal(reservedWeek(s),-1);assert.match(ledger(),/Pivot redirect/);
+ assert.equal(new Set(allNames.map(color)).size,30);
+ assert.equal(new Set(allNames.map(c=>cardMarks[c])).size,30);
+ for(const c of allNames){
+  s=newRun('FULL',[c],'tour','custom',unlocked);
+  const guest=s.deals.find(d=>branches[d.shop]);
+  s.cart=[{id:guest.id,card:c}];
+  const cart=preview(s);
+  assert(![market(cart),showWallet(),cardRules(c,s),weeklyOffers(),panel.innerHTML].join('').includes('undefined'));
+  input('close');s=checkout(s).next;end(s);revealCard(s);
+  assert(!upgradeView().includes('undefined'));
+ }
+`);
+profile('?dev=1')(`
+ assert.equal(unlocked.length,25);assert(s.u.pivot);assert(has(s,'Pivot'));
+ input('reset-all');
+`);
+assert.deepEqual(data,beforeDev);
+profile()("input('reset-all')");
+assert.deepEqual(data,new Map(other));
+console.log('Index unlocks, previews, replay pools, developer isolation, Pivot and expanded UI passed');

@@ -53,7 +53,7 @@ function merchantPass(cart,m){
  '<b>'+caption+'</b><p>'+msg+'</p></div>';
 }
 function loyaltyBoard(cart,subset){
- const shopsShown=subset||Object.keys(merchants);
+ const shopsShown=subset||runShops(s);
  const items=shopsShown.map(m=>{
   const {state,count,line,caption}=merchantStatus(cart,m);
   const show=state==='attached'?'#'+(line+1):state==='ready'?'×2':state==='spent'?'Used':punches(m,count);
@@ -115,12 +115,13 @@ function weeklyOffers(fromCart=false){
    Signature:'4 PT/CR at '+partnerNames(x)+' · +1 stamp on the first eligible visit',
    Companion:'First loyalty reward on this card pays ×2.5',
    Seasonal:'5 PT/CR on '+cats[promo.cat]+' · Separate from the weekly bonus',
+   Pivot:'Redirect this week’s category once before buying. Keep the rate and your reservation.',
    Navigator:'See all promotions and change one with your reservation',
    Summit:'6 PT/CR on the first 2,500+ CR purchase, up to 4,000 CR',
    Crown:'Spend 500+ CR on two cards, then 3,000+ CR on Crown for ×1.5',
    Exchange:'Trade 10,000 PT once a week',
    Dividend:'+40% CR on a points exchange'
-  }[c];
+  }[c]||cards[c].rate;
   const progress=c==='Crown'&&!u.crown&&u.used.length>=2?'×1.5 ready':cardProgress(c,x);
   const setup=c==='Trio'&&!u.diverse?Object.keys(u.marks).map(i=>cats[i]):c==='Crown'&&!u.crown?u.used:[];
   const key={Trio:'diverse',Signature:'partner',Companion:'companion',Summit:'summit',Crown:'crown'}[c];
@@ -132,7 +133,7 @@ function weeklyOffers(fromCart=false){
    boostLines(c,x).map(t=>small(t)).join('')+
    '<div class="week-offer">'+row('First '+cats[cat]+' purchase · <b>+'+pts(amount)+'</b>',status?'<b>'+status+'</b>':btn('offer:'+cat,'Show deals','link'))+'</div></div>';
  }).join('');
- const shops=Object.keys(merchants).map(m=>{
+ const shops=runShops(s).map(m=>{
   const {caption,state,count,spent}=merchantStatus(cart,m);
   return row('<span class="row">'+merchantSign(m)+(spent?'':punches(m,count))+'</span>',caption,'week-loyal '+state);
  }).join('');
@@ -141,4 +142,31 @@ function weeklyOffers(fromCart=false){
   summary+'<h3>My card offers & effects</h3>'+small('Each first-purchase offer requires its own card. Base rate is 2 PT/CR unless shown.')+
   held+'<h3>Merchant loyalty</h3>'+small('Fill the target to double your next purchase. Once per merchant each month.')+
   '<div>'+shops+'</div>',fromCart?btn('cart','Back to cart','big yellow fit'):btn('close','Back to market','big yellow fit'));
+}
+
+// Each new card has a distinct mark, even in the compact payment strip.
+const collectionMarks={
+ Pocket:['#2c6955','M4 4h16v11l-8 6-8-6zM4 8h16M10 12h4'],
+ Daybreak:['#94630e','M3 17h18M6 17a6 6 0 0 1 12 0M12 3v4M3 6l3 3m15-3-3 3M6 21h12'],
+ Mosaic:['#006a82','M3 3h7v7H3zM14 14h7v7h-7zM14 3l7 7h-7zM3 21l7-7v7z'],
+ Keystone:['#41542c','M3 21v-7a9 9 0 1 1 18 0v7M8 21v-7a4 4 0 1 1 8 0v7M9 5l2 5m4-5-2 5'],
+ Echo:['#5145a3','M5 10a2 2 0 1 1 0 4 2 2 0 1 1 0-4M10 7q5 5 0 10M15 3q9 9 0 18'],
+ Flux:['#15538e','M14 2 4 14h7l-1 8 10-12h-7z'],
+ Relay:['#2b6381','M2 7h16l-4-4m4 4-4 4m8 6H6l4-4m-4 4 4 4'],
+ Orbit:['#2041a4','M5 12a7 7 0 1 1 14 0 7 7 0 1 1-14 0M5 12C-9 29 33 4 19 8'],
+ Scout:['#a33277','M12 21Q-2 9 12 2Q26 9 12 21M10 10a2 2 0 1 1 4 0 2 2 0 1 1-4 0'],
+ Regular:['#795494','M4 6h13v8Q11 24 4 14zM17 8q9-1 1 6M3 21h17'],
+ Patron:['#8f2d4d','M3 5q4-4 9 2 6-6 9-1 3 5-9 15Q0 11 3 5Z'],
+ Jubilee:['#652da4','M4 20l3-12 9 9zM13 10l7-7m-3 9 5-1M11 6l1-4'],
+ Eclipse:['#704493','M14 3a9 9 0 1 0 7 12A9 9 0 0 1 14 3Z'],
+ Afterglow:['#a74421','M2 12h20M5 12a7 7 0 0 1 14 0M5 16h14M9 20h6'],
+ Pivot:['#ad3d5f','M4 21V8l4 4m-4-4-3 4M4 19Q7 4 21 5L16 1m5 4-4 5'],
+ Equinox:['#904c09','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18v18M16 8v8'],
+ Crest:['#4a374d','M12 2l8 4v6q0 5-8 10-8-5-8-10V6zM8 12l3 3 5-6'],
+ Vista:['#3f4266','M3 4h18v16H3zM3 16l6-6 5 5 4-4 3 3M15 8h1'],
+ Vault:['#272654','M3 3h18v18H3zM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 5v3m0 8v3'],
+ Zenith:['#332344','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z']
+};
+for(const [c,[ink,path]] of Object.entries(collectionMarks)){
+ inks[c]=ink;cardMarks[c]=c;paths[c]=path;
 }
