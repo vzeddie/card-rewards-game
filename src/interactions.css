@@ -267,10 +267,8 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .orderline .lineactions .link{min-height:37px}
 .orderline small{line-height:1.8}
 .orderline .row:first-child>.thumb{grid-row:auto}
-.tripnote,.combo,.pass-entry{border:2px solid var(--ink);border-radius:13px;box-shadow:0 3px var(--ink);padding:12px 14px}
-.tripnote,.combo{background:#ddfff1}
-.tripnote{display:flex;align-items:center;gap:10px;margin:14px 0}
-.tripnote .ic{flex-shrink:0}
+.combo,.pass-entry{border:2px solid var(--ink);border-radius:13px;box-shadow:0 3px var(--ink);padding:12px 14px}
+.combo{background:#ddfff1}
 .combo p,.pass-entry p{margin:4px 0;font-size:15px;line-height:1.4}
 .pass-entry{background:#faf8ff}
 .itineraries{gap:7px}

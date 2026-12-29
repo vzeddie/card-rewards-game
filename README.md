@@ -4,13 +4,15 @@
 
 The default run is a 20-week campaign. Start with one card from a draft, or choose three in Custom Mode. **Single trip** keeps all five destinations independently playable. Existing single-trip saves still work.
 
-| Stop | Target | Rule |
-| --- | ---: | --- |
-| 5-day cruise | 150,000 PT | Standard market |
-| Resort week | 300,000 PT | +4,000 PT before each loyalty multiplier |
-| World tour | 345,000 PT | +2 PT/CR for switching both card and category within a week |
-| Luxury Rail Expedition | 390,000 PT | The first purchase in each distinct category that week gives 500, 1,000, 1,500, 2,000 then 5,000 PT |
-| Private Island Retreat | 570,000 PT | Mark one purchase VIP each week for ×2 after all other multipliers |
+| Stop | Target |
+| --- | ---: |
+| 5-day cruise | 150,000 PT |
+| Resort week | 300,000 PT |
+| World tour | 345,000 PT |
+| Luxury Rail Expedition | 390,000 PT |
+| Private Island Retreat | 570,000 PT |
+
+Scoring is the same on every trip, including Endless Vacation. The destination sets the target. Weekly promotions, card offers, merchant loyalty and vouchers work throughout the run. Existing receipts and balances keep previously earned points. Unpaid carts use the current scoring rules.
 
 Passport and Single trip use the same goals. Unfinished months use the current targets. Completed months and recent results keep their original targets.
 
@@ -20,14 +22,14 @@ Check the goal at the end of week 4, including any exchanges. Miss it and the ru
 
 Book Private Island at the end of a Passport to retire or continue with your build. A missed vacation ends the run and preserves the Passport win. Each new four-week month carries the ordinary Passport benefits and starts a new seeded market. The Passport records the furthest vacation reached and the furthest booked separately. Recent runs keep one entry for the whole campaign.
 
-| Vacation | Goal | Added rule |
-| --- | ---: | --- |
-| 6 | 600,000 PT | Keep weekly VIP and add Resort loyalty |
-| 7 | 650,000 PT | Add Rail category bonuses |
-| 8 | 720,000 PT | Add World Tour switches |
-| 9 | 810,000 PT | Keep all four rules |
-| 10 | 920,000 PT | Keep all four rules |
-| 11 | 1,050,000 PT | Keep all four rules |
+| Vacation | Goal |
+| --- | ---: |
+| 6 | 600,000 PT |
+| 7 | 650,000 PT |
+| 8 | 720,000 PT |
+| 9 | 810,000 PT |
+| 10 | 920,000 PT |
+| 11 | 1,050,000 PT |
 
 There is no final vacation. For vacation number V, the target is 570,000 + 10,000 × (V − 5) × (V − 3). Six illustrated destinations repeat in order.
 
@@ -63,9 +65,9 @@ The optional profile `booked` isolates the six Pinnacle cards and Pivot from a C
 
 Arguments are profile, policy, first numeric seed, count, beam width and optional trace. Use the matching profile when replaying. The trace records pay actions in order, upgrade slots numbered from zero, and optional exchanges, holds and redirects. Shops open after weeks 1–3. End week 4 to book or lose.
 
-The driver keeps the seed, hidden promotions, future inventory and unrevealed shop cards outside decisions. It reveals the free card before evaluating each shop. All proposed carts settle through the game and must reconcile with the ledger. The planner searches current stock, scores partial loyalty and retained credits heuristically and can make one midweek exchange. It puts one available voucher and the island VIP on the largest planned transaction. It does not optimize paid calendar changes, intentional standalone sales or future inventory.
+The driver keeps the seed, hidden promotions, future inventory and unrevealed shop cards outside decisions. It reveals the free card before evaluating each shop. All proposed carts settle through the game and must reconcile with the ledger. The planner searches current stock, scores partial loyalty and retained credits heuristically and can make one midweek exchange. It puts one available voucher on the largest planned transaction. It does not optimize paid calendar changes, intentional standalone sales or future inventory.
 
-The benchmark stops after Island. Only the wide policy buys Wallet Expansion. Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (starter family only), wide (broad wallet), economy (economic cards), noRank, noTrade, noBank, noRaise, noBoost, noVoucher, noPivot or noHold. The last eight change decisions without modifying rules. Use randomStart, second and third to force each displayed starter under the same shopping policy. Conditional results for later destinations exclude earlier losses. These policies measure achievable outcomes, not optimal play or human win rates.
+The benchmark stops after Island. The `earlyVoucher` policy uses adaptive decisions but considers buying vouchers from the first shop after Cruise instead of waiting for the third shop of each month. Only the wide policy buys Wallet Expansion. Compare adaptive with greedy (immediate PT/CR), solo (no card buys), family (starter family only), wide (broad wallet), economy (economic cards), noRank, noTrade, noBank, noRaise, noBoost, noVoucher, noPivot or noHold. The last eight change decisions without modifying rules. Use randomStart, second and third to force each displayed starter under the same shopping policy. Conditional results for later destinations exclude earlier losses. These policies measure achievable outcomes, not optimal play or human win rates.
 
 ## Index and unlocks
 
@@ -128,7 +130,7 @@ Run `node test/strategy.cjs tour solo 900000 200 16` for one line of JSON per ru
 - `solo` keeps the starter and buys perks. `soloOnce` limits it to one purchase per shop. `soloBare` skips all upgrades.
 - `pair` looks for family partners and premium cards up to three slots. `duo` only buys its starter’s partner.
 - `wide` fills the wallet and replaces low-priority cards. `economy` chases Higher payday, Exchange, Reserve and Dividend. `common` uses the economy shop with the standard opener.
-- `flex` buys perks and selected cards, favoring an early second card on Tour. `greedy` uses that same shop with immediate points per credit. `single` allows one purchase per shop.
+- `flex` buys perks and selected cards, using the same priorities on every trip. The legacy `plain` option now matches `flex`. `greedy` uses that same shop with immediate points per credit. `single` allows one purchase per shop.
 - `bash test/strategies.sh /path/to/output` reruns all 20 policies over three batches of 200 seeds for each trip with Node 24. The simulator sees draft options, current deals and prices, owned offers, and visible promotions. It values legal payment sequences using the game scorer. It does not consult unseen stock, future shops, or past results on the seed.
 - Run `node test/replay-strategies.cjs /path/to/output` to verify every recorded route against the game engine. Append `900005 tour flex` to print the ordered checkouts, exchanges and upgrade choices for one seed.
 
@@ -144,6 +146,8 @@ done
 node test/replay-strategies.cjs navigator-runs
 node test/replay-strategies.cjs navigator-runs 900080 cruise plan
 ```
+
+These historical results used the former destination bonuses and targets. Rerunning the commands above uses current scoring.
 
 | Wins out of 200 | Unused | Hotels | Planned | Higher-ranked alternative | Lower-ranked alternative |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -227,8 +231,8 @@ The player’s discovery is that a humble purchase can set up an extravagant one
 2. Pick a trip and draft a wallet or choose any three cards in Custom Mode. Spend four weekly paydays. Stock and offers vary by seed, never filtered for a win. The calendar shows partial information. Preserve CR for later stock or pay points to shape future offers.
 3. Browse one fake shop. Each item has its own illustration, each merchant has a distinct sign, a card carries its own color, name and family lettering. Keep business rules in consistent type. Read a price in CR, a rate in PT per CR, a flat award in PT, and a true multiplier with ×. Use the same language everywhere.
 4. Choose one card at a time. Top-down cart order determines which line gets each effect. Explain why an effect is active, reserved or unavailable at this point in the cart. Show the effects and reserve the payout for checkout. Settle only after Pay and animate the contribution of each bonus in sequence. Receipt, shop and ledger must agree.
-5. In a full run, pay again while stock and budget last. Exchange settled points for CR once a week. End the week for a new card, payday increase, family status, targeted boost, voucher or a pass. Preview the real fee and next payday before committing. Five slots maximum.
-6. Book at or above the goal after week 4. Preserve recent seeds, personal bests and a passport of trips. Change incentives with two optional destinations. Keep the main cruise free of those extra rules. New attempts start without permanent power. Reset includes all local progress.
+5. In a full run, pay again while stock and budget last. Exchange settled points for CR once a week. End the week for a new card, payday increase, family status, targeted boost, voucher or a pass. Preview the real fee and next payday before committing. Five slots to start, with one possible expansion.
+6. Book at or above the goal after week 4. Preserve recent seeds, personal bests and a passport of trips. Increase targets while keeping scoring consistent. New attempts start without permanent power. Reset includes all local progress.
 7. Playtest the transfer of learning. Can someone spot the same timing play in dining after learning it in hotels? Can they predict which purchase gets a multiplier before adding it? Do they change a plan when the destination changes? Evaluate these separately from win rate. Keep visuals and animation provisional.
 
 ## Run and change
@@ -251,7 +255,7 @@ For a first-time playtest, choose **Reset Everything** from **Weeks** in the tut
 
 ## Rules being tested
 
-A four-week draft starts with one card. Earn 150,000 points for Cruise, 300,000 for Resort week or 345,000 for World tour by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per run. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
+A four-week draft starts with one card. Earn 150,000 points for Cruise, 300,000 for Resort week or 345,000 for World tour by the end of week four. One transaction charges one card. Earlier payments can qualify the next one for a loyalty or sequencing reward. Merchant rewards can be redeemed once per merchant per month. Economic effects apply while the card is held. A player can check out more than once per week to reinvest points. Stock expires while credits, stamps and unused vouchers carry over.
 
 Provisional values include 5,000 base credits per week, +1,000 for Reserve, +1,500 per Higher payday upgrade, a 2,000-credit weekly promotion cap and once-weekly card offers. Calendar changes never guarantee the inventory. The prototype uses all ten cards from the start so players can test different combinations. No permanent power progression.
 

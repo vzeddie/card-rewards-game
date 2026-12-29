@@ -3,39 +3,31 @@ const TARGET=150000, PAY=5000, WEEKS=4, PROMO_CAP=2000;
 const cats=['Groceries','Dining','Hotels','Airfare','Electronics'];
 const money=x=>x.toLocaleString('en-US'), copy=x=>JSON.parse(JSON.stringify(x));
 const def=(family,tag,rate,...effects)=>({family,tag,rate,effects});
-// Each optional challenge adds one visible condition. Practice stays on the classic rules.
+// Destinations set targets and market seeds. Purchases score the same everywhere.
 const trips={
- cruise:{name:'5-day cruise',goal:TARGET,rule:'Book by the end of week 4. Stack card offers, weekly deals and merchant loyalty.'},
- resort:{name:'Resort week',goal:300000,rule:'Earn 4,000 extra pts on each loyalty reward before its multiplier. Once per merchant.'},
- tour:{name:'World tour',goal:345000,rule:'Change both card and category from the previous purchase this week for 2 extra pts per credit.'},
- rail:{name:'Luxury Rail Expedition',goal:390000,rule:'Visit different categories each week. Earn 500, 1,000, 1,500, 2,000 and 5,000 PT on the first purchase in each successive category.'},
- island:{name:'Private Island Retreat',goal:570000,rule:'Choose one VIP purchase per week before paying. Double its final points after all other bonuses.'}
+ cruise:{name:'5-day cruise',goal:TARGET},
+ resort:{name:'Resort week',goal:300000},
+ tour:{name:'World tour',goal:345000},
+ rail:{name:'Luxury Rail Expedition',goal:390000},
+ island:{name:'Private Island Retreat',goal:570000}
 };
 const itinerary=Object.keys(trips);
-const railRewards=[500,1000,1500,2000,5000];
 // Keep the original stream for standalone months and the first passport stop.
 const monthSeed=s=>s.vacation?s.seed+'/island/vac'+(s.vacation-5):
  s.campaign&&s.trip!=='cruise'?s.seed+'/'+s.trip:s.seed;
-const railActive=s=>s.trip==='rail'||s.vacation>=7;
-const tourActive=s=>s.trip==='tour'||s.vacation>=8;
-const resortActive=s=>s.trip==='resort'||s.vacation>=6;
 const walletCapacity=s=>s.expanded?6:5;
 const walletFull=s=>s.wallet.length>=walletCapacity(s);
 function vacationTrip(vacation){
  const n=vacation-5;
  // The first jump is 30k. Each subsequent jump grows by another 20k.
  const goal=trips.island.goal+10000*n*(n+2);
- const rule='One VIP purchase per week earns ×2. Loyalty redemptions add 4,000 PT before multiplying.'+
-  (vacation>=7?' Each new category this week earns a Rail bonus.':'')+
-  (vacation>=8?' Switch card and category together for +2 PT/CR.':'');
- return {name:'Vacation '+vacation,goal,rule,vacation};
+ return {name:'Vacation '+vacation,goal,vacation};
 }
 function tripOf(x){
  const trip=x.vacation?vacationTrip(x.vacation):trips[x.trip]||trips.cruise;
  // Completed months and history keep the target they were played against.
  return Number.isSafeInteger(x.finishedGoal)?{...trip,goal:x.finishedGoal}:trip;
 }
-const qualifiesTour=(s,c,cat)=>tourActive(s)&&!!s.u.last&&s.u.last.card!==c&&s.u.last.cat!==cat;
 const SEASON_CAP=2000;
 const trioPromo='Earn 6,000 PT for buying in 3 different categories with Trio. Once per month, no minimum spend.';
 const cards={
@@ -213,7 +205,6 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 const stampVendor=m=>!merchants[m].spend&&!merchants[m].bulk;
 const loyaltyFactor=m=>merchants[m].multiplier||2;
-const vipAvailable=s=>(s.trip==='island'||s.vacation>=6)&&!s.u.vip;
 function holdDeal(s,id){
  checkUpgradePhase(s);
  const d=s.deals.find(d=>d.id===id&&d.stock>0);
@@ -316,7 +307,7 @@ const findDeal=(s,id)=>s.deals.find(d=>d.id===id);
 function loyalty(s,m){return s.loyal[m]||{count:0,spent:false}}
 function transact(s,line){
  const d=findDeal(s,line.id),c=line.card,u=s.u,cal=s.cal[s.week-1];
- if(!d||!has(s,c)||d.stock<1||d.price>spendingPower(s)||(line.vip&&!vipAvailable(s))||s.phase!=='shop'||(line.v&&s.voucher<1))throw Error('Unavailable purchase');
+ if(!d||!has(s,c)||d.stock<1||d.price>spendingPower(s)||s.phase!=='shop'||(line.v&&s.voucher<1))throw Error('Unavailable purchase');
  const {cat,price:p,shop}=d, m=merchants[shop],l=loyalty(s,shop),featured=cat===cal.cat, f=cards[c].family;
  let details=[],sum=0;
  const add=(text,n)=>{sum+=n;details.push([text,n])},mult=(text,k)=>{sum=Math.round(sum*k);details.push([text,'×'+k])};
@@ -335,14 +326,6 @@ function transact(s,line){
   u.marks[cat]=true;
   if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
  }
- if(railActive(s)){
-  u.rail??=[];
-  if(!u.rail.includes(cat)){
-   u.rail.push(cat);add('Rail stop '+u.rail.length+' · '+cats[cat],railRewards[u.rail.length-1]);
-  }
- }
- if(qualifiesTour(s,c,cat))add('World tour · +2/cr',2*p);
- if(tourActive(s))u.last={card:c,cat};
  u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id};
  let note='',usedExtra=false;
  if(!l.spent){
@@ -352,7 +335,6 @@ function transact(s,line){
    l.count=Math.max(l.count,l.units[d.img]);
   }
   if(l.count>=m.goal){
-   if(resortActive(s))add('Resort week · guest bonus',4000);
    const plus=c==='Companion'&&!u.companion;
    mult(shop+' loyalty'+(plus?' + Companion':''),loyaltyFactor(shop)+(plus ? 0.5 : 0));if(plus)u.companion=true;
    l.spent=true;note=shop+' bonus redeemed';
@@ -376,7 +358,6 @@ function transact(s,line){
  }
  if(c==='Crown'&&p>=3000&&u.used.length>=2&&!u.crown){mult('Crown sequence',1.5);u.crown=true}
  if(line.v){mult('Gold voucher',1.5);s.voucher--}
- if(line.vip){mult('VIP purchase',2);u.vip=true}
  if(p>=500&&!u.used.includes(c))u.used.push(c);
  d.stock--;s.points+=sum;s.credits-=p;
  return {week:s.week,kind:d.title,shop,card:c,id:d.id,cr:-p,pts:sum,details,note,...(shared.length?{shared}:{}),

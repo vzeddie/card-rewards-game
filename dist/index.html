@@ -696,10 +696,8 @@ strong.card-mention,.card-word.lettering{font-weight:700}
 .orderline .lineactions .link{min-height:37px}
 .orderline small{line-height:1.8}
 .orderline .row:first-child>.thumb{grid-row:auto}
-.tripnote,.combo,.pass-entry{border:2px solid var(--ink);border-radius:13px;box-shadow:0 3px var(--ink);padding:12px 14px}
-.tripnote,.combo{background:#ddfff1}
-.tripnote{display:flex;align-items:center;gap:10px;margin:14px 0}
-.tripnote .ic{flex-shrink:0}
+.combo,.pass-entry{border:2px solid var(--ink);border-radius:13px;box-shadow:0 3px var(--ink);padding:12px 14px}
+.combo{background:#ddfff1}
 .combo p,.pass-entry p{margin:4px 0;font-size:15px;line-height:1.4}
 .pass-entry{background:#faf8ff}
 .itineraries{gap:7px}
@@ -2129,39 +2127,31 @@ const TARGET=150000, PAY=5000, WEEKS=4, PROMO_CAP=2000;
 const cats=['Groceries','Dining','Hotels','Airfare','Electronics'];
 const money=x=>x.toLocaleString('en-US'), copy=x=>JSON.parse(JSON.stringify(x));
 const def=(family,tag,rate,...effects)=>({family,tag,rate,effects});
-// Each optional challenge adds one visible condition. Practice stays on the classic rules.
+// Destinations set targets and market seeds. Purchases score the same everywhere.
 const trips={
- cruise:{name:'5-day cruise',goal:TARGET,rule:'Book by the end of week 4. Stack card offers, weekly deals and merchant loyalty.'},
- resort:{name:'Resort week',goal:300000,rule:'Earn 4,000 extra pts on each loyalty reward before its multiplier. Once per merchant.'},
- tour:{name:'World tour',goal:345000,rule:'Change both card and category from the previous purchase this week for 2 extra pts per credit.'},
- rail:{name:'Luxury Rail Expedition',goal:390000,rule:'Visit different categories each week. Earn 500, 1,000, 1,500, 2,000 and 5,000 PT on the first purchase in each successive category.'},
- island:{name:'Private Island Retreat',goal:570000,rule:'Choose one VIP purchase per week before paying. Double its final points after all other bonuses.'}
+ cruise:{name:'5-day cruise',goal:TARGET},
+ resort:{name:'Resort week',goal:300000},
+ tour:{name:'World tour',goal:345000},
+ rail:{name:'Luxury Rail Expedition',goal:390000},
+ island:{name:'Private Island Retreat',goal:570000}
 };
 const itinerary=Object.keys(trips);
-const railRewards=[500,1000,1500,2000,5000];
 // Keep the original stream for standalone months and the first passport stop.
 const monthSeed=s=>s.vacation?s.seed+'/island/vac'+(s.vacation-5):
  s.campaign&&s.trip!=='cruise'?s.seed+'/'+s.trip:s.seed;
-const railActive=s=>s.trip==='rail'||s.vacation>=7;
-const tourActive=s=>s.trip==='tour'||s.vacation>=8;
-const resortActive=s=>s.trip==='resort'||s.vacation>=6;
 const walletCapacity=s=>s.expanded?6:5;
 const walletFull=s=>s.wallet.length>=walletCapacity(s);
 function vacationTrip(vacation){
  const n=vacation-5;
  // The first jump is 30k. Each subsequent jump grows by another 20k.
  const goal=trips.island.goal+10000*n*(n+2);
- const rule='One VIP purchase per week earns ×2. Loyalty redemptions add 4,000 PT before multiplying.'+
-  (vacation>=7?' Each new category this week earns a Rail bonus.':'')+
-  (vacation>=8?' Switch card and category together for +2 PT/CR.':'');
- return {name:'Vacation '+vacation,goal,rule,vacation};
+ return {name:'Vacation '+vacation,goal,vacation};
 }
 function tripOf(x){
  const trip=x.vacation?vacationTrip(x.vacation):trips[x.trip]||trips.cruise;
  // Completed months and history keep the target they were played against.
  return Number.isSafeInteger(x.finishedGoal)?{...trip,goal:x.finishedGoal}:trip;
 }
-const qualifiesTour=(s,c,cat)=>tourActive(s)&&!!s.u.last&&s.u.last.card!==c&&s.u.last.cat!==cat;
 const SEASON_CAP=2000;
 const trioPromo='Earn 6,000 PT for buying in 3 different categories with Trio. Once per month, no minimum spend.';
 const cards={
@@ -2339,7 +2329,6 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 const stampVendor=m=>!merchants[m].spend&&!merchants[m].bulk;
 const loyaltyFactor=m=>merchants[m].multiplier||2;
-const vipAvailable=s=>(s.trip==='island'||s.vacation>=6)&&!s.u.vip;
 function holdDeal(s,id){
  checkUpgradePhase(s);
  const d=s.deals.find(d=>d.id===id&&d.stock>0);
@@ -2442,7 +2431,7 @@ const findDeal=(s,id)=>s.deals.find(d=>d.id===id);
 function loyalty(s,m){return s.loyal[m]||{count:0,spent:false}}
 function transact(s,line){
  const d=findDeal(s,line.id),c=line.card,u=s.u,cal=s.cal[s.week-1];
- if(!d||!has(s,c)||d.stock<1||d.price>spendingPower(s)||(line.vip&&!vipAvailable(s))||s.phase!=='shop'||(line.v&&s.voucher<1))throw Error('Unavailable purchase');
+ if(!d||!has(s,c)||d.stock<1||d.price>spendingPower(s)||s.phase!=='shop'||(line.v&&s.voucher<1))throw Error('Unavailable purchase');
  const {cat,price:p,shop}=d, m=merchants[shop],l=loyalty(s,shop),featured=cat===cal.cat, f=cards[c].family;
  let details=[],sum=0;
  const add=(text,n)=>{sum+=n;details.push([text,n])},mult=(text,k)=>{sum=Math.round(sum*k);details.push([text,'×'+k])};
@@ -2461,14 +2450,6 @@ function transact(s,line){
   u.marks[cat]=true;
   if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
  }
- if(railActive(s)){
-  u.rail??=[];
-  if(!u.rail.includes(cat)){
-   u.rail.push(cat);add('Rail stop '+u.rail.length+' · '+cats[cat],railRewards[u.rail.length-1]);
-  }
- }
- if(qualifiesTour(s,c,cat))add('World tour · +2/cr',2*p);
- if(tourActive(s))u.last={card:c,cat};
  u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id};
  let note='',usedExtra=false;
  if(!l.spent){
@@ -2478,7 +2459,6 @@ function transact(s,line){
    l.count=Math.max(l.count,l.units[d.img]);
   }
   if(l.count>=m.goal){
-   if(resortActive(s))add('Resort week · guest bonus',4000);
    const plus=c==='Companion'&&!u.companion;
    mult(shop+' loyalty'+(plus?' + Companion':''),loyaltyFactor(shop)+(plus ? 0.5 : 0));if(plus)u.companion=true;
    l.spent=true;note=shop+' bonus redeemed';
@@ -2502,7 +2482,6 @@ function transact(s,line){
  }
  if(c==='Crown'&&p>=3000&&u.used.length>=2&&!u.crown){mult('Crown sequence',1.5);u.crown=true}
  if(line.v){mult('Gold voucher',1.5);s.voucher--}
- if(line.vip){mult('VIP purchase',2);u.vip=true}
  if(p>=500&&!u.used.includes(c))u.used.push(c);
  d.stock--;s.points+=sum;s.credits-=p;
  return {week:s.week,kind:d.title,shop,card:c,id:d.id,cr:-p,pts:sum,details,note,...(shared.length?{shared}:{}),
@@ -3041,6 +3020,13 @@ function readStored(raw){
  return d;
 }
 function upgradePool(run){
+ // Old receipts keep their settled values. Pending items use current scoring.
+ if(run?.u){
+  delete run.u.vip;
+  delete run.u.rail;
+  delete run.u.last;
+  for(const line of run.cart||[])delete line.vip;
+ }
  // Saves predating the new targets had no goal field, including runs
  // waiting at a booked stop for the player to press Continue.
  if(run?.phase==='done'||Array.isArray(run?.totals)){
@@ -3156,7 +3142,7 @@ function nav(mobile=false){
 const progress=(val,max)=>'<div class="progress" role="progressbar" aria-label="Trip points" aria-valuenow="'+Math.min(max,val)+'" aria-valuemin="0" aria-valuemax="'+max+'"><div style="width:'+Math.min(100,val/max*100)+'%"></div></div>';
 function hero(){
  const dest=tripOf(s);
- return passportStrip(s)+'<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+tripHint(preview(s).next)
+ return passportStrip(s)+'<div class="hero '+(s.trip==='resort'?'escape':'')+'">'+(s.vacation?vacationArt(s.vacation,'vista'):'')+'<div class="objective"><div class="row"><span class="week">Week '+s.week+' / 4</span><span class="display">Monthly goal</span></div><h1>'+dest.name+'</h1><div class="tracklabel"><b>'+money(s.points)+'</b> / '+pts(dest.goal)+'</div>'+progress(s.points,dest.goal)+'</div></div>'+overdraftHint(s)
 }
 const section=(text,other='')=>'<div class="section spread"><h2>'+text+'</h2>'+other+'</div>';
 // Use the same cart-aware status for a peek, a single card and the full grid.
@@ -3646,9 +3632,9 @@ function render(top=false){
  markCurrencies(app);if(top)window.scrollTo(0,0)
 }
 function help(){
- dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. '+tripOf(s).rule+' You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
+ dialog('How to play','<div class="help col"><h3>Book your trip</h3><p>Finish week 4 with '+pts(tripOf(s).goal)+' for '+tripOf(s).name+'. You get 5,000 credits each week plus perks. Unspent credits carry over.</p>'+
  '<h3>Build your wallet</h3><p>Pick one of three cards to start. Build your wallet between weeks or invest in your starter. Drag a card out of your wallet between weeks or tap it to sell for '+cr(SALE_PRICE)+'. Keep at least one card. At capacity, a replacement includes the same sale credit. After World Tour, a rare Wallet Expansion can open a sixth slot for 20,000 PT until the run ends. Custom Mode lets you pick any three. After each of weeks 1–3, reveal one extra card for free. It costs 4,000 PT to buy.</p>'+
- '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 combines VIP and Resort loyalty. Vacation 7 adds Rail bonuses. Vacation 8 and beyond also reward World Tour switches. Each new goal increases by 20,000 PT more than the last increase.</p>'+
+ '<h3>Travel the Passport</h3><p>Win all five stops in order. Finish week 4 above or at the goal. Your credits, wallet, boosts, family status and vouchers carry over. New stops reset points, loyalty, payday raises and monthly effects. Unlocks join your next run.</p><h3>Endless Vacation</h3><p>After booking all five trips, retire or keep going for a personal best. Vacation 6 starts at 600,000 PT. Each new goal increases by 20,000 PT more than the last increase.</p>'+
  '<h3>Upgrade your cards</h3><p>Each card can get Card boost once per run. Family status applies to every card in the family while you hold at least two.</p>'+
  '<h3>Choose a card</h3><p>Tap a deal, then a card. Only the selected card earns points. A rate of 4 pts/cr means 4 points per credit. Signature draws two stamp merchants for the month. Look for hearts on their deals.</p>'+
  '<h3>Earn bonus points</h3><p>A +2 promo adds 2 points per credit to the card rate. A card that earns 3 pts per credit earns 5 points per credit during that promo. Only the first 2,000 credits in the weekly promotion category qualify each week, across all cards.</p>'+
@@ -3706,7 +3692,7 @@ function input(action){
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
  let [k,a,b]=action.split(':'),i=Number(a);
- if(['add','choose','voucher','vip'].includes(k)){
+ if(['add','choose','voucher'].includes(k)){
   if(!queued||!panel.open)return;
   const state=inGuide?practiceModel(guide).s:s;
   if(inGuide?!['shop','cart'].includes(guide.stage):locked())return;
@@ -3791,13 +3777,10 @@ function input(action){
  case 'item':dealModal(i);return;
  case 'edit':if(!inGuide&&!locked()&&s.cart[i]&&String(i)===a)dealModal(s.cart[i].id,i);return;
  case 'choose':queued.card=a;dealModal(queued.id,queued.i,true);return;
- case 'vip':
-  if(inGuide||!vipAvailable(s)||s.cart.some((line,j)=>line.vip&&j!==queued.i))return;
-  queued.vip=!queued.vip;dealModal(queued.id,queued.i,true);return;
  case 'voucher':queued.v=!queued.v;dealModal(queued.id,queued.i,true);return;
  case 'add':{
   let {id,card,v,i:pos}=queued;
-  const payment={id,card,v,...(queued.vip?{vip:true}:{})};
+  const payment={id,card,v};
   if(!card)return;
   if(inGuide){learn('add',id+'.'+pos+'.'+card);return}
   let lines=s.cart.slice();
@@ -4016,12 +3999,10 @@ function weeklyOffers(fromCart=false){
  const cart=preview(s),x=cart.next,u=x.u,promo=x.cal[x.week-1];
  const left=PROMO_CAP-u.cap;
  const meter=(value,max)=>'<meter min="0" max="'+max+'" value="'+value+'" aria-label="Bonus credits remaining"></meter>';
- const last=u.last;
- const trip=x.vacation?tripOf(x).rule+' '+vacationStatus(x):x.trip==='tour'&&last?'Switch from '+last.card+' AND '+cats[last.cat]+' on your next purchase for +2 PT/CR.':x.trip==='cruise'?'Reach '+pts(tripOf(x).goal)+' by the end of week 4.':tripOf(x).rule;
  const summary='<div class="week-summary">'+
   row('<b>'+cats[promo.cat]+' week · +'+promo.rate+' PT/CR</b>',btn('offer:'+promo.cat,'Show deals','link'))+
   meter(left,PROMO_CAP)+small(cr(left)+' of '+cr(PROMO_CAP)+' left across all cards')+
-  '<p><b>'+tripOf(x).name+'</b> · '+trip+'</p>'+
+  '<p><b>'+tripOf(x).name+'</b> · '+pts(tripOf(x).goal)+' by the end of week 4</p>'+
   (x.voucher?small('Gold voucher ×1.5 · '+x.voucher+' available'):'')+'</div>';
  const held=x.wallet.map(c=>{
   const {cat,pts:amount}=x.exclusive[c],available=x.deals.some(d=>d.cat===cat&&d.stock);
@@ -4123,7 +4104,7 @@ function passport(){
  (records.furthest?'<div class="ticket"><b>Endless Vacation</b>'+row('Furthest reached','Vacation '+records.furthest)+
   row('Furthest booked',records.cleared?'Vacation '+records.cleared:'Private Island')+'</div>':'')+
  routes.map(k=>'<div class="pass-entry col">'+row(routeLine(k),records[k]>=trips[k].goal?tag(ic('check')+' Booked','minty'):ic('gem'))+
- '<p>'+trips[k].rule+'</p>'+row('Personal best',records[k]!=null?pts(records[k]):'No runs yet')+
+ row('Personal best',records[k]!=null?pts(records[k]):'No runs yet')+
  btn('destination:'+k,'Plan this trip','fit')+'</div>').join(''),btn('close','Done','big yellow fit'))
 }
 function passportStrip(x){
@@ -4144,7 +4125,7 @@ function draftRoutes(){
  (full?passportStrip({campaign:true,trip:'cruise',completed:[]})+
   small('Four weeks per stop. Keep your wallet, boosts, family status, vouchers and credits. Points and payday raises reset. Miss a goal and the run ends.'):
   '<div class="col itineraries">'+routes.map(k=>btn('route:'+k,routeLine(k)+(k===draft.trip?ic('check'):ic('plus')),'triprow '+(k===draft.trip?'chosen':''))).join('')+
-  small(trips[draft.trip].rule)+'</div>');
+  small('Reach the target by the end of week 4.')+'</div>');
 }
 const vacationViews=['Overwater bungalows','Alpine railway','Cherry blossom season','Northern lights','Orbital hotel','Lunar resort'];
 function vacationArt(v,style=''){
@@ -4152,21 +4133,8 @@ function vacationArt(v,style=''){
  return '<div class="vacation-art '+style+'" role="img" aria-label="'+vacationViews[i]+
   '" style="--vx:'+(i%2?-75:-25)+'%;--vy:'+(-(Math.floor(i/2)+.5)*100/3)+'%"></div>';
 }
-function vacationStatus(x){
- const stops=x.u.rail?.length||0,last=x.u.last;
- const labels=[x.u.vip?'VIP '+(s.u.vip?'used':'in cart'):'VIP available'];
- if(railActive(x))labels.push(stops===5?'All Rail stops reached':'Next new category +'+pts(railRewards[stops]));
- if(tourActive(x)&&last)labels.push('Switch from '+last.card+' and '+cats[last.cat]);
- return labels.join(' · ');
-}
-function tripHint(x){
- const last=x.u.last,rail=x.u.rail||[];
- const credit=has(x,'Overdraft')?small('Overdraft · '+cr(spendingPower(x))+' available including credit. Negative balances reduce your next payday.'):'';
- if(!x.trip||x.trip==='cruise')return credit;
- const detail=x.vacation?vacationStatus(x):x.trip==='tour'?(last?'Last in order · '+last.card+' on '+cats[last.cat]:'The first purchase starts the sequence.'):
-  x.trip==='rail'?(rail.length===5?'All five stops reached':pts(railRewards[rail.length])+' next · '+cats.filter((_,i)=>!rail.includes(i)).join(' / ')):
-  x.trip==='island'?(x.u.vip?'VIP '+(s.u.vip?'used':'in cart'):'VIP available · Select when choosing a card'):'';
- return '<div class="tripnote">'+ic('gem')+'<div>'+tripOf(x).rule+(detail?small(detail):'')+'</div></div>'+credit;
+function overdraftHint(x){
+ return has(x,'Overdraft')?small('Overdraft · '+cr(spendingPower(preview(x).next))+' available including credit. Negative balances reduce your next payday.'):'';
 }
 function connection(){
  const next=nextStop(s);
@@ -4179,13 +4147,13 @@ function connection(){
   return '<div class="connection col endless">'+headline+
    vacationArt(dest.vacation,'postcard')+
    '<h3>Endless Vacation · '+dest.name+'</h3>'+row('Next goal','<b>'+pts(dest.goal)+'</b>')+
-   '<p>'+dest.rule+'</p>'+row('Week 1 with payday',cr(s.credits+income({...s,raise:0})))+
+   row('Week 1 with payday',cr(s.credits+income({...s,raise:0})))+
    small('Keep your wallet and upgrades. Points reset. Your Passport win is safe even if you miss a later goal.')+
    btn('vacation','Continue to '+dest.name,'yellow big fit')+btn('retire','Retire with your win','fit')+'</div>';
  }
  if(!next)return '<div class="ticket"><b>'+(booked(s)?'Passport complete · 5 of 5':s.completed.length+' of 5 trips booked')+'</b></div>';
  const pay=income({...s,raise:0});
- return '<div class="connection col"><h3>Next stop · '+trips[next].name+'</h3><p>'+trips[next].rule+'</p>'+
+ return '<div class="connection col"><h3>Next stop · '+trips[next].name+'</h3>'+
   row('New goal',pts(trips[next].goal))+row('Credits carried',cr(s.credits))+row('Week 1 with payday',cr(s.credits+pay))+
   small('Your cards, boosts, family status and vouchers travel with you. Points, loyalty, raises and the calendar reset.')+
   btn('continue','Continue to '+trips[next].name,'mint big fit')+'</div>';
@@ -4213,7 +4181,7 @@ function receiptStory(x){
  const hit=combos.find(i=>i.gain>0);
  if(!hit)return '';
  const {r,j,gain}=hit,source=x.rows.slice(0,j).findLast(a=>a.shop===r.shop&&a.note.includes('next purchase'));
- const who=r.details.filter(([,v])=>typeof v==='string').map(([k,v])=>k.includes(' loyalty')?v+' '+merchName(r.shop)+' loyalty':k.includes('Crown')?'Crown':k==='VIP purchase'?'VIP ×2':'your voucher');
+ const who=r.details.filter(([,v])=>typeof v==='string').map(([k,v])=>k.includes(' loyalty')?v+' '+merchName(r.shop)+' loyalty':k.includes('Crown')?'Crown':k==='Gold voucher'?'your voucher':k+' '+v);
  const prep=source?'<b>'+source.kind+'</b> filled the '+merchName(r.shop)+(merchants[r.shop].spend?' spending goal. ':' stamp card. '):'';
  return '<div class="combo"><b>'+ic('gem')+' '+r.kind+'</b><p>'+prep+who.join(' and ').replace(/^your/,'Your')+' added '+pts(gain)+' to this purchase.</p></div>';
 }
@@ -4434,7 +4402,7 @@ function paymentOffer(d,prior,receipt){
 }
 function dealModal(id,i=-1,again=false){
  const state=inGuide?practiceModel(guide).s:s;
- if(!again)queued={id,i,card:null,v:i>=0&&state.cart[i].v,...(i>=0&&state.cart[i].vip?{vip:true}:{})};
+ if(!again)queued={id,i,card:null,v:i>=0&&state.cart[i].v};
  const d=findDeal(state,id),list=state.cart.slice(),pos=i<0?list.length:i;
  const prior=preview(state,list.slice(0,pos)).next;
  if(i>=0)list.splice(i,1);
@@ -4453,7 +4421,6 @@ function dealModal(id,i=-1,again=false){
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&d.price>available.credits?small('Overdraft · '+cr(d.price-available.credits)+' owed at next payday'):'')+
-  (vipAvailable(state)&&!list.some(line=>line.vip)?btn('vip',ic('gem')+(queued.vip?'VIP applied · Remove':'VIP purchase · ×2'),queued.vip?'mint':'yellow'):'')+
   (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
   (r?effectPreview(r,prior,after)+(i>=0?changedAssignments(state,queued):'')+rules:''),
   btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',i<0?'Add to cart':'Update cart','yellow big',!can||!r),again);
@@ -4479,8 +4446,6 @@ function effectTerms(r){
    terms.push(value+' '+(key.includes(' loyalty')?merchName(r.shop)+' loyalty'+(key.includes('Companion')?' + Companion':''):key));
   }else if(key.includes('exclusive'))terms.push(offerSeal(r.card,'Weekly offer'));
   else if(key.includes('three categories'))terms.push('Trio bonus unlocked');
-  else if(key.startsWith('Rail stop'))terms.push(key+' +'+pts(value));
-  else if(key.startsWith('Resort week'))terms.push('Resort guest bonus');
   else if(key.includes('week ·'))terms.push(key.replace(' on ',' PT/CR on ')+' CR');
   else if(key.endsWith('/cr'))terms.push(key.replace(' mod ·',' boost ·').replace('/cr',' PT/CR'));
  }
@@ -4509,7 +4474,6 @@ function progressClues(r,prior,after){
   if(c===card&&a[key])used(label,settled.u[key]);
  }
  if(c==='Signature'&&partner(prior,r.shop)&&a.partner&&!r.stamps.spent)used('Extra stamp',settled.u.partner);
- if(tourActive(prior)&&a.last&&!qualifiesTour(prior,c,cat))notes.push('World tour needs a different card and category from '+a.last.card+' on '+cats[a.last.cat]+'.');
  return notes;
 }
 function effectPreview(r,prior,after){
@@ -4544,8 +4508,6 @@ function cartClues(r,rows,prior,after){
  if(offerLine(r))why.push('First matching purchase on '+r.card+' this week.');
  if(r.stamps.extra)why.push('This uses Signature’s extra stamp this week.');
  if(r.details.some(([k])=>k==='Crown sequence'))why.push('Two cards already paid at least 500 CR each this week.');
- if(r.details.some(([k])=>k.startsWith('World tour')))why.push('Both card and category changed.');
- if(r.details.some(([k])=>k.startsWith('Resort week')))why.push('The guest bonus applies before loyalty.');
  return tokens(terms)+notes.map(t=>small(t)).join('')+
   '<details class="chain"><summary>Why these effects?</summary>'+why.map(t=>'<p>'+t+'</p>').join('')+'</details>';
 }
@@ -4677,10 +4639,9 @@ function checkoutSteps(r){
   total=factor?Math.round(total*factor):total+value;
   const label=rewardLabel(r,k,value);
   const kind=i===0?'base':k.includes(' loyalty')?'loyalty':k==='Gold voucher'?'voucher':
-   k.includes('Crown sequence')?'crown':k.startsWith('Resort week')?'guest':k.includes('three categories')?'trio':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
+   k.includes('Crown sequence')?'crown':k.includes('three categories')?'trio':k.includes('week ·')?'promo':k.includes('exclusive')?'offer':'bonus';
   return {before,total,rate,factor:factor||1,kind,
    label:i===0?(r.details[1]?.[0].startsWith('Remaining credits')?label:label.split(' · ')[0]+' · '+rate+' pts/cr'):factor?label:
-   kind==='guest'?'Resort guest bonus +'+pts(value):
    (k.includes('three categories')?'Trio bonus':kind==='promo'?cats[merchants[r.shop].cat]+' week':kind==='offer'?r.card+' offer':label.split(' · ')[0])+' +'+pts(value)};
  });
 }

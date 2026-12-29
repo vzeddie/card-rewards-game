@@ -17,8 +17,6 @@ function cartClues(r,rows,prior,after){
  if(offerLine(r))why.push('First matching purchase on '+r.card+' this week.');
  if(r.stamps.extra)why.push('This uses Signature’s extra stamp this week.');
  if(r.details.some(([k])=>k==='Crown sequence'))why.push('Two cards already paid at least 500 CR each this week.');
- if(r.details.some(([k])=>k.startsWith('World tour')))why.push('Both card and category changed.');
- if(r.details.some(([k])=>k.startsWith('Resort week')))why.push('The guest bonus applies before loyalty.');
  return tokens(terms)+notes.map(t=>small(t)).join('')+
   '<details class="chain"><summary>Why these effects?</summary>'+why.map(t=>'<p>'+t+'</p>').join('')+'</details>';
 }

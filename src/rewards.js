@@ -113,7 +113,7 @@ function paymentOffer(d,prior,receipt){
 }
 function dealModal(id,i=-1,again=false){
  const state=inGuide?practiceModel(guide).s:s;
- if(!again)queued={id,i,card:null,v:i>=0&&state.cart[i].v,...(i>=0&&state.cart[i].vip?{vip:true}:{})};
+ if(!again)queued={id,i,card:null,v:i>=0&&state.cart[i].v};
  const d=findDeal(state,id),list=state.cart.slice(),pos=i<0?list.length:i;
  const prior=preview(state,list.slice(0,pos)).next;
  if(i>=0)list.splice(i,1);
@@ -132,7 +132,6 @@ function dealModal(id,i=-1,again=false){
  dialog(i<0?'Choose payment':'Edit purchase',paymentOffer(d,prior,r)+
   (!can?'<div class="warn">Short by '+cr(d.price-spendingPower(available))+'. Remove an item or choose a cheaper deal.</div>':'')+picker+
   (can&&d.price>available.credits?small('Overdraft · '+cr(d.price-available.credits)+' owed at next payday'):'')+
-  (vipAvailable(state)&&!list.some(line=>line.vip)?btn('vip',ic('gem')+(queued.vip?'VIP applied · Remove':'VIP purchase · ×2'),queued.vip?'mint':'yellow'):'')+
   (state.voucher>list.filter(a=>a.v).length?btn('voucher',ic('gift')+(queued.v?'Voucher applied · Remove':'Apply 1.5× voucher'),queued.v?'mint':''):'')+
   (r?effectPreview(r,prior,after)+(i>=0?changedAssignments(state,queued):'')+rules:''),
   btn(i<0||inGuide?'close':review,i<0?'Cancel':'Back')+btn('add',i<0?'Add to cart':'Update cart','yellow big',!can||!r),again);
@@ -158,8 +157,6 @@ function effectTerms(r){
    terms.push(value+' '+(key.includes(' loyalty')?merchName(r.shop)+' loyalty'+(key.includes('Companion')?' + Companion':''):key));
   }else if(key.includes('exclusive'))terms.push(offerSeal(r.card,'Weekly offer'));
   else if(key.includes('three categories'))terms.push('Trio bonus unlocked');
-  else if(key.startsWith('Rail stop'))terms.push(key+' +'+pts(value));
-  else if(key.startsWith('Resort week'))terms.push('Resort guest bonus');
   else if(key.includes('week ·'))terms.push(key.replace(' on ',' PT/CR on ')+' CR');
   else if(key.endsWith('/cr'))terms.push(key.replace(' mod ·',' boost ·').replace('/cr',' PT/CR'));
  }
@@ -188,7 +185,6 @@ function progressClues(r,prior,after){
   if(c===card&&a[key])used(label,settled.u[key]);
  }
  if(c==='Signature'&&partner(prior,r.shop)&&a.partner&&!r.stamps.spent)used('Extra stamp',settled.u.partner);
- if(tourActive(prior)&&a.last&&!qualifiesTour(prior,c,cat))notes.push('World tour needs a different card and category from '+a.last.card+' on '+cats[a.last.cat]+'.');
  return notes;
 }
 function effectPreview(r,prior,after){
