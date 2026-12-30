@@ -46,7 +46,6 @@ const btn=(a,t,cl='',disabled=false,label='')=>'<button type="button" class="'+c
 const row=(a,b,cl='')=>'<div class="spread '+cl+'"><div>'+a+'</div><div>'+b+'</div></div>';
 const small=t=>'<small>'+t+'</small>',tag=(t,cl='')=>'<span class="tag '+cl+'">'+t+'</span>';
 const pts=n=>money(n)+' pts',cr=n=>money(n||0)+' cr',color=c=>inks[c];
-const chipcard=c=>'<i aria-hidden="true" class="cardicon" style="--color:'+color(c)+'">'+emblem(c)+'</i>';
 const paidCard=c=>'<span class="paid-card">'+chipcard(c)+cardName(c)+'</span>';
 art.push('#cef8a0','#ffdf91','#ffa99a','#ffdda7','#9deaf4','#bde5ff','#c6baff','#7eeaf7','#afa8ee','#afffea');
 // Catalog IDs 16–37 use four columns and six rows, in order.

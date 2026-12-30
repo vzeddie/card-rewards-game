@@ -60,7 +60,7 @@ const quickAdd=(()=>{
    '<div class="quick-cards">'+s.wallet.map(card=>{
     const rate=printedRate(prior,{id:d.id,card,v});
     return '<button class="quick-card" data-pay="'+card+'" style="--stripe:'+color(card)+'" aria-label="Add with '+card+' · '+rate+'">'+
-     '<span>'+emblem(card)+'</span>'+cardName(card)+'<b>'+rate+'</b></button>';
+     cardPrint(card)+'<span class="quick-chip"></span>'+cardName(card)+'<b>'+rate+'</b></button>';
    }).join('')+'</div>';
   tray.addEventListener('click',e=>{
    e.stopPropagation();

@@ -262,16 +262,15 @@ button.week-loyal>span:last-child{margin-left:auto}
 .quick-picker .quick-close{color:white;width:30px;min-height:30px;flex-shrink:0}
 .quick-cards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px}
 .quick-card{
- display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+ position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
  min-height:84px;gap:4px;min-width:0;padding:7px 8px;color:white;
  background:linear-gradient(125deg,transparent 52%,#ffffff1c 52% 65%,transparent 65% 70%,#ffffff12 70%),var(--stripe);
  border:1.5px solid #ffffff8a;border-radius:10px;box-shadow:0 2px #100d2c;
  text-shadow:0 1px 2px #17123777;text-align:left
 }
-.quick-card>span{display:flex;align-items:center;justify-content:space-between}
-.quick-card>span:before{content:'';width:19px;height:13px;border-radius:3px;background:linear-gradient(110deg,#ffc457,#fff3bc,#ffb539)}
+.quick-card .quick-chip{width:19px;height:13px;border-radius:3px;background:linear-gradient(110deg,#ffc457,#fff3bc,#ffb539)}
 .quick-card .ic{width:17px;height:17px}
-.quick-card .card-word{font-size:16px;line-height:1.15;letter-spacing:-.25px;overflow-wrap:anywhere}
+.quick-card .card-word{font-size:min(16px,15cqw);line-height:1.15;letter-spacing:-.25px;overflow-wrap:anywhere}
 .quick-card>b{font-size:12px;line-height:1.15}
 .quick-card:focus-visible,.quick-card:hover{outline:2px solid var(--yellow);outline-offset:1px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
