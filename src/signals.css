@@ -39,11 +39,9 @@
 .line-progress .punches i{width:17px;height:17px}
 .attached-pass{position:relative;z-index:2;border-radius:8px;border:1.5px solid #125b4a;color:#064739;background:#a8f7d8;padding:4px 9px;width:fit-content;margin-top:5px;box-shadow:0 2px #125b4a}
 .attached-pass>span{border-left:1px dashed currentColor;padding-left:7px;font-size:12px}
-.fieldtip,.fee-note{display:flex;align-items:center;gap:8px;background:#efeaff;border-left:4px solid #7553d0;border-radius:8px;padding:9px 12px;font-size:14px;line-height:1.45}
+.fieldtip{display:flex;align-items:center;gap:8px;background:#efeaff;border-left:4px solid #7553d0;border-radius:8px;padding:9px 12px;font-size:14px;line-height:1.45}
 .fieldtip{justify-content:space-between;margin:0 0 12px;padding-right:4px}
 .fieldtip .plain{flex:none;width:34px;height:34px}
-.fee-note{background:#fff7d1;border-color:#e3a312}
-.fee-note>.ic{flex:none}
 @media(max-width:1120px){
  .stamp-key .shop-sign{font-size:0;gap:0}
  .stamp-key .shop-sign svg{width:22px;height:22px}
@@ -240,7 +238,6 @@
 .sortrow{padding:9px 0}
 .orderline .chain summary{min-height:31px}
 .orderline .lineactions button{min-height:34px}
-.fee-note{font-size:13px;padding:6px 10px}
 #chainRoll{position:absolute;inset:var(--strip) 10px 0;display:flex;gap:5px;align-content:center;align-items:center;justify-content:center;flex-wrap:wrap}
 #chainRoll b{border-radius:6px;background:#d7beff;color:#32194c;padding:3px 6px;font-size:14px;animation:pop .24s both}
 #chainRoll .power-token{background:#ffdb61;transform:rotate(-5deg)}
