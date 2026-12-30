@@ -242,13 +242,21 @@ const perkDefs={
  spree:{title:'Shopping Spree',fee:3000,week:true,short:'+0.25× per new category',desc:'Next week, chain distinct categories across checkouts. ×1 → ×1.25 → ×1.5 → ×1.75 → ×2. A repeat restarts the chain.'}
 };
 // Run upgrades stack in the wallet. None of them uses a consumable slot.
+const loyaltyPlusOffer=amount=>({title:'Loyalty Plus',amount,short:'+'+money(amount)+' PT per reward',
+ desc:'Earn '+money(amount)+' PT per vendor reward before multipliers. Includes cashback and VIP activation.'});
 const scalingPerks={
- loyaltyPlus:{title:'Loyalty Plus',amount:2000,short:'+2,000 PT per reward',desc:'Earn 2,000 PT per vendor reward before multipliers. Includes cashback and VIP activation.'},
- specialist:{title:'Specialist',amount:3,short:'+3 PT/CR in one category',desc:'Choose a category. Earn 3 extra PT/CR on each purchase there.'},
+ loyaltyPlus:loyaltyPlusOffer(1000),
  minimalist:{title:'Minimalist',amount:1,short:'+1 PT/CR with 1–3 cards',desc:'Earn 1 extra PT/CR per purchase with up to three cards. Sell down to three to resume.'},
  coupon:{title:'Coupon Club',amount:4000,short:'+4,000 PT per saved perk used',desc:'Earn 4,000 flat PT per single-use perk used, including Gold vouchers. Discards and weekly perks do not count.'}
 };
-const scalingValue=(s,t,cat)=>scalingPerks[t].amount*(t==='specialist'?s.scaling?.specialist?.[cat]||0:s.scaling?.[t]||0);
+// Preserve the original draw order, category picker and scoring on v8 saves and replays.
+const scalingPerksV8={
+ loyaltyPlus:loyaltyPlusOffer(2000),
+ specialist:{title:'Specialist',amount:3,short:'+3 PT/CR in one category',desc:'Choose a category. Earn 3 extra PT/CR on each purchase there.'},
+ minimalist:scalingPerks.minimalist,coupon:scalingPerks.coupon
+};
+const scalingPerksFor=s=>s.poolVersion===8?scalingPerksV8:scalingPerks;
+const scalingValue=(s,t,cat)=>(scalingPerksFor(s)[t]?.amount||0)*(t==='specialist'?s.scaling?.specialist?.[cat]||0:s.scaling?.[t]||0);
 const pocketCount=s=>(s.voucher||0)+(s.pocket?.length||0);
 const pocketFull=(s,t)=>s.poolVersion>=5&&(t==='voucher'||(perkDefs[t]&&!perkDefs[t].week))&&pocketCount(s)>=2;
 function spendPerk(s,t){
@@ -273,7 +281,7 @@ function usePerk(s,t,target){
 }
 function perkPool(s,choices){
  const pool=choices.concat(Object.entries(perkDefs).map(([t,o])=>({t,...o,unit:'points'})));
- if(s.poolVersion>=8)for(const [t,o] of Object.entries(scalingPerks))pool.push({t,...o,unit:'credits',fee:650});
+ if(s.poolVersion>=8)for(const [t,o] of Object.entries(scalingPerksFor(s)))pool.push({t,...o,unit:'credits',fee:650});
  return pool;
 }
 function perkDraw(r,pool,count){
@@ -312,7 +320,7 @@ function chargeFor(d,line){
 }
 
 function upgradeTargets(s,t){
- if(t==='specialist')return cats;
+ if(t==='specialist'&&s.poolVersion===8)return cats;
  if(t==='mod')return s.wallet.filter(c=>!s.bonus[c]);
  if(t==='rank')return s.wallet.filter(c=>familyComplete(s,cards[c].family));
  if(t==='card'&&walletFull(s))return s.wallet;
@@ -323,7 +331,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=8;
+const currentPoolVersion=9;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){
@@ -734,7 +742,7 @@ function buyUpgrade(s,index,target){
  if(replacement)sellCard(s,target);
  pay(s,fee,unit,title+(target&&t!=='card'?' · '+target:''));
  openUpgradeShop(s).bought.push(c||t);
- if(scalingPerks[t]){
+ if(scalingPerksFor(s)[t]){
   const levels=s.scaling??={};
   if(t==='specialist'){
    const byCategory=levels.specialist??={};

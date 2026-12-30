@@ -127,7 +127,7 @@ Each week, Corner stocks six banana bunches and Deli stocks six bagels in new ru
 
 Jubilee earns 6 PT/CR on the purchase that triggers a reward, including Warehouse’s third identical item, the qualifying flight, cashback or VIP activation. Companion only boosts point multipliers. Pay the qualifying Circuit item in full first. The refund can fund later items in the same cart. Regent VIP applies before multipliers. These rewards trigger once per vendor each month.
 
-For a quick test on the starter collection, start a Custom Cruise with seed `GROW210`, Trio, Seasonal and Navigator. Finish the first week to try Loyalty Plus, Minimalist and Specialist.
+For a quick test on the starter collection, start a Custom Cruise with seed `GROW616`, Trio, Seasonal and Navigator. Finish the first week to try Coupon Club, Loyalty Plus and Minimalist.
 
 After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Between weeks you can sell cards for **150 CR each** (25% of the 600 CR offer price). Drag a card out of the wallet, tap it and choose Sell, or use the shop’s Sell a card button on smaller screens. Review the impact on your next budget and confirm. Keep at least one card. A full-wallet replacement credits the same 150 CR toward the transaction, even if you pay points for the new card. Selling never refreshes the offers or unlocks a second purchase of the same offer.
 
@@ -143,12 +143,11 @@ These upgrades cost 650 CR each. Each purchase stacks for the rest of the run, i
 
 | Upgrade | Effect per purchase |
 |---|---|
-| Loyalty Plus | +2,000 PT before multipliers when you redeem a vendor reward, including cashback or VIP activation. |
-| Specialist | +3 PT/CR in a category you choose. You can specialize in multiple categories. |
+| Loyalty Plus | +1,000 PT before multipliers when you redeem a vendor reward, including cashback or VIP activation. |
 | Minimalist | +1 PT/CR with up to three cards. Sell down to three to reactivate it. |
 | Coupon Club | +4,000 flat PT per single-use perk used, including Gold vouchers. Discards and weekly effects earn nothing. |
 
-Specialist and Minimalist apply once per paid purchase, even on Double Dip. A free BOGO item still earns zero. Coupon Club counts BOGO once on its paid item.
+Minimalist applies once per paid purchase, even on Double Dip. A free BOGO item still earns zero. Coupon Club counts BOGO once on its paid item.
 
 Carry two single-use perks through trips and Endless Vacation, including Gold vouchers. Tap a saved perk to read its rules or discard it without a refund. Select item perks in the normal payment picker. Quick Add uses a regular payment. Removing an unpaid purchase restores the perk. To use Restock or Another, empty your cart and tap the saved perk in the market.
 

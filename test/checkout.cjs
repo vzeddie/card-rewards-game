@@ -917,8 +917,14 @@ const samples=vm.runInContext(String.raw`(()=>{
  }
  assert(s.wallet.every(c=>walletPocket(preview(s)).includes(cardPrint(c))));
  assert.equal(new Set(perkOrder.map(perkArt)).size,14);
- // The category picker, bought tile and reroll price survive reload.
- close();s=newRun('GROW210',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);s.points=20000;goto('shop');
+ // The current shop, purchase confirmation and wallet agree on the revised value.
+ close();s=newRun('GROW616',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);goto('shop');
+ input('finish');assert.doesNotMatch(app.innerHTML,/Specialist/);
+ input('upgrade:3');assert.match(popup(),/1,000/);assert.doesNotMatch(popup(),/2,000/);
+ input('buy:3');assert.equal(scalingValue(loadSave(),'loyaltyPlus'),1000);
+ assert.match(scalingSummary(s),/1,000/);input('next');
+ // The old category picker, bought tile and reroll price survive reload.
+ close();s=newRun('GROW210',['Trio','Seasonal','Navigator'],'cruise','custom',[],true,8);s.points=20000;goto('shop');
  input('finish');input('upgrade:4');input('pick-upgrade:4:Hotels');input('buy:4:Hotels');
  assert.equal(s.scaling.specialist.Hotels,1);input('roll-perks');assert.equal(s.credits,4350);
  input('confirm-roll:250');assert.equal(s.credits,4100);assert.deepEqual(s,loadSave());
