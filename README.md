@@ -123,7 +123,7 @@ Standard loyalty tracks pay once per month. Fill one to double the **next** purc
 | Airfare | | Cloudline 3,000, Jetstream 2,000 | Skyway Frequent Flyer pays ×3 on the first flight in a third distinct week |
 | Electronics | Byte Shop 2 | Pixel 1,500 | Circuit returns 500 CR on reaching 3,000 CR spent |
 
-Corner and Deli sell one inexpensive item each week. Normal card rates and promotions apply. They give no stamps or loyalty rewards.
+Each week, Corner stocks six banana bunches and Deli stocks six bagels in new runs. Normal card rates and promotions apply. They give no stamps or loyalty rewards.
 
 Jubilee earns 6 PT/CR on the purchase that triggers a reward, including Warehouse’s third identical item, the qualifying flight, cashback or VIP activation. Companion only boosts point multipliers. Pay the qualifying Circuit item in full first. The refund can fund later items in the same cart. Regent VIP applies before multipliers. These rewards trigger once per vendor each month.
 

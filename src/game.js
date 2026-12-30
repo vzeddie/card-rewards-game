@@ -77,7 +77,7 @@ function shuffle(r,a){let out=[...a];for(let i=out.length-1;i>0;i--){let j=Math.
 const has=(s,c)=>s.wallet.includes(c);
 // Unlocks are snapshotted when a run begins.
 // Budget stalls have stock and normal card earnings but no loyalty account.
-const bargains=[[30,'Banana bunch','Corner',250,1],[31,'Bagel','Deli',200,1]];
+const bargains=[[30,'Banana bunch','Corner',250,6],[31,'Bagel','Deli',200,6]];
 Object.assign(merchants,{Corner:{cat:0,plain:true},Deli:{cat:1,plain:true}});
 const baseShops=Object.keys(merchants);
 const compact={5:['Villa day pass',1800],6:['Palace day spa',1550],7:['Island shuttle',2000],11:['Laptop rental',1650]};
@@ -273,7 +273,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=5;
+const currentPoolVersion=6;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){
@@ -390,7 +390,9 @@ function startWeek(s){
  let main=pool.find(d=>d.cat===featured&&d.price>=500)||pool.find(d=>d.cat===featured);
  let second=pool.find(d=>alternatives.includes(d)),third=pool.find(d=>d.cat!==featured&&d.cat!==second.cat&&d.price<2000);
  s.deals=[...new Set([main,second,third,...pool].filter(Boolean)),...visitingDeals(s)];
- if(s.poolVersion>=4)for(const [id,title,shop,base,stock] of bargains){
+ if(s.poolVersion>=4)for(const [id,title,shop,base,supply] of bargains){
+  // Preserve single-unit stalls for earlier saves and replays.
+  const stock=s.poolVersion>=6?supply:1;
   const price=base+pick(rng(monthSeed(s),'budget',shop,s.week),[-100,0,0,100]);
   s.deals.push({id,img:id,title,shop,price,stock,cat:merchants[shop].cat});
  }
