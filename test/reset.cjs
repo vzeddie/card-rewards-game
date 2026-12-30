@@ -162,7 +162,7 @@ profile('?dev=1')(`
   input('continue');assert.equal(s.trip,itinerary[i+1]);assert.equal(s.points,0);
   assert.deepEqual(s,loadSave());assert.equal(recent.length,0);
  }
- input('item:0');input('choose:Trio');assert.doesNotMatch(panel.innerHTML,/VIP/);input('add');
+ input('item:30');input('choose:Trio');assert.doesNotMatch(panel.innerHTML,/VIP/);input('add');
  assert(!s.cart[0].vip);input('remove:0');assert(!s.cart.length);
  s.points=tripOf(s).goal;s.week=4;input('finish');assert.match(app.innerHTML,/Passport complete/);
  assert.equal(recent.length,1);assert.match(ledger(),/Luxury Rail/);

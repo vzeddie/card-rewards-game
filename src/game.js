@@ -48,7 +48,7 @@ const cards={
  Seasonal:def('Solstice','5 pts/cr on the weekly promotion','5 PT/CR on the first '+money(SEASON_CAP)+' CR in each week’s promoted category',
   '2 PT/CR otherwise.'),
  Navigator:def('Solstice','Choose a future promo','2 PT/CR',
-  'Unlock hidden weeks free in Calendar. Reserve one free between weeks. You can change its category and keep the rate.'),
+  'Unlock week 3 free. Reserve week 2 or 3 free once, with a category change at the same rate.'),
  Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT/CR on this card’s first 2,500+ CR purchase each week',
   'First 4,000 CR only. 2 PT/CR otherwise.'),
  Crown:def('Pinnacle','×1.5 after two cards','2 PT/CR',
@@ -183,6 +183,15 @@ const runShops=s=>baseShops.filter(m=>!merchants[m].plain||(s.poolVersion??curre
  .concat(Object.keys(branches).filter(m=>s.unlocks?.includes(m)));
 const loyaltyShops=s=>runShops(s).filter(m=>!merchants[m].plain);
 const earnedRewards=(s,best={})=>rewardIds.filter(id=>milestones[id].earned(s,best));
+// The same guest lineup returns two weeks later. Size the pair for its smaller
+// shelf, leaving room for both staples and a possible Concierge hold.
+const coreVendors=4, shelfLimit=10;
+const shelfSize=(s,week)=>pick(rng(monthSeed(s),'shelf-size',week),[8,9,shelfLimit]);
+function guestRoute(s,route,fixed){
+ const capacity=w=>Math.min(shelfLimit-1,shelfSize(s,w),shelfSize(s,w+2))-bargains.length-coreVendors-fixed;
+ const start=s.week%2?0:capacity(1);
+ return route.slice(start,start+capacity(s.week%2?1:2));
+}
 function visitingDeals(s){
  // A flyer needs three different shopping weeks. Give it a dedicated
  // stall. Rotate the others at least twice, preserving the old seed order.
@@ -190,12 +199,25 @@ function visitingDeals(s){
  const fixed=open.filter(m=>merchants[m].flyer);
  const route=shuffle(rng(monthSeed(s),'stalls'),open.filter(m=>!merchants[m].flyer));
  const n=Math.min(Math.max(3,Math.ceil(route.length/2)),route.length);
- const stalls=Array.from({length:n},(_,i)=>route[((s.week-1)*n+i)%route.length]);
+ const stalls=s.poolVersion>=7?guestRoute(s,route,fixed.length):Array.from({length:n},(_,i)=>route[((s.week-1)*n+i)%route.length]);
  return stalls.concat(fixed).map(shop=>{
   const r=rng(monthSeed(s),'guest',shop,s.week);
   const [id,title,,base,max]=pick(r,additions.filter(item=>item[2]===shop));
   return {id,img:id,title,shop,price:base+pick(r,[-100,0,0,100]),stock:max,cat:merchants[shop].cat};
  });
+}
+// Choose the assortment before display sorting. Neither the promotion nor
+// wallet bonuses change the draw. Alternate the two pairs of core vendors
+// so every regular loyalty program has at least two visits per month.
+function weeklyShelf(s,deals,guests,held){
+ const seed=monthSeed(s),r=rng(seed,'shelf',s.week);
+ const alternate=(tag,a,b)=>shuffle(rng(seed,tag),[a,b])[s.week%2];
+ const required=['Byte','Cloudline',alternate('hotel','Evergreen','Mirage'),alternate('food','Orchard','Noodle')];
+ const pool=shuffle(r,deals);
+ const chosen=required.map(m=>pool.find(d=>d.shop===m));
+ const spare=pool.filter(d=>!chosen.includes(d));
+ const slots=Math.min(shelfSize(s,s.week),shelfLimit-Number(!!held))-bargains.length-guests.length;
+ return chosen.concat(spare.slice(0,slots-chosen.length));
 }
 function canPivot(s){
  return !s.practice&&s.phase==='shop'&&has(s,'Pivot')&&!s.u.pivot&&!s.cart.length&&!s.u.previous&&!s.log.some(r=>r.week===s.week&&r.card);
@@ -273,7 +295,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=6;
+const currentPoolVersion=7;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){
@@ -299,8 +321,8 @@ function holdDeal(s,id){
  s.heldDeal=id;
 }
 const value=s=>(has(s,'Exchange')?2500:1500)*(has(s,'Dividend')?1.4:1);
-// A reveal belongs to the week, even if the promotion is later rerolled.
-const visible=(s,i)=>i<2||i<s.week||!!s.cal[i]?.locked||!!s.revealedPromos?.includes(i);
+// Only week 3 can be opened early. Even an old reveal flag must not expose the finale.
+const visible=(s,i)=>i<2||i<s.week||(i===2&&(!!s.cal[i]?.locked||!!s.revealedPromos?.includes(i)));
 // Filter after shuffling so unaffected seeds retain both partners.
 // Keep practice and pre-partner saves on the original pair.
 const classicPartners=['Evergreen','Orchard'];
@@ -382,14 +404,16 @@ function startWeek(s){
  for(const d of luxury.slice(supply<.30?0:supply<.75?1:luxury.length)){
   const [title,cost]=compact[d.id];d.title=title;d.price=cost+pick(fares,[-100,0,100]);
  }
+ const guests=visitingDeals(s);
+ const shelf=s.poolVersion>=7?weeklyShelf(s,deals,guests,held):deals;
  // Keep the two off-category display candidates and the old seed sequence.
  // Skip the retired price draws so saved seeds retain card offers and deal order.
- const alternatives=shuffle(r,deals.filter(d=>d.cat!==featured)).slice(0,2);
+ const alternatives=shuffle(r,deals.filter(d=>d.cat!==featured)).filter(d=>shelf.includes(d)).slice(0,2);
  r();r();
- const pool=shuffle(r,deals);
+ const pool=shuffle(r,deals).filter(d=>shelf.includes(d));
  let main=pool.find(d=>d.cat===featured&&d.price>=500)||pool.find(d=>d.cat===featured);
  let second=pool.find(d=>alternatives.includes(d)),third=pool.find(d=>d.cat!==featured&&d.cat!==second.cat&&d.price<2000);
- s.deals=[...new Set([main,second,third,...pool].filter(Boolean)),...visitingDeals(s)];
+ s.deals=[...new Set([main,second,third,...pool].filter(Boolean)),...guests];
  if(s.poolVersion>=4)for(const [id,title,shop,base,supply] of bargains){
   // Preserve single-unit stalls for earlier saves and replays.
   const stock=s.poolVersion>=6?supply:1;
@@ -557,7 +581,7 @@ const reservedWeek=s=>s.cal.findIndex(p=>p.locked);
 function calendarAllowed(s,type,i){
  if(s.practice||s.week>=WEEKS)return false;
  const future=Number.isInteger(i)&&i>=s.week&&i<WEEKS;
- if(type==='reveal')return future&&!visible(s,i)&&
+ if(type==='reveal')return i===2&&future&&!visible(s,i)&&
   (s.phase==='upgrade'||(s.phase==='shop'&&has(s,'Navigator')));
  if(s.phase!=='upgrade')return false;
  if(type==='lock')return future&&visible(s,i)&&reservedWeek(s)<0;

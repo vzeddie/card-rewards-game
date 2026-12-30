@@ -77,7 +77,10 @@ function basket(s,depth=+width){
  const budget=spendingPower(s);
  const base={x:s,lines:[],trade:-1,hi:0,at:-1,stamps:0,stock:0,score:0,net:s.points};
  let beam=[base],best=base;
- const powers=s.deals.map((_,i)=>5**i);
+ // Allow six-unit staples without merging five copies with one of the next item.
+ let radix=1;
+ const powers=s.deals.map(d=>{const p=radix;radix*=d.stock+1;return p});
+ assert(Number.isSafeInteger(radix));
  function merit(n){
   const x=n.x,cr=x.credits;
   if(final&&!greedy&&bank&&n.net>=goal){
@@ -214,8 +217,8 @@ function drive(seed,pool=initialPool,earned=null,habits){
    end(s);collect();
    if(week<4){
     function unlockWeeks(){
-     if(has(s,'Navigator'))for(const i of [2,3])if(!visible(s,i)){
-      calendarBuy(s,'reveal',i);actions.push(['unlock',i]);
+     if(has(s,'Navigator')&&!visible(s,2)){
+      calendarBuy(s,'reveal',2);actions.push(['unlock',2]);
      }
     }
     unlockWeeks();
