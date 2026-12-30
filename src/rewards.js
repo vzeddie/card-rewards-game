@@ -251,5 +251,5 @@ function effectPreview(r,prior,after){
    (r.stamps.extra?(delta===2?' · Signature extra':' · extra stamp used, only one fits'):'')+
    (r.stamps.count===a.goal?' · next '+merchName(r.shop)+' purchase earns ×'+loyaltyFactor(r.shop):'')+'</span>');
  }
- return '<div class="ticket effects col" role="status"><b class="effect-title">'+emblem(r.card)+' '+r.card+(r.second?' + '+r.second:'')+' effects</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
+ return '<div class="ticket effects col" role="status"><b class="effect-title">'+chipcard(r.card)+' '+r.card+(r.second?' + '+r.second:'')+' effects</b>'+tokens(effectTerms(r))+notes.map(t=>small(t)).join('')+'</div>';
 }
