@@ -36,6 +36,11 @@
 .perk-detail .perk-art,.perk-set .perk-art{width:62px}
 .perk-set .shopcard h3{font-size:19px;gap:9px;line-height:1.1}
 .perk-set .shopcard h3 small{display:block;text-transform:uppercase;letter-spacing:1px;font-size:11px;margin-bottom:4px;color:#59507a}
+.perk-set .legendary-perk{
+ background:linear-gradient(120deg,#ffe097,#fff9dc 35%,#fff 44%,#fff5c8 54%,#ffcf79);
+ border-color:#a0500c;box-shadow:inset 0 0 0 3px #fff2ae,0 3px 0 #8a4111
+}
+.perk-set .legendary-perk h3 small{color:#833300}
 .perk-set .rare-perk{background:linear-gradient(130deg,#fff6c8,white 60%,#f4daff);border-color:#7543a3}
 @media(max-width:700px){
  .perk-set .shopcard h3{font-size:16px;gap:6px}

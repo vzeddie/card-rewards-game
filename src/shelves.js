@@ -89,10 +89,10 @@ function perkTile(u,i){
   raise:'+1,500 CR/payday',rank:'+1 PT/CR · Hold 2+ in family',
   mod:'+1 PT/CR · One card',voucher:'×1.5 · One purchase',expand:'+1 wallet slot'
  }[u.t];
- const rare=u.weight===2||u.t==='expand';
+ const tier=u.rarity==='legendary'?'Legendary':u.weight===2||u.t==='expand'?'Rare':'';
  const duration=u.week?'Next week':u.t==='raise'?'This trip':scalingPerksFor(s)[u.t]||['expand','mod','rank'].includes(u.t)?'This run':'Single use';
- return '<article data-upgrade="'+i+'" class="shopcard box col perk-'+u.t+(rare?' rare-perk':'')+(u.t==='expand'?' expansion-deal':'')+'">'+
-  '<h3 class="row">'+perkArt(u.t)+'<span>'+small((rare?'Rare · ':'')+duration)+u.title+'</span></h3>'+
+ return '<article data-upgrade="'+i+'" class="shopcard box col perk-'+u.t+(tier?' '+tier.toLowerCase()+'-perk':'')+(u.t==='expand'?' expansion-deal':'')+'">'+
+  '<h3 class="row">'+perkArt(u.t)+'<span>'+small((tier?tier+' · ':'')+duration)+u.title+'</span></h3>'+
   '<p class="grow">'+benefit+'</p>'+upgradeButton(u,i)+'</article>';
 }
 

@@ -743,7 +743,15 @@ function upgradeDialog(i,target){
   (next.points!==s.points?row('Trip balance after',pts(next.points)):'')+
   (next.credits!==s.credits?row('Credits left',cr(next.credits)):'')+
   (changedBudget?row('Week '+(s.week+1)+' budget',cr(next.credits+income(next))):'')+'</div>':'';
+ const mate=pairMate[u.t];
+ const pairing=u.rarity&&mate?(
+  upgrades(s).some(o=>o.t===mate&&!o.sold)?'Legendary pair! Both are in this shop.':
+  u.rarity==='legendary'||s.scaling?.minimalist||Object.values(s.rank).some(Boolean)?
+   'Completes the pair! Future levels have normal odds.':
+   (mate==='rank'?'Family Status':'Minimalist')+' becomes Legendary after this purchase.'
+ ):'';
  dialog(u.title,(u.c?cardSheet(u.c,s):perkArt(u.t))+(u.desc&&!trade?'<p>'+u.desc+'</p>':'')+
+  (pairing?'<p class="perk-note">'+pairing+'</p>':'')+
   (choices?upgradePicker(i,u,choices,target):'')+summary,
   btn('close','Cancel')+btn('buy:'+i+(target?':'+target:''),u.c&&choices?'Confirm trade':'Buy · '+cost,'yellow big upgrade-confirm',!ready),picking);
  if(picking){

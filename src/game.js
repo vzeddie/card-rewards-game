@@ -282,15 +282,39 @@ function usePerk(s,t,target){
 function perkPool(s,choices){
  const pool=choices.concat(Object.entries(perkDefs).map(([t,o])=>({t,...o,unit:'points'})));
  if(s.poolVersion>=8)for(const [t,o] of Object.entries(scalingPerksFor(s)))pool.push({t,...o,unit:'credits',fee:650});
+ if(s.poolVersion>=10){
+  const own={minimalist:!!s.scaling?.minimalist,rank:Object.values(s.rank).some(n=>n>0)};
+  for(const o of pool)if(pairMate[o.t]&&!own[o.t]){
+   o.rarity=own[pairMate[o.t]]?'legendary':'common';
+  }
+ }
  return pool;
 }
+// Both upgrades can appear on the same shelf. Drawing the first changes
+// the odds of the second, even before either one has been purchased.
+const pairMate={rank:'minimalist',minimalist:'rank'};
+// Regular weight 6, rare weight 2, Legendary weight 1/4.
+// Once the pair is complete, further levels use their regular weights.
+function perkWeight(o){return o.rarity==='legendary'?1/4:o.weight||6}
 function perkDraw(r,pool,count){
  const draw=[];
  while(draw.length<count){
-  const u=pick(r,pool.flatMap(o=>Array(o.weight||6).fill(o)));
-  draw.push(u);pool.splice(pool.indexOf(u),1);
+  let ticket=r()*pool.reduce((sum,o)=>sum+perkWeight(o),0);
+  const i=pool.findIndex(o=>(ticket-=perkWeight(o))<0);
+  const u=pool.splice(i,1)[0];draw.push(u);
+  if(u.rarity==='common'&&pairMate[u.t]){
+   const mate=pool.find(o=>o.t===pairMate[u.t]);
+   if(mate)mate.rarity='legendary';
+  }
  }
  return draw;
+}
+// Freeze the odds shown on the shelf as well as the offers themselves.
+function rememberPerks(shop,list){
+ shop.perks=list.map(o=>o.t);
+ const tiers=list.filter(o=>o.rarity);
+ if(tiers.length)shop.tiers=Object.fromEntries(tiers.map(o=>[o.t,o.rarity]));
+ else delete shop.tiers;
 }
 const perkRerollFee=s=>250*(1+(s.upgradeShop?.rerolls||0));
 const canRerollPerks=s=>s.poolVersion>=8&&!s.practice&&s.phase==='upgrade'&&s.week<WEEKS&&
@@ -304,7 +328,7 @@ function rerollPerks(s){
  const drawn=perkDraw(rng(monthSeed(s),'perk-reroll',s.week,roll),options,current.filter(o=>!kept(o.t)).length);
  pay(s,perkRerollFee(s),'credits','Reroll perks');
  shop.rerolls=roll;
- shop.perks=current.map(o=>kept(o.t)?o.t:drawn.shift().t);
+ rememberPerks(shop,current.map(o=>kept(o.t)?o:drawn.shift()));
 }
 const activePerk=(s,t)=>!!s.u.active?.includes(t);
 function weekReward(s){
@@ -331,7 +355,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=9;
+const currentPoolVersion=10;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){
@@ -713,7 +737,11 @@ function shopPerks(s,cardRng){
  const pool=allPerks(s);
  // Pre-perk shops continue the card draw's random stream.
  if(s.poolVersion<5)return [...shuffle(cardRng,pool.slice(0,3)).slice(0,2),pool[3]];
- if(s.upgradeShop?.perks)return s.upgradeShop.perks.map(t=>pool.find(o=>o.t===t));
+ if(s.upgradeShop?.perks)return s.upgradeShop.perks.map(t=>{
+  const o=pool.find(u=>u.t===t);
+  if(s.upgradeShop.tiers?.[t])o.rarity=s.upgradeShop.tiers[t];
+  return o;
+ });
  return perkDraw(rng(monthSeed(s),'perks',s.week),pool,3);
 }
 function upgrades(s){
@@ -741,7 +769,9 @@ function buyUpgrade(s,index,target){
  if(!canAffordUpgrade(s,u))throw Error('Insufficient funds');
  if(replacement)sellCard(s,target);
  pay(s,fee,unit,title+(target&&t!=='card'?' · '+target:''));
- openUpgradeShop(s).bought.push(c||t);
+ const shop=openUpgradeShop(s);
+ if(s.poolVersion>=10&&pairMate[t]&&!shop.perks)rememberPerks(shop,shopPerks(s));
+ shop.bought.push(c||t);
  if(scalingPerksFor(s)[t]){
   const levels=s.scaling??={};
   if(t==='specialist'){
