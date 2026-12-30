@@ -301,6 +301,11 @@
  #speedHint{min-width:88px;padding-inline:4px;font-size:13px}
  #paying{font-size:13px}
 }
+@media(max-width:360px){
+ #paying .paid-card .lettering{font-size:12px}
+ #paying .paid-card .cardicon{width:22px;height:16px}
+ #swipeCard .plastic b{font-size:16px}
+}
 @media(max-height:470px){
  #speedHint{min-height:32px;padding-block:3px}
 }

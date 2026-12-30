@@ -316,7 +316,7 @@ function walletPocket(cart,mini=false){
   return '<div class="wallet-sleeve">'+
   '<button type="button" class="wallet-slot" data-do="card:'+c+'" aria-label="Inspect '+c+' bonuses">'+
    '<span class="pocket-face plastic face-'+cards[c].family+'" style="--color:'+color(c)+'">'+
-    '<span class="pocket-title"><i class="token"></i>'+cardName(c)+emblem(c)+'</span>'+
+    cardPrint(c)+'<span class="pocket-title"><i class="token"></i>'+cardName(c)+'</span>'+
     '<span class="pocket-rate">'+cardTag(c,x)+'</span></span></button></div>';
  }
  const slots=Array.from({length:5},(_,i)=>sleeve(i)).join('');
@@ -469,7 +469,7 @@ function stockLabel(n){
 }
 function plastic(c,teaser=true,x=s){
  let f=cards[c].family;
- return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>','')+emblem(c)+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c,x)):'')+'</div>'
+ return '<div class="plastic face-'+f+'" style="--color:'+color(c)+'">'+row('<span class="sticker">'+lettering(f,f)+'</span>','')+cardPrint(c)+'<div class="token"></div><b>'+cardName(c)+'</b>'+(teaser?small(cardTag(c,x)):'')+'</div>'
 }
 function exclusive(c,x=s){
  const a=weeklyOffer(x,c);
