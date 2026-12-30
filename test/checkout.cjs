@@ -923,6 +923,14 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('upgrade:3');assert.match(popup(),/1,000/);assert.doesNotMatch(popup(),/2,000/);
  input('buy:3');assert.equal(scalingValue(loadSave(),'loyaltyPlus'),1000);
  assert.match(scalingSummary(s),/1,000/);input('next');
+ // Rarity follows the purchased perk into rerolls and survives reloads.
+ close();s=newRun('LUCK238',['Signature','Companion','Trio'],'cruise','custom',[],true);goto('shop');
+ input('finish');input('upgrade:2');assert.match(popup(),/Family Status becomes Legendary/);
+ input('buy:2');input('roll-perks');input('confirm-roll:250');
+ assert.match(app.innerHTML,/perk-rank legendary-perk/);assert.match(app.innerHTML,/Legendary · This run/);
+ input('upgrade:3');assert.match(popup(),/Future levels have normal odds/);
+ input('buy:3:Signature');assert.equal(s.rank.Affinity,1);assert.equal(s.scaling.minimalist,1);
+ assert.deepEqual(upgrades(loadSave()),upgrades(s));input('next');
  // The old category picker, bought tile and reroll price survive reload.
  close();s=newRun('GROW210',['Trio','Seasonal','Navigator'],'cruise','custom',[],true,8);s.points=20000;goto('shop');
  input('finish');input('upgrade:4');input('pick-upgrade:4:Hotels');input('buy:4:Hotels');

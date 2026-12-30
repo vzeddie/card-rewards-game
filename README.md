@@ -137,6 +137,10 @@ Card boost adds 1 PT per CR once per card per run. A sold or replaced card keeps
 
 Each new run draws three different perks between weeks. A regular option has weight 6 and a rare option has weight 2 on each draw. Offers stay fixed when you reload, reveal a card or trade. Wallet Expansion still has its separate chance to appear. Existing runs and replays from earlier versions keep their original shop. The tutorial keeps its fixed offers.
 
+**Legendary pairing** — Minimalist and Family Status each start at regular odds. Once you own either, the missing perk has weight 0.25 per draw, including rerolls. If a shop draws both together, the second also has to beat those Legendary odds. Both offers stay available in either purchase order. Extra levels of a perk you own always have regular odds. The price stays 650 CR each and there’s no level cap.
+
+Try a Custom Cruise with Signature, Companion and Trio. On seed `LUCK238`, finish week 1, buy Minimalist, then reroll once for Legendary Family Status. Seed `LUCK533` puts both in the first shop without a reroll.
+
 Between weeks, reroll all unsold perks for 250 CR. Each additional roll costs 250 CR more until the next shop. Sold tiles stay put. Cards, reveals and Wallet Expansion are unaffected. The next draw excludes the current three offers.
 
 These upgrades cost 650 CR each. Each purchase stacks for the rest of the run, including Endless Vacation.

@@ -1147,7 +1147,7 @@ check('Rerolls preserve sales, card reveals and prices, persist on reload and re
 });
 check('Current shops and rerolls exclude Specialist and carry the revised Loyalty Plus through travel',()=>{
  const x=newRun('GROW616',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);
- eq(x.poolVersion,9);end(x);
+ eq(x.poolVersion,10);end(x);
  eq(upgrades(x).slice(2).map(o=>o.t),['coupon','loyaltyPlus','minimalist']);
  const list=allPerks(x);eq(list.length,16);assert(!list.some(o=>o.t==='specialist'));
  eq(list.find(o=>o.t==='loyaltyPlus').amount,1000);
@@ -1159,6 +1159,39 @@ check('Current shops and rerolls exclude Specialist and carry the revised Loyalt
  x.week=4;x.phase='done';x.points=trips.cruise.goal;
  const y=continuePassport(x);eq(scalingValue(y,'loyaltyPlus'),1000);
  eq(scalingValue(y,'specialist','Hotels'),0);
+});
+check('Only the missing half of the pair becomes Legendary, including on rerolls',()=>{
+ const wallet=['Signature','Companion','Trio'];
+ const weight=(x,t)=>perkWeight(allPerks(x).find(o=>o.t===t));
+ const s=newRun('LUCK238',wallet,'cruise','custom',[],true);end(s);
+ eq(weight(s,'minimalist'),6);eq(weight(s,'rank'),6);eq(weight(s,'dip'),2);
+ buyUpgrade(s,2);eq(weight(s,'minimalist'),6);eq(weight(s,'rank'),.25);
+ rerollPerks(s);eq(s.credits,4100);
+ const offers=upgrades(s).slice(2);eq(offers.map(o=>o.t),['minimalist','rank','voucher']);
+ eq(offers[1].rarity,'legendary');assert(offers[0].sold);
+ revealCard(s);eq(upgrades(copy(s)).slice(3),offers);
+ buyUpgrade(s,4,'Signature');eq(s.credits,3450);eq(weight(s,'rank'),6);eq(weight(s,'minimalist'),6);
+ rerollPerks(s);eq(upgrades(copy(s))[4].rarity,'legendary');assert(upgrades(s)[4].sold);
+ const old=newRun('LUCK238',wallet,'cruise','custom',[],true,9);end(old);buyUpgrade(old,2);
+ eq(weight(old,'rank'),6);rerollPerks(old);assert(upgrades(old).every(o=>!o.rarity));
+});
+check('A double offer is stable in both purchase orders and further levels can stack',()=>{
+ for(const first of [3,4]){
+  const s=newRun('LUCK533',['Signature','Companion','Trio'],'cruise','custom',[],true);end(s);
+  const tiles=x=>upgrades(x).slice(2).map(o=>[o.t,o.rarity]);
+  const before=tiles(s);eq(before,[['raise',undefined],['rank','common'],['minimalist','legendary']]);
+  buyUpgrade(s,first,first===3?'Signature':undefined);eq(tiles(copy(s)),before);
+  const next=allPerks(s).find(o=>o.t===(first===3?'minimalist':'rank'));
+  eq(next.rarity,'legendary');
+  const paused=copy(s);sellCard(paused,'Companion');eq(tiles(paused),before);
+  paused.week=4;paused.phase='done';paused.points=trips.cruise.goal;
+  eq(allPerks(continuePassport(paused)).find(o=>o.t===next.t).rarity,'legendary');
+  buyUpgrade(s,7-first,first===4?'Signature':undefined);eq(s.credits,3700);
+  advance(s);end(s);
+  const pair=perkDraw(()=>0,allPerks(s).filter(o=>pairMate[o.t]),2);
+  eq(pair.map(perkWeight),[6,6]);rememberPerks(openUpgradeShop(s),pair);
+  buyUpgrade(s,2,'Signature');buyUpgrade(s,3);eq(s.rank.Affinity,2);eq(s.scaling.minimalist,2);
+ }
 });
 check('Loyalty Plus stacks before multipliers and pays once per vendor reward',()=>{
  const x=fixture(['Trio']);x.poolVersion=currentPoolVersion;
