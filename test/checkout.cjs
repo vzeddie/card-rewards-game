@@ -1106,3 +1106,51 @@ console.log('Cart feedback, flight cleanup and reduced motion passed');
  reduced=true;launch();assert.equal(routes.length,2);
 }
 console.log('Card flight, pocket masking, mobile fallback and cancellation passed');
+
+// Drive the real end-of-month UI against a disposable save and clock.
+{
+ const elements={app:{...element},panel:{...element},notice:{},seed:{value:'NEXT'},
+  redemption:{...element,dataset:{},style:{setProperty(){},removeProperty(){}},querySelector:()=>({})}};
+ const screen={...document,getElementById:id=>elements[id]??(id.startsWith('redeem')||id.startsWith('points')?elements[id]={...element}:null)};
+ const saved=new Map();
+ let frame,reduced=false;
+ const clock=vm.createContext({document:screen,window:{...window,matchMedia:()=>({matches:reduced})},NodeFilter:{},assert,
+  localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
+  requestAnimationFrame:fn=>{frame=fn;return 1},cancelAnimationFrame(){frame=null},setTimeout(){},clearTimeout(){}});
+ const run=expr=>vm.runInContext(expr,clock);
+ run(code);
+ run(`
+  const sample={details:[['Trio · 2× on 600',1200]],cr:-600,pts:1200,card:'Trio'};
+  const ordinary=paymentBeats(sample,2),late=paymentBeats(sample,2,false,true),last=paymentBeats(sample,2,false,true,true);
+  assert(late.steps[0].ms>ordinary.steps[0].ms);
+  assert(last.bankAt-late.bankAt>=1000&&last.ripAt-last.bankEnd>late.ripAt-late.bankEnd);
+  assert.deepEqual([0,.5,1].map(t=>redemptionAmount(8000,t)),[0,7000,8000]);
+  close();inGuide=false;s=newRun('LAST',['Trio'],'cruise','custom',[],true);s.week=4;
+  s.points=TARGET-750;s.u.active=['opportunity'];s.u.earned=1500;goto('shop');
+  input('end');
+  assert($('redemption').innerHTML.includes('140,000'));input('back-to-market');
+  assert.equal(s.points,TARGET-750);assert.equal(s.phase,'shop');
+  input('end');input('redeem');input('redeem');
+  assert.equal(loadSave().points,TARGET);assert.equal(loadSave().phase,'done');
+  assert.equal(s.log.filter(r=>r.kind==='Opportunity').length,1);
+  input('continue');assert.equal(s.trip,'cruise');
+ `);
+ frame(0);frame(1870);
+ assert.equal(elements.pointsLeft.textContent,'17,500');
+ assert.equal(elements.pointsIn.textContent,'122,500');
+ run("input('skip-count');assert.equal($('redemption').dataset.stage,'won')");
+ assert.equal(frame,null);
+ reduced=true;
+ run(`
+  input('celebrate');input('continue');assert.equal(s.trip,'resort');assert.equal(s.points,0);
+  s.week=4;s.points=tripOf(s).goal-1;input('end');input('redeem');
+  assert.equal($('redeemStatus').textContent,'1 point short.');
+  assert.equal($('redemption').dataset.stage,'lost');
+  input('next-month');assert(loadSave().needsWallet&&draft.campaign);
+  assert.equal(records.cruise,TARGET);assert(unlocked.includes('Pivot'));
+  assert.equal(recent[0].points,trips.resort.goal-1);
+  s=newRun('ONE',['Trio'],'tour');s.week=4;goto('shop');input('end');input('redeem');
+  input('next-month');assert(!draft.campaign&&draft.trip==='tour');
+ `);
+}
+console.log('Final checkout pacing, month redemption, week perks and fresh drafts passed');

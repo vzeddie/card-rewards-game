@@ -181,7 +181,9 @@ After ending weeks 1–3, open **Plan promotions** from upgrades. Market Influen
 
 The gold swipe shows the credits spent. The purple base award covers the whole purchase at 2 PT/CR. Mint bonuses show the extra points earned on qualifying spend, followed by any multipliers. For example, spending 1,000 CR at a Signature partner earns 2,000 base PT and 2,000 partner PT before other effects.
 
-Checkout keeps the receipt item in view during the swipe, holds the final score for an extra 1.2 seconds, then prints the points as they enter the trip meter. The paper tears away before the next swipe. Hold the mouse button or press and hold on the checkout panel for 3× speed. On a keyboard, hold Space on the speed control. Release to resume normal speed. Skip and reduced motion take you straight to the receipt. The shop no longer tracks bookmarks.
+Checkout holds each purchase score for 1.2 seconds before printing it on the receipt. In week 4, swipes and rewards slow down and the last item in each cart holds for 2.25 seconds. The paper tears away before the next swipe. Hold the mouse button or press and hold on the checkout panel for 3× speed. On a keyboard, hold Space on the speed control. Release to resume normal speed. Skip and reduced motion take you straight to the receipt. The shop no longer tracks bookmarks.
+
+In week 4, **End week** shows your final score including pending weekly perks. Choose **Keep shopping** to go back or **Redeem** to settle the month. The ticket counts points into the trip fund. Skipping or reloading preserves the result. **Vacation Time!** stamps a successful ticket before the summary, where you can continue the Passport or choose Endless Vacation when eligible. **Try Again Next Month?** starts a fresh draft at the beginning of the Passport or on the same single trip. Your records and collection stay unlocked. Choose **View results** to inspect a loss or replay the seed.
 
 ### Comparing single-trip strategies
 
