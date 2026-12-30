@@ -2915,12 +2915,17 @@ const runShops=s=>baseShops.filter(m=>!merchants[m].plain||(s.poolVersion??curre
  .concat(Object.keys(branches).filter(m=>s.unlocks?.includes(m)));
 const loyaltyShops=s=>runShops(s).filter(m=>!merchants[m].plain);
 const earnedRewards=(s,best={})=>rewardIds.filter(id=>milestones[id].earned(s,best));
-// The same guest lineup returns two weeks later. Size the pair for its smaller
-// shelf, leaving room for both staples and a possible Concierge hold.
-const coreVendors=4, shelfLimit=10;
-const shelfSize=(s,week)=>pick(rng(monthSeed(s),'shelf-size',week),[8,9,shelfLimit]);
+// A held item takes one of the twelve slots. Preserve the old variable
+// shelf and its ten-item cap for existing campaigns and replays.
+const coreVendors=4;
+function shelfSize(s,week,held){
+ const reserved=held?1:0;
+ if(s.poolVersion>=11)return 12-reserved;
+ return Math.min(pick(rng(monthSeed(s),'shelf-size',week),[8,9,10]),10-reserved);
+}
 function guestRoute(s,route,fixed){
- const capacity=w=>Math.min(shelfLimit-1,shelfSize(s,w),shelfSize(s,w+2))-bargains.length-coreVendors-fixed;
+ // Guests return two weeks later. Allow a Concierge hold on either visit.
+ const capacity=w=>Math.min(shelfSize(s,w,true),shelfSize(s,w+2,true))-bargains.length-coreVendors-fixed;
  const start=s.week%2?0:capacity(1);
  return route.slice(start,start+capacity(s.week%2?1:2));
 }
@@ -2948,7 +2953,7 @@ function weeklyShelf(s,deals,guests,held){
  const pool=shuffle(r,deals);
  const chosen=required.map(m=>pool.find(d=>d.shop===m));
  const spare=pool.filter(d=>!chosen.includes(d));
- const slots=Math.min(shelfSize(s,s.week),shelfLimit-Number(!!held))-bargains.length-guests.length;
+ const slots=shelfSize(s,s.week,held)-bargains.length-guests.length;
  return chosen.concat(spare.slice(0,slots-chosen.length));
 }
 function canPivot(s){
@@ -3087,7 +3092,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=10;
+const currentPoolVersion=11;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){

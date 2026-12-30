@@ -686,11 +686,12 @@ check('Pivot respects paid and pending purchases, keeps rates, offers and reserv
  assert(!canPivot(s));advance(s);assert(canPivot(s));
  redirectPromo(s,(s.cal[1].cat+1)%5);eq(reservedWeek(s),1);assert(s.navigatorUsed);
 });
-check('Compact shelves cover every category, preserve loyalty visits and fit a held item',()=>{
- for(const ids of [[],['Harvest'],['Skyway','Jetstream'],rewardIds]){
+check('Twelve listings cover every category, preserve loyalty visits and fit a held item',()=>{
+ const profiles=[[],['Harvest'],['Skyway','Jetstream'],rewardIds];
+ for(const version of [10,currentPoolVersion])for(const ids of profiles){
   const sizes=new Set();
   for(let i=0;i<100;i++){
-   const seed='SHELF'+i,x=newRun(seed,['Trio'],'cruise','custom',ids,true);
+   const seed='SHELF'+i,x=newRun(seed,['Trio'],'cruise','custom',ids,true,version);
    const old=fullShelf(seed,['Trio'],'cruise','custom',ids,true);
    eq(old.deals.length,13+visitingDeals(old).length);
    eq(x.exclusive,old.exclusive);eq(x.cal,old.cal);
@@ -709,13 +710,13 @@ check('Compact shelves cover every category, preserve loyalty visits and fit a h
     held.wallet.push('Concierge');holdDeal(held,30);advance(held);
     eq(findDeal(held,130).price,findDeal(x,30).price);
     eq(new Set(held.deals.map(d=>d.cat)).size,cats.length);
-    advance(x);eq(held.deals.length,Math.min(10,x.deals.length+1));
+    advance(x);eq(held.deals.length,version===10?Math.min(10,x.deals.length+1):12);
    }
    for(const m of baseShops)assert(visits[m]>=2);
    for(const m in visits)assert(visits[m]>=2&&runShops(x).includes(m));
    if(ids.includes('Skyway'))eq(visits.Skyway,4);
   }
-  eq([...sizes].sort((a,b)=>a-b),[8,9,10]);
+  eq([...sizes].sort((a,b)=>a-b),version===10?[8,9,10]:[12]);
  }
  eq(fullShelf('LEGACY',['Trio'],'cruise','custom',rewardIds).deals.length,19);
 });
@@ -1147,7 +1148,7 @@ check('Rerolls preserve sales, card reveals and prices, persist on reload and re
 });
 check('Current shops and rerolls exclude Specialist and carry the revised Loyalty Plus through travel',()=>{
  const x=newRun('GROW616',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);
- eq(x.poolVersion,10);end(x);
+ eq(x.poolVersion,11);end(x);
  eq(upgrades(x).slice(2).map(o=>o.t),['coupon','loyaltyPlus','minimalist']);
  const list=allPerks(x);eq(list.length,16);assert(!list.some(o=>o.t==='specialist'));
  eq(list.find(o=>o.t==='loyaltyPlus').amount,1000);
