@@ -241,6 +241,14 @@ const perkDefs={
  dip:{title:'Double Dip',fee:5000,weight:2,short:'Two cards · One charge',desc:'Earn both cards’ rates and effects on one item. Promotions and vendor rewards apply once.'},
  spree:{title:'Shopping Spree',fee:3000,week:true,short:'+0.25× per new category',desc:'Next week, chain distinct categories across checkouts. ×1 → ×1.25 → ×1.5 → ×1.75 → ×2. A repeat restarts the chain.'}
 };
+// Run upgrades stack in the wallet. None of them uses a consumable slot.
+const scalingPerks={
+ loyaltyPlus:{title:'Loyalty Plus',amount:2000,short:'+2,000 PT per reward',desc:'Earn 2,000 PT per vendor reward before multipliers. Includes cashback and VIP activation.'},
+ specialist:{title:'Specialist',amount:3,short:'+3 PT/CR in one category',desc:'Choose a category. Earn 3 extra PT/CR on each purchase there.'},
+ minimalist:{title:'Minimalist',amount:1,short:'+1 PT/CR with 1–3 cards',desc:'Earn 1 extra PT/CR per purchase with up to three cards. Sell down to three to resume.'},
+ coupon:{title:'Coupon Club',amount:4000,short:'+4,000 PT per saved perk used',desc:'Earn 4,000 flat PT per single-use perk used, including Gold vouchers. Discards and weekly perks do not count.'}
+};
+const scalingValue=(s,t,cat)=>scalingPerks[t].amount*(t==='specialist'?s.scaling?.specialist?.[cat]||0:s.scaling?.[t]||0);
 const pocketCount=s=>(s.voucher||0)+(s.pocket?.length||0);
 const pocketFull=(s,t)=>s.poolVersion>=5&&(t==='voucher'||(perkDefs[t]&&!perkDefs[t].week))&&pocketCount(s)>=2;
 function spendPerk(s,t){
@@ -259,17 +267,36 @@ function usePerk(s,t,target){
  }else if(t==='another'&&s.loyal[target]?.spent){
   spendPerk(s,t);delete s.loyal[target];
  }else throw Error('Unavailable target');
- s.log.push({week:s.week,kind:perkDefs[t].title+' · '+(d?.title||target),cr:0,pts:0});
+ const pts=scalingValue(s,'coupon');
+ s.points+=pts;
+ s.log.push({week:s.week,kind:perkDefs[t].title+' · '+(d?.title||target)+(pts?' · Coupon Club':''),cr:0,pts});
 }
-function perkDraw(s,choices){
- const r=rng(monthSeed(s),'perks',s.week);
+function perkPool(s,choices){
  const pool=choices.concat(Object.entries(perkDefs).map(([t,o])=>({t,...o,unit:'points'})));
+ if(s.poolVersion>=8)for(const [t,o] of Object.entries(scalingPerks))pool.push({t,...o,unit:'credits',fee:650});
+ return pool;
+}
+function perkDraw(r,pool,count){
  const draw=[];
- while(draw.length<3){
+ while(draw.length<count){
   const u=pick(r,pool.flatMap(o=>Array(o.weight||6).fill(o)));
   draw.push(u);pool.splice(pool.indexOf(u),1);
  }
  return draw;
+}
+const perkRerollFee=s=>250*(1+(s.upgradeShop?.rerolls||0));
+const canRerollPerks=s=>s.poolVersion>=8&&!s.practice&&s.phase==='upgrade'&&s.week<WEEKS&&
+ !s.cart.length&&s.credits>=perkRerollFee(s)&&shopPerks(s).some(o=>!s.upgradeShop?.bought.includes(o.t));
+function rerollPerks(s){
+ if(!canRerollPerks(s))throw Error('Cannot reroll perks');
+ const current=shopPerks(s),shop=openUpgradeShop(s);
+ const kept=t=>shop.bought.includes(t);
+ const options=allPerks(s).filter(o=>!current.some(u=>u.t===o.t));
+ const roll=(shop.rerolls||0)+1;
+ const drawn=perkDraw(rng(monthSeed(s),'perk-reroll',s.week,roll),options,current.filter(o=>!kept(o.t)).length);
+ pay(s,perkRerollFee(s),'credits','Reroll perks');
+ shop.rerolls=roll;
+ shop.perks=current.map(o=>kept(o.t)?o.t:drawn.shift().t);
 }
 const activePerk=(s,t)=>!!s.u.active?.includes(t);
 function weekReward(s){
@@ -285,6 +312,7 @@ function chargeFor(d,line){
 }
 
 function upgradeTargets(s,t){
+ if(t==='specialist')return cats;
  if(t==='mod')return s.wallet.filter(c=>!s.bonus[c]);
  if(t==='rank')return s.wallet.filter(c=>familyComplete(s,cards[c].family));
  if(t==='card'&&walletFull(s))return s.wallet;
@@ -295,7 +323,7 @@ const income=s=>PAY+s.raise+(has(s,'Reserve')?1000:0)+interest(s);
 const spendingPower=s=>s.credits+(has(s,'Overdraft')?2000:0);
 // Version 2 runs store stamp counts at these shops. Finish and replay them
 // under their original rules, including partner draws and shared stamps.
-const currentPoolVersion=7;
+const currentPoolVersion=8;
 const oldPasses=Object.fromEntries(['Cloudline','Jetstream','Pixel'].map(m=>[m,{cat:merchants[m].cat,goal:2}]));
 const loyaltyRule=(m,x)=>(x?.poolVersion<3&&oldPasses[m])||merchants[m];
 function stampVendor(m,x){
@@ -378,7 +406,7 @@ function travel(s,trip,vacation){
  const {seed,mode,starters,signaturePartners,unlocks,wallet,credits,bonus,rank,voucher}=s;
  const next={v:1,poolVersion:s.poolVersion,campaign:true,trip,seed,mode,starters:[...starters],signaturePartners:[...signaturePartners],
   unlocks:[...unlocks],wallet:[...wallet],credits,bonus:{...bonus},rank:{...rank},voucher,...(s.pocket?{pocket:[...s.pocket]}:{}),
-  ...(s.expanded?{expanded:true}:{}),...(vacation?{vacation}:{}),
+  ...(s.scaling?{scaling:copy(s.scaling)}:{}),...(s.expanded?{expanded:true}:{}),...(vacation?{vacation}:{}),
   completed:[...s.completed,{trip:s.trip,...(s.vacation?{vacation:s.vacation}:{}),points:s.points,credits,log:s.log}],
   week:1,points:0,raise:0,roll:0,weights:[...s.weights],influenceCarried:true,loyal:{},cart:[],log:[],
   revealWeek:0,navigatorUsed:false};
@@ -481,6 +509,12 @@ function transact(s,line){
    if(Object.keys(u.marks).length>=3){u.diverse=true;add('Trio · three categories',6000)}
   }
  }
+ // Purchase bonuses apply once, including on Double Dip. BOGO's free line stays at zero.
+ if(p&&s.scaling){
+  const spec=scalingValue(s,'specialist',cats[cat]),mini=scalingValue(s,'minimalist');
+  if(spec)add(cats[cat]+' specialist · +'+spec+'/cr',spec*p);
+  if(mini&&s.wallet.length<=3)add('Minimalist · +'+mini+'/cr',mini*p);
+ }
  u.penultimate=u.previous?.cat??null;u.previous={card:c,cat,id:d.id};
  let note='',usedExtra=false,cashback=0,vip=false;
  // A zero-credit copy can fill a punch card without wasting a ready multiplier.
@@ -503,6 +537,8 @@ function transact(s,line){
   }
   if(earned){
    l.spent=true;
+   const boost=scalingValue(s,'loyaltyPlus');
+   if(boost)add('Loyalty Plus',boost);
    if(m.cashback){
     cashback=m.cashback;note=shop+' cashback · +'+money(cashback)+' CR';
    }else if(m.vipRate){
@@ -537,6 +573,9 @@ function transact(s,line){
   u.earned=(u.earned||0)+sum;
  }
  if(activePerk(s,'capitalism'))u.spent=(u.spent||0)+charge;
+ // Post-multiplier, including a BOGO use on the original paid line.
+ const uses=applied.length+Number(!!line.v)+Number(!!line.pair);
+ if(p&&uses&&s.scaling?.coupon)add('Coupon Club',uses*scalingValue(s,'coupon'));
  item.stock-=qty;s.points+=sum;s.credits+=cashback-charge;
  return {week:s.week,kind:d.title,shop,card:c,id:d.id,cr:charge?-charge:0,pts:sum,details,note,...(shared.length?{shared}:{}),
   ...(applied.length?{applied}:{}),...(line.dip?{second:line.dip}:{}),...(line.fake?{face:p}:{}),...(qty>1?{qty}:{}),
@@ -654,17 +693,27 @@ function expansionOffer(s){
  return !s.expanded&&s.campaign&&s.completed.some(d=>d.trip==='tour')&&
   rng(monthSeed(s),'wallet-expansion',s.week)()<.10;
 }
-function upgrades(s){
- // Keep the original pool even after purchases and replacements. A late reveal
- // inserts a card before the perks, so record purchases by identity, never index.
- const r=rng(monthSeed(s),'shop',s.week),opening=s.upgradeShop?.opening||s.wallet;
- let pool=shuffle(r,runCards(s.unlocks).filter(c=>!opening.includes(c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:!walletFull(s)?'':'Sell a card for '+SALE_PRICE+' CR.',fee:i?POINT_CARD_PRICE:CARD_PRICE,unit:i?'points':'credits'}));
+function allPerks(s){
  const choices=[
   {t:'raise',title:'Higher payday',desc:'+1,500 CR × '+(WEEKS-s.week)+' payday'+(s.week===WEEKS-1?'':'s')+' left this trip.',fee:6500,unit:'points'},
   {t:'rank',title:'Family status',desc:'+1 PT/CR on each card in a family of 2+.',fee:650,unit:'credits'},
   {t:'mod',title:'Card boost',desc:'+1 PT/CR this run · Once per card.',fee:3000,unit:'points'}];
  const voucher={t:'voucher',title:'Gold voucher',desc:'×1.5 on one purchase · Apply in cart.',fee:5500,unit:'points'};
- const offers=pool.concat(s.poolVersion>=5?perkDraw(s,[...choices,voucher]):[...shuffle(r,choices).slice(0,2),voucher]);
+ return perkPool(s,[...choices,voucher]);
+}
+function shopPerks(s,cardRng){
+ const pool=allPerks(s);
+ // Pre-perk shops continue the card draw's random stream.
+ if(s.poolVersion<5)return [...shuffle(cardRng,pool.slice(0,3)).slice(0,2),pool[3]];
+ if(s.upgradeShop?.perks)return s.upgradeShop.perks.map(t=>pool.find(o=>o.t===t));
+ return perkDraw(rng(monthSeed(s),'perks',s.week),pool,3);
+}
+function upgrades(s){
+ // Keep the original pool even after purchases and replacements. A late reveal
+ // inserts a card before the perks, so record purchases by identity, never index.
+ const r=rng(monthSeed(s),'shop',s.week),opening=s.upgradeShop?.opening||s.wallet;
+ let pool=shuffle(r,runCards(s.unlocks).filter(c=>!opening.includes(c))).slice(0,s.revealWeek===s.week?3:2).map((c,i)=>({t:'card',c,title:c,desc:!walletFull(s)?'':'Sell a card for '+SALE_PRICE+' CR.',fee:i?POINT_CARD_PRICE:CARD_PRICE,unit:i?'points':'credits'}));
+ const offers=pool.concat(shopPerks(s,r));
  if(expansionOffer(s))offers.push({t:'expand',title:'Wallet Expansion',fee:20000,unit:'points',
   desc:'5 → 6 slots this run, including Endless Vacation.'});
  return offers.map(u=>({...u,sold:s.upgradeShop?.bought.includes(u.c||u.t)??false}));
@@ -678,13 +727,20 @@ function buyUpgrade(s,index,target){
  if(!u||u.sold)throw Error('Offer unavailable');
  const {t,c,title,fee,unit}=u;
  const targets=upgradeTargets(s,t);
- if(targets&&!targets.includes(target))throw Error(t==='mod'?'Choose an unboosted card':t==='rank'?'Choose a complete family':'Replace a card');
+ if(targets&&!targets.includes(target))throw Error(t==='mod'?'Choose an unboosted card':t==='rank'?'Choose a complete family':t==='specialist'?'Choose a category':'Replace a card');
  const replacement=t==='card'&&walletFull(s);
  // Validate both sides before committing a trade. Log the sale and full price separately.
  if(!canAffordUpgrade(s,u))throw Error('Insufficient funds');
  if(replacement)sellCard(s,target);
  pay(s,fee,unit,title+(target&&t!=='card'?' · '+target:''));
  openUpgradeShop(s).bought.push(c||t);
+ if(scalingPerks[t]){
+  const levels=s.scaling??={};
+  if(t==='specialist'){
+   const byCategory=levels.specialist??={};
+   byCategory[target]=(byCategory[target]||0)+1;
+  }else levels[t]=(levels[t]||0)+1;
+ }
  if(t==='expand')s.expanded=true;
  if(t==='raise')s.raise+=1500;
  if(t==='rank'){let f=cards[target].family;s.rank[f]=(s.rank[f]||0)+1}

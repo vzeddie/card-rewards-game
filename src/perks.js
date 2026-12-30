@@ -13,7 +13,26 @@ function badgeArt(name,n,cols,rows){
 const cardScene=(c,cls)=>badgeArt(cls,cardArtOrder.indexOf(c),7,5);
 const chipcard=c=>cardScene(c,'cardicon');
 const cardPrint=c=>'<span aria-hidden="true" class="card-print">'+cardScene(c,'landscape')+'</span>';
-const perkArt=t=>badgeArt('perk-art',perkOrder.indexOf(t),4,4);
+const scalingOrder=Object.keys(scalingPerks);
+const perkArt=t=>scalingPerks[t]?badgeArt('perk-art scaling-art',scalingOrder.indexOf(t),2,2):badgeArt('perk-art',perkOrder.indexOf(t),4,4);
+function scalingSummary(x){
+ if(!x.scaling)return '';
+ const list=[];
+ const line=(t,label,total)=>list.push(row('<span>'+perkArt(t)+' '+label+'</span>','<b>'+total+'</b>'));
+ const v=t=>scalingValue(x,t);
+ if(v('loyaltyPlus'))line('loyaltyPlus','Loyalty Plus','+'+pts(v('loyaltyPlus'))+' / reward');
+ for(const cat of cats){
+  const rate=scalingValue(x,'specialist',cat);
+  if(rate)line('specialist',cat,'+'+rate+' PT/CR');
+ }
+ if(v('minimalist'))line('minimalist','Minimalist',x.wallet.length<=3?'+'+v('minimalist')+' PT/CR':'Paused · need ≤3 cards');
+ if(v('coupon'))line('coupon','Coupon Club','+'+pts(v('coupon'))+' / use');
+ return '<div class="run-bonuses">'+list.join('')+'</div>';
+}
+function perkRerollButton(){
+ if(s.poolVersion<8)return '';
+ return btn('roll-perks',ic('repeat')+' Reroll perks · '+cr(perkRerollFee(s)),'perk-roll',!canRerollPerks(s));
+}
 const perkName=t=>t==='voucher'?'Gold voucher':perkDefs[t].title;
 const pocketList=x=>[...(x.pocket||[]),...Array(x.voucher||0).fill('voucher')];
 
@@ -29,7 +48,7 @@ function perkStrip(x){
  const effects=(active||[]).map(t=>btn('perk:'+t,perkArt(t)+'<span>'+perkName(t)+
   small(s.phase==='upgrade'?'Next week':text[t])+'</span>','pocket-use weekly')).join('');
  return !chips&&!effects&&s.phase!=='upgrade'?'':'<div class="perk-strip box">'+
-  (chips||s.phase==='upgrade'?'<b>Saved · '+items.length+'/2</b>'+chips:'')+effects+'</div>';
+  (chips||s.phase==='upgrade'?'<b>Saved · '+items.length+'/2</b>'+chips:'')+effects+(s.phase==='upgrade'?perkRerollButton():'')+'</div>';
 }
 function inspectPerk(t){
  const owned=pocketList(preview(s).next).includes(t);
@@ -57,11 +76,11 @@ function perkAction(k,t,b){
  if(k==='apply-perk'){
   const label=t==='restock'?findDeal(s,target)?.title:merchName(target);
   if(!label)return;
-  return confirmAction(perkName(t)+' · '+label+'?',perkDefs[t].desc,'use-perk:'+t+':'+b,'Use perk');
+  return confirmAction(perkName(t)+' · '+label+'?',perkDefs[t].desc+(s.scaling?.coupon?small('Coupon Club · +'+pts(scalingValue(s,'coupon'))):''),'use-perk:'+t+':'+b,'Use perk');
  }
  if(k==='use-perk'&&b===undefined)return;
  try{usePerk(s,t,k==='drop-perk'?undefined:target)}catch{return}
- close();save();render();blip(4);say(perkName(t)+(k==='drop-perk'?' discarded':' used'));
+ close();save();render();blip(4);say(perkName(t)+(k==='drop-perk'?' discarded':s.scaling?.coupon?' · +'+pts(scalingValue(s,'coupon')):' used'));
 }
 function paymentPerks(state,d){
  if(inGuide||queued.free)return '';

@@ -127,7 +127,7 @@ Each week, Corner stocks six banana bunches and Deli stocks six bagels in new ru
 
 Jubilee earns 6 PT/CR on the purchase that triggers a reward, including Warehouse’s third identical item, the qualifying flight, cashback or VIP activation. Companion only boosts point multipliers. Pay the qualifying Circuit item in full first. The refund can fund later items in the same cart. Regent VIP applies before multipliers. These rewards trigger once per vendor each month.
 
-For a quick test, unlock all in the developer Index, then start a Custom Cruise with seed `PERKS30`, Trio, Companion and Jubilee. The first week includes Warehouse, Skyway, Circuit and Regent.
+For a quick test on the starter collection, start a Custom Cruise with seed `GROW210`, Trio, Seasonal and Navigator. Finish the first week to try Loyalty Plus, Minimalist and Specialist.
 
 After weeks 1–3, buy any number of affordable offers, once each, or move on with your remaining balance. Buy a card and then boost it in the same shop if both offers are there. A full wallet requires a replacement. Wallet size adds no credits to payday. Between weeks you can sell cards for **150 CR each** (25% of the 600 CR offer price). Drag a card out of the wallet, tap it and choose Sell, or use the shop’s Sell a card button on smaller screens. Review the impact on your next budget and confirm. Keep at least one card. A full-wallet replacement credits the same 150 CR toward the transaction, even if you pay points for the new card. Selling never refreshes the offers or unlocks a second purchase of the same offer.
 
@@ -136,6 +136,19 @@ Card boost adds 1 PT per CR once per card per run. A sold or replaced card keeps
 ### Perk shop
 
 Each new run draws three different perks between weeks. A regular option has weight 6 and a rare option has weight 2 on each draw. Offers stay fixed when you reload, reveal a card or trade. Wallet Expansion still has its separate chance to appear. Existing runs and replays from earlier versions keep their original shop. The tutorial keeps its fixed offers.
+
+Between weeks, reroll all unsold perks for 250 CR. Each additional roll costs 250 CR more until the next shop. Sold tiles stay put. Cards, reveals and Wallet Expansion are unaffected. The next draw excludes the current three offers.
+
+These upgrades cost 650 CR each. Each purchase stacks for the rest of the run, including Endless Vacation.
+
+| Upgrade | Effect per purchase |
+|---|---|
+| Loyalty Plus | +2,000 PT before multipliers when you redeem a vendor reward, including cashback or VIP activation. |
+| Specialist | +3 PT/CR in a category you choose. You can specialize in multiple categories. |
+| Minimalist | +1 PT/CR with up to three cards. Sell down to three to reactivate it. |
+| Coupon Club | +4,000 flat PT per single-use perk used, including Gold vouchers. Discards and weekly effects earn nothing. |
+
+Specialist and Minimalist apply once per paid purchase, even on Double Dip. A free BOGO item still earns zero. Coupon Club counts BOGO once on its paid item.
 
 Carry two single-use perks through trips and Endless Vacation, including Gold vouchers. Tap a saved perk to read its rules or discard it without a refund. Select item perks in the normal payment picker. Quick Add uses a regular payment. Removing an unpaid purchase restores the perk. To use Restock or Another, empty your cart and tap the saved perk in the market.
 

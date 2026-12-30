@@ -5,7 +5,7 @@ const code=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8').spl
 const data=new Map();
 const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
 const element={querySelector:()=>null,showModal(){this.open=true},close(){this.open=false}};
-const elements={scenery:{dataset:{},style:{setProperty(){}}},'starter-options':{},seed:{value:'DRAFT8'},app:{...element,querySelector:()=>({focus(){}})},panel:{...element,querySelector:sel=>sel==='[data-do="start"]'?{}:null},notice:{}};
+const elements={scenery:{dataset:{},style:{setProperty(){}}},'starter-options':{},seed:{value:'DRAFT8'},app:{...element,querySelectorAll:()=>[],querySelector:()=>({focus(){}})},panel:{...element,querySelector:sel=>sel==='[data-do="start"]'?{}:null},notice:{}};
 const document={body:{style:{setProperty(){}}},getElementById:id=>elements[id],addEventListener(){},createTreeWalker:()=>({nextNode:()=>false})};
 const window={location:{reload(){}},scrollTo(){},addEventListener(){}};
 const context=vm.createContext({checkPaper,localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
@@ -917,8 +917,15 @@ const samples=vm.runInContext(String.raw`(()=>{
  }
  assert(s.wallet.every(c=>walletPocket(preview(s)).includes(cardPrint(c))));
  assert.equal(new Set(perkOrder.map(perkArt)).size,14);
+ // The category picker, bought tile and reroll price survive reload.
+ close();s=newRun('GROW210',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);s.points=20000;goto('shop');
+ input('finish');input('upgrade:4');input('pick-upgrade:4:Hotels');input('buy:4:Hotels');
+ assert.equal(s.scaling.specialist.Hotels,1);input('roll-perks');assert.equal(s.credits,4350);
+ input('confirm-roll:250');assert.equal(s.credits,4100);assert.deepEqual(s,loadSave());
+ assert(upgrades(s)[4].sold);assert.equal(perkRerollFee(s),500);
+ input('next');assert.equal(perkRerollFee(s),250);
  // A free copy keeps its own card through edits, reload and removal.
- s=newRun('JOY61',['Trio','Signature','Seasonal']);s.points=16000;goto('shop');input('finish');
+ s=newRun('JOY61',['Trio','Signature','Seasonal'],'cruise','custom',[],true,7);s.points=16000;goto('shop');input('finish');
  assert.deepEqual(upgrades(s).slice(2).map(u=>u.t),['fake','bogo','spree']);
  for(const i of [2,3,4]){input('upgrade:'+i);input('buy:'+i)}
  input('next');assert(activePerk(s,'spree'));assert.equal(pocketCount(s),2);

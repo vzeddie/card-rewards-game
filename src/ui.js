@@ -356,6 +356,8 @@ function sellPicker(){
 }
 function saleEffects(c,next){
  const effects=[];
+ if(s.scaling?.minimalist&&(next.wallet.length<=3)!==(s.wallet.length<=3))
+  effects.push(next.wallet.length<=3?'Minimalist resumes.':'Minimalist pauses above three cards.');
  if(income(next)<income(s))effects.push('Your payday drops by '+cr(income(s)-income(next))+' each remaining week.');
  if(value(next)<value(s))effects.push('Exchanging 10,000 PT will give you '+cr(Math.round(value(next)))+' instead of '+cr(Math.round(value(s)))+'.');
  if(c&&s.bonus[c])effects.push('Your card boost returns if you find '+c+' again.');
@@ -533,7 +535,7 @@ function showWallet(){
  section('Merchant loyalty',tag('Once per vendor each month'))+
  '<p class="loyal-intro">1 stamp per purchase · Tap a vendor in the market for details.</p>'+
  '<div class="support">'+loyaltyShops(s).map(m=>merchantPass(cart,m)).join('')+'</div>'+
- section('Perks & terms')+perkStrip(after)+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+(s.poolVersion<5?row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':'')):'')+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
+ section('Perks & terms')+perkStrip(after)+scalingSummary(after)+'<div class="box gutter col">'+row('Weekly payday',cr(income(s)))+(s.poolVersion<5?row('Gold vouchers',after.voucher+' available'+(s.voucher>after.voucher?' · '+(s.voucher-after.voucher)+' in cart':'')):'')+Object.entries(s.rank).map(([k,n])=>row(lettering(k,k)+' status',familyComplete(s,k)?'+'+n+' pt/cr':'Paused · need '+missingFamily(k))).join('')+Object.entries(s.bonus).map(([k,n])=>row(cardName(k)+' boost',has(s,k)?'+'+n+' pt/cr':'Paused')).join('')+btn('index','Index · Cards, vendors & items')+'</div>'
 }
 function navigatorStatus(x){
  if(x.navigatorUsed)return 'Free reservation used';
@@ -699,6 +701,12 @@ function upgradeView(){
 }
 // A selection previews the purchase. Only the confirmation commits it.
 function upgradePicker(i,u,choices,target){
+ if(u.t==='specialist')return '<div class="upgrade-picker" role="group" aria-label="Choose a category">'+
+  choices.map((cat,j)=>{
+   const picked=cat===target,rate=scalingValue(s,'specialist',cat);
+   return '<button type="button" data-do="pick-upgrade:'+i+':'+cat+'" aria-pressed="'+picked+'" class="upgrade-choice">'+
+    categoryMark(j)+'<span class="grow">'+cat+small('+'+rate+' → +'+(rate+u.amount)+' PT/CR')+'</span><span class="pick-mark">'+(picked?ic('check'):'')+'</span></button>';
+  }).join('')+'</div>';
  const family=u.t==='rank';
  const label=family?'Choose a family':u.c?'Replace a card':'Choose a card to boost';
  return '<div class="upgrade-picker" role="group" aria-label="'+label+'"><b>'+label+'</b>'+
@@ -730,6 +738,8 @@ function upgradeDialog(i,target){
  const changedBudget=next.credits+income(next)!==s.credits+income(s);
  const summary=ready?'<div class="ticket col" role="status">'+(note?'<b>'+note+'</b>':'')+
   (u.c?saleEffects(target,next):'')+
+  (scalingPerks[u.t]?row('Run total','+'+money(scalingValue(next,u.t,target))+(['minimalist','specialist'].includes(u.t)?' PT/CR':' PT')):'')+
+  (u.t==='minimalist'&&s.wallet.length>3?small('Paused until you hold three cards or fewer.'):'')+
   (next.points!==s.points?row('Trip balance after',pts(next.points)):'')+
   (next.credits!==s.credits?row('Credits left',cr(next.credits)):'')+
   (changedBudget?row('Week '+(s.week+1)+' budget',cr(next.credits+income(next))):'')+'</div>':'';
@@ -788,7 +798,7 @@ function help(){
  (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
  '<h3>Loyalty · Once per vendor each month</h3><p>Most vendors double the next purchase after you fill their stamps or CR goal. Check Wallet for special rewards.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
- '<h3>Between weeks</h3><p>Reveal week 3 with credits. Reserve week 2 or 3 once per month to protect it from rerolls. Navigator unlocks week 3 free and gives one free reservation. Week 4 stays hidden until it starts.</p></div>',btn('close','Got it','big yellow'))
+ '<h3>Between weeks</h3><p>Run upgrades stack across trips. Reroll unpurchased perks for 250 CR more each time. The price resets next shop.</p><p>Reveal week 3 with credits. Reserve week 2 or 3 once per month to protect it from rerolls. Navigator unlocks week 3 free and gives one free reservation. Week 4 stays hidden until it starts.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip='passport',prior){
  const campaign=prior?!!prior.campaign:trip==='passport';
@@ -1112,6 +1122,14 @@ function input(action){
   dialog(u.title,cardSheet(u.c,s)+(u.sold?small('Purchased this week.'):u.desc?small(u.desc):''),btn('close','Back to upgrades','big'));
   return;
  }
+ case 'roll-perks':
+  if(inGuide||tab!=='gift'||panel.open||!canRerollPerks(s))return;
+  confirmAction('Reroll perks?', '<p>Replace unpurchased perks. Keep cards, purchases and Wallet Expansion.</p>'+
+   row('Credits left',cr(s.credits-perkRerollFee(s)))+small('Each reroll costs 250 CR more. Resets next shop.'),
+   'confirm-roll:'+perkRerollFee(s),'Reroll · '+cr(perkRerollFee(s)));return;
+ case 'confirm-roll':
+  if(inGuide||tab!=='gift'||!panel.open||i!==perkRerollFee(s)||!canRerollPerks(s))return;
+  rerollPerks(s);close();blip(3,.14);say('Perks refreshed');break;
  case 'upgrade':upgradeDialog(i);return;
  case 'pick-upgrade':if(panel.open)upgradeDialog(i,b);return;
  case 'buy':{

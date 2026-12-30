@@ -201,7 +201,8 @@ function effectTerms(r){
    terms.push(base[1]+' PT/CR'+(split?' on '+base[2]+' CR · 2 PT/CR on the rest':''));
   }else if(typeof value==='string'){
    terms.push(value+' '+(key.includes(' loyalty')?merchName(r.shop)+' loyalty'+(key.includes('Companion')?' + Companion':''):key));
-  }else if(key.includes('exclusive'))terms.push(offerSeal(key.split(' exclusive')[0],'Weekly offer'));
+  }else if(key==='Coupon Club'||key==='Loyalty Plus')terms.push(key+' · +'+pts(value));
+  else if(key.includes('exclusive'))terms.push(offerSeal(key.split(' exclusive')[0],'Weekly offer'));
   else if(key.includes('three categories'))terms.push('Trio bonus unlocked');
   else if(key.includes('week ·'))terms.push(key.replace(' on ',' PT/CR on ')+' CR');
   else if(key.endsWith('/cr'))terms.push(key.replace(' mod ·',' boost ·').replace('/cr',' PT/CR'));
