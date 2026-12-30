@@ -506,7 +506,7 @@ check('buy once per offer, stable after late reveal, replace at five, reset on p
   const original=upgrades(s),expected=copy(s);
   revealCard(expected);
   const take=j=>{
-   const u=upgrades(s)[j],balance=s[u.unit],target=['rank','mod'].includes(u.t)?s.wallet[0]:undefined;
+   const u=upgrades(s)[j],balance=s[u.unit],target=upgradeTargets(s,u.t)?.[0];
    if(pocketFull(s,u.t))usePerk(s,s.voucher?'voucher':s.pocket[0]);
    buyUpgrade(s,j,target);
    eq(s[u.unit],balance-u.fee);eq(s.phase,'upgrade');eq(s.week,1);
@@ -1031,7 +1031,7 @@ check('Jubilee counts the third matching Warehouse unit across carts, even with 
  eq(third.details[0][1],3300);eq(third.details.at(-1)[1],'×2');
  eq(fourth.details[0][1],1100);assert(!fourth.details.some(([k])=>k.includes(' loyalty')));
 });
-check('Seeded shop offers all 13 perks without duplicates, with two carry slots',()=>{
+check('Seeded shop offers all 17 perks without duplicates, with two carry slots',()=>{
  const seen=new Set();
  for(let i=0;i<160;i++){
   const s=newRun('RANDOM'+i,['Trio','Pocket'],'cruise','custom',[],true);
@@ -1055,7 +1055,7 @@ check('Seeded shop offers all 13 perks without duplicates, with two carry slots'
   s.points=TARGET;s.phase='done';
   const next=continuePassport(s);eq(next.pocket,s.pocket);eq(next.voucher,s.voucher);
  }
- eq(seen.size,13);
+ eq(seen.size,17);
  const old=newRun('OLD',['Trio'],'cruise','custom',[],false,4);end(old);
  eq(upgrades(old).at(-1).t,'voucher');
 });
@@ -1121,5 +1121,40 @@ check('Shopping Spree builds to ×2 across payments and resets on any repeated c
   x.cart=[line(id)];const {rows,next}=checkout(x);
   eq(rows[0].details.find(([k])=>k==='Shopping Spree')?.[1],[undefined,'×1.25','×1.5','×1.75','×2',undefined][i]);x=next;
  }
+});
+check('Rerolls preserve sales, card reveals and prices, persist on reload and reset next week',()=>{
+ const s=newRun('GROW210',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);
+ assert.throws(()=>rerollPerks(s));s.points=20000;end(s);
+ const old=upgrades(s);
+ eq(old.slice(2).map(o=>o.t),['loyaltyPlus','minimalist','specialist']);
+ assert.throws(()=>buyUpgrade(s,4,'Trio'),/category/);
+ buyUpgrade(s,4,'Hotels');eq(s.credits,4350);
+ const saved=copy(s);rerollPerks(s);rerollPerks(saved);eq(saved,s);
+ eq([s.credits,perkRerollFee(s),s.points],[4100,500,20000]);
+ const list=upgrades(s);eq(list.slice(0,2),old.slice(0,2));assert(list[4].sold);
+ assert(list.slice(2,4).every(o=>!old.some(z=>z.t===o.t)));
+ revealCard(s);eq(upgrades(copy(s)).slice(3),list.slice(2));
+ rerollPerks(s);eq(s.credits,3600);eq(perkRerollFee(s),750);
+ const broke=copy(s);broke.credits=749;assert.throws(()=>rerollPerks(broke));eq(broke.credits,749);
+ advance(s);end(s);eq(perkRerollFee(s),250);
+ s.upgradeShop=openUpgradeShop(s);s.upgradeShop.perks=['specialist','minimalist','coupon'];
+ buyUpgrade(s,2,'Hotels');buyUpgrade(s,3);buyUpgrade(s,4);assert(!canRerollPerks(s));
+ eq(scalingValue(s,'specialist','Hotels'),6);
+ advance(s);end(s);advance(s);s.points=trips.cruise.goal;end(s);
+ const next=continuePassport(copy(s));eq(next.scaling,s.scaling);eq(next.points,0);
+ const oldRun=newRun('GROW210',['Trio'],'cruise','custom',[],true,7);end(oldRun);
+ assert.throws(()=>rerollPerks(oldRun));assert(!upgrades(oldRun).some(o=>scalingPerks[o.t]));
+});
+check('Stacking bonuses apply once before multipliers and Coupon Club applies afterwards',()=>{
+ const x=fixture(['Trio','Navigator']);
+ x.scaling={loyaltyPlus:1,specialist:{Groceries:1},minimalist:1,coupon:1};
+ x.loyal.Orchard={count:3,spent:false};x.pocket=['dip'];x.voucher=1;
+ x.cart=[{...line(0,'Trio',true),dip:'Navigator'}];
+ eq(checkout(x).rows[0].pts,(600*(3+2+3+1)+2000)*2*1.5+8000);
+ x.wallet.push('Signature','Seasonal');eq(checkout(x).rows[0].pts,(600*8+2000)*2*1.5+8000);
+ x.wallet.pop();x.loyal={};x.pocket=['bogo'];x.cart=[{...line(0),pair:true},{...line(0),free:true}];
+ eq(checkout(x).rows.map(r=>r.pts),[600*7+4000,0]);
+ x.cart=[];x.pocket=['another'];x.loyal.Orchard={count:3,spent:true};
+ usePerk(x,'another','Orchard');usePerk(x,'voucher');eq(x.points,4000);
 });
 console.log(checked+' rule groups passed');

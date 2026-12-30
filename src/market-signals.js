@@ -154,7 +154,7 @@ function weeklyOffers(fromCart=false){
  }).join('');
  dialog('Week '+x.week+' guide',
   (s.cart.length?'<b>Includes '+s.cart.length+' unpaid item'+(s.cart.length===1?'':'s')+'.</b>':'')+
-  summary+'<h3>My cards</h3>'+small('Base rate is 2 PT/CR unless shown.'+
+  summary+scalingSummary(x)+'<h3>My cards</h3>'+small('Base rate is 2 PT/CR unless shown.'+
    (hasWeeklyOffer(x)?' Weekly offers require the named card.':''))+
   held+'<h3>Merchant loyalty</h3>'+small('Rewards reset each month')+
   '<div>'+shops+'</div>',fromCart?btn('cart','Back to cart','big yellow fit'):btn('close','Back to market','big yellow fit'));

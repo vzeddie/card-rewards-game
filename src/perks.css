@@ -43,3 +43,10 @@
  .perk-set .shopcard h3 small{font-size:10px;letter-spacing:.5px}
  .pocket-face .pocket-title{gap:7px}
 }
+.perk-art.scaling-art{background-image:url(@@scaling.webp);background-size:200% 200%}
+.perk-strip .perk-roll{margin-left:auto;font-size:14px;min-height:40px;background:#ece5ff;color:#392065;border:1px solid #8462c4;padding:6px 11px}
+.perk-roll .ic{width:17px;height:17px}
+.run-bonuses{display:grid;gap:6px;margin:10px 0;padding:10px 12px;background:#f5f0ff;color:#29204e;border-radius:12px;font-size:14px}
+.run-bonuses .row{justify-content:space-between;gap:8px}
+.run-bonuses .row b{text-align:right}
+.run-bonuses .perk-art{width:25px}

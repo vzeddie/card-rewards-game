@@ -85,12 +85,12 @@ function browseShelf(control){
 
 // Keep full conditions in the purchase confirmation.
 function perkTile(u,i){
- const benefit=perkDefs[u.t]?.short||{
+ const benefit=u.short||{
   raise:'+1,500 CR/payday',rank:'+1 PT/CR · Hold 2+ in family',
   mod:'+1 PT/CR · One card',voucher:'×1.5 · One purchase',expand:'+1 wallet slot'
  }[u.t];
  const rare=u.weight===2||u.t==='expand';
- const duration=u.week?'Next week':u.t==='raise'?'This trip':['expand','mod','rank'].includes(u.t)?'This run':'Single use';
+ const duration=u.week?'Next week':u.t==='raise'?'This trip':scalingPerks[u.t]||['expand','mod','rank'].includes(u.t)?'This run':'Single use';
  return '<article data-upgrade="'+i+'" class="shopcard box col perk-'+u.t+(rare?' rare-perk':'')+(u.t==='expand'?' expansion-deal':'')+'">'+
   '<h3 class="row">'+perkArt(u.t)+'<span>'+small((rare?'Rare · ':'')+duration)+u.title+'</span></h3>'+
   '<p class="grow">'+benefit+'</p>'+upgradeButton(u,i)+'</article>';
@@ -181,6 +181,15 @@ function purchaseFeedback(action,key,arg){
    {transform:'perspective(480px) rotateX(9deg)',offset:.65},
    {transform:'perspective(480px) rotateX(0deg)',filter:'brightness(1)'}
   ],{duration:390,easing:'ease-out'});
+ }else if(action==='confirm-roll'){
+  pressMark(app.querySelector('.bank .metric'));
+  app.querySelectorAll('.perk-set .shopcard:not(.expansion-deal)').forEach((el,i)=>{
+   if(!el.querySelector('.purchased'))el.animate([
+    {transform:'perspective(500px) rotateX(-70deg)',opacity:0},
+    {transform:'perspective(500px) rotateX(6deg)',opacity:1,offset:.7},
+    {transform:'none',opacity:1}
+   ],{duration:310,delay:55*i,fill:'backwards',easing:'ease-out'});
+  });
  }else if(action==='buy'){
   const offer=upgrades(s)[Number(key)];
   inkStamp(app.querySelector('[data-upgrade="'+key+'"] .purchased'));
