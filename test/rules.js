@@ -1031,7 +1031,7 @@ check('Jubilee counts the third matching Warehouse unit across carts, even with 
  eq(third.details[0][1],3300);eq(third.details.at(-1)[1],'×2');
  eq(fourth.details[0][1],1100);assert(!fourth.details.some(([k])=>k.includes(' loyalty')));
 });
-check('Seeded shop offers all 17 perks without duplicates, with two carry slots',()=>{
+check('Seeded shop offers all 16 perks without duplicates, with two carry slots',()=>{
  const seen=new Set();
  for(let i=0;i<160;i++){
   const s=newRun('RANDOM'+i,['Trio','Pocket'],'cruise','custom',[],true);
@@ -1055,7 +1055,7 @@ check('Seeded shop offers all 17 perks without duplicates, with two carry slots'
   s.points=TARGET;s.phase='done';
   const next=continuePassport(s);eq(next.pocket,s.pocket);eq(next.voucher,s.voucher);
  }
- eq(seen.size,17);
+ eq(seen.size,16);assert(!seen.has('specialist'));
  const old=newRun('OLD',['Trio'],'cruise','custom',[],false,4);end(old);
  eq(upgrades(old).at(-1).t,'voucher');
 });
@@ -1123,7 +1123,7 @@ check('Shopping Spree builds to ×2 across payments and resets on any repeated c
  }
 });
 check('Rerolls preserve sales, card reveals and prices, persist on reload and reset next week',()=>{
- const s=newRun('GROW210',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);
+ const s=newRun('GROW210',['Trio','Seasonal','Navigator'],'cruise','custom',[],true,8);
  assert.throws(()=>rerollPerks(s));s.points=20000;end(s);
  const old=upgrades(s);
  eq(old.slice(2).map(o=>o.t),['loyaltyPlus','minimalist','specialist']);
@@ -1145,15 +1145,46 @@ check('Rerolls preserve sales, card reveals and prices, persist on reload and re
  const oldRun=newRun('GROW210',['Trio'],'cruise','custom',[],true,7);end(oldRun);
  assert.throws(()=>rerollPerks(oldRun));assert(!upgrades(oldRun).some(o=>scalingPerks[o.t]));
 });
+check('Current shops and rerolls exclude Specialist and carry the revised Loyalty Plus through travel',()=>{
+ const x=newRun('GROW616',['Trio','Seasonal','Navigator'],'cruise','custom',[],true);
+ eq(x.poolVersion,9);end(x);
+ eq(upgrades(x).slice(2).map(o=>o.t),['coupon','loyaltyPlus','minimalist']);
+ const list=allPerks(x);eq(list.length,16);assert(!list.some(o=>o.t==='specialist'));
+ eq(list.find(o=>o.t==='loyaltyPlus').amount,1000);
+ buyUpgrade(x,3);eq(x.credits,4350);
+ for(let i=0;i<5;i++){
+  rerollPerks(x);eq(upgrades(copy(x)),upgrades(x));
+  assert(!upgrades(x).some(o=>o.t==='specialist'));assert(upgrades(x)[3].sold);
+ }
+ x.week=4;x.phase='done';x.points=trips.cruise.goal;
+ const y=continuePassport(x);eq(scalingValue(y,'loyaltyPlus'),1000);
+ eq(scalingValue(y,'specialist','Hotels'),0);
+});
+check('Loyalty Plus stacks before multipliers and pays once per vendor reward',()=>{
+ const x=fixture(['Trio']);x.poolVersion=currentPoolVersion;
+ x.scaling={loyaltyPlus:1};x.loyal.Orchard={count:3,spent:false};
+ eq(play(copy(x),0),(600*3+1000)*2);
+ x.scaling.loyaltyPlus=2;eq(play(x,0),(600*3+2000)*2);eq(play(x,0),600*3);
+ for(const shop of ['Circuit','Regent']){
+  const {cat,goal}=merchants[shop];
+  x.deals.push({id:500+cat,shop,cat,price:goal,stock:2,initial:2});
+  const bonus=()=>transact(x,line(500+cat)).details.find(([k])=>k==='Loyalty Plus')?.[1];
+  eq(bonus(),2000);eq(bonus(),undefined);
+ }
+});
+check('Version 8 saves retain Specialist and their original Loyalty Plus',()=>{
+ const x=fixture(['Trio']);x.poolVersion=8;x.scaling={loyaltyPlus:1,specialist:{Groceries:1}};
+ x.loyal.Orchard={count:3,spent:false};eq(play(copy(x),0),(600*6+2000)*2);
+});
 check('Stacking bonuses apply once before multipliers and Coupon Club applies afterwards',()=>{
  const x=fixture(['Trio','Navigator']);
- x.scaling={loyaltyPlus:1,specialist:{Groceries:1},minimalist:1,coupon:1};
+ x.poolVersion=currentPoolVersion;x.scaling={loyaltyPlus:1,minimalist:1,coupon:1};
  x.loyal.Orchard={count:3,spent:false};x.pocket=['dip'];x.voucher=1;
  x.cart=[{...line(0,'Trio',true),dip:'Navigator'}];
- eq(checkout(x).rows[0].pts,(600*(3+2+3+1)+2000)*2*1.5+8000);
- x.wallet.push('Signature','Seasonal');eq(checkout(x).rows[0].pts,(600*8+2000)*2*1.5+8000);
+ eq(checkout(x).rows[0].pts,(600*(3+2+1)+1000)*2*1.5+8000);
+ x.wallet.push('Signature','Seasonal');eq(checkout(x).rows[0].pts,(600*5+1000)*2*1.5+8000);
  x.wallet.pop();x.loyal={};x.pocket=['bogo'];x.cart=[{...line(0),pair:true},{...line(0),free:true}];
- eq(checkout(x).rows.map(r=>r.pts),[600*7+4000,0]);
+ eq(checkout(x).rows.map(r=>r.pts),[600*4+4000,0]);
  x.cart=[];x.pocket=['another'];x.loyal.Orchard={count:3,spent:true};
  usePerk(x,'another','Orchard');usePerk(x,'voucher');eq(x.points,4000);
 });

@@ -13,15 +13,16 @@ function badgeArt(name,n,cols,rows){
 const cardScene=(c,cls)=>badgeArt(cls,cardArtOrder.indexOf(c),7,5);
 const chipcard=c=>cardScene(c,'cardicon');
 const cardPrint=c=>'<span aria-hidden="true" class="card-print">'+cardScene(c,'landscape')+'</span>';
-const scalingOrder=Object.keys(scalingPerks);
-const perkArt=t=>scalingPerks[t]?badgeArt('perk-art scaling-art',scalingOrder.indexOf(t),2,2):badgeArt('perk-art',perkOrder.indexOf(t),4,4);
+// Sprite positions are fixed, including Specialist for version 8.
+const scalingOrder=['loyaltyPlus','specialist','minimalist','coupon'];
+const perkArt=t=>scalingOrder.includes(t)?badgeArt('perk-art scaling-art',scalingOrder.indexOf(t),2,2):badgeArt('perk-art',perkOrder.indexOf(t),4,4);
 function scalingSummary(x){
  if(!x.scaling)return '';
  const list=[];
  const line=(t,label,total)=>list.push(row('<span>'+perkArt(t)+' '+label+'</span>','<b>'+total+'</b>'));
  const v=t=>scalingValue(x,t);
  if(v('loyaltyPlus'))line('loyaltyPlus','Loyalty Plus','+'+pts(v('loyaltyPlus'))+' / reward');
- for(const cat of cats){
+ if(x.scaling.specialist)for(const cat of cats){
   const rate=scalingValue(x,'specialist',cat);
   if(rate)line('specialist',cat,'+'+rate+' PT/CR');
  }

@@ -738,7 +738,7 @@ function upgradeDialog(i,target){
  const changedBudget=next.credits+income(next)!==s.credits+income(s);
  const summary=ready?'<div class="ticket col" role="status">'+(note?'<b>'+note+'</b>':'')+
   (u.c?saleEffects(target,next):'')+
-  (scalingPerks[u.t]?row('Run total','+'+money(scalingValue(next,u.t,target))+(['minimalist','specialist'].includes(u.t)?' PT/CR':' PT')):'')+
+  (scalingPerksFor(s)[u.t]?row('Run total','+'+money(scalingValue(next,u.t,target))+(['minimalist','specialist'].includes(u.t)?' PT/CR':' PT')):'')+
   (u.t==='minimalist'&&s.wallet.length>3?small('Paused until you hold three cards or fewer.'):'')+
   (next.points!==s.points?row('Trip balance after',pts(next.points)):'')+
   (next.credits!==s.credits?row('Credits left',cr(next.credits)):'')+
