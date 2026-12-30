@@ -892,6 +892,16 @@ const samples=vm.runInContext(String.raw`(()=>{
  // A free copy keeps its own card through edits, reload and removal.
  assert.deepEqual([...emblemOrder].sort(),[...allNames].sort());
  assert.equal(new Set(allNames.map(emblem)).size,34);
+ assert.doesNotMatch(carouselFace(),/card-print|emblem/);
+ for(const c of allNames){
+  const print=cardPrint(c);
+  assert(print.includes(emblem(c)));
+  assert.match(print,/<svg[^>]*><(path|ellipse|g) /);
+  assert.doesNotMatch(print,/NaN|undefined/);
+  assert(carouselFace(c).includes(print)&&plastic(c,false).includes(print));
+ }
+ assert.equal(new Set(allNames.map(c=>cardPrint(c).replace(emblem(c),''))).size,34);
+ assert(s.wallet.every(c=>walletPocket(preview(s)).includes(cardPrint(c))));
  assert.equal(new Set(perkOrder.map(perkArt)).size,14);
  s=newRun('JOY61',['Trio','Signature','Seasonal']);s.points=16000;goto('shop');input('finish');
  assert.deepEqual(upgrades(s).slice(2).map(u=>u.t),['fake','bogo','spree']);

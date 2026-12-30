@@ -14,6 +14,48 @@ const emblem=c=>badgeArt('emblem',emblemOrder.indexOf(c),7,5);
 const perkArt=t=>badgeArt('perk-art',perkOrder.indexOf(t),4,4);
 const perkName=t=>t==='voucher'?'Gold voucher':perkDefs[t].title;
 const pocketList=x=>[...(x.pocket||[]),...Array(x.voucher||0).fill('voucher')];
+
+// Full-size card faces share a family engraving. Shift its geometry for each
+// design and print the card's existing symbol into the same ink.
+function cardPrint(c){
+ const family=cards[c].family,n=emblemOrder.indexOf(c)%7;
+ const repeat=(count,draw)=>Array.from({length:count},(_,i)=>draw(i)).join('');
+ const lines=d=>'<path d="'+d+'"/>';
+ const band=(count,draw)=>lines(repeat(count,draw));
+ let engraving='';
+ switch(family){
+ case 'Foundation': // Terraced hills
+  engraving=band(31,i=>{
+   const y=i*10-55;
+   return 'M-5 '+y+'C'+(70+n*8)+' '+(y-98+i*3)+' '+(155+n*6)+' '+(y+100-i*2)+' 330 '+(y-46);
+  });
+  break;
+ case 'Cycle': // Interwoven ribbons
+  engraving=band(23,i=>'M-10 '+(i*9-3)+'C94 '+(235-n*12-i*3)+' 182 '+(-95+n*10+i*6)+' 330 '+(80+i*6))+
+   band(13,i=>'M-10 '+(94+i*6)+'Q146 '+(180+n*9-i*9)+' 330 '+(-65+i*10));
+  break;
+ case 'Affinity': // Guilloché rosette
+  engraving=repeat(20,i=>'<ellipse cx="0" cy="0" rx="'+(118+n*5)+'" ry="'+(47+n*3)+'" transform="translate(149 85) rotate('+(i*9+n)+')"/>');
+  break;
+ case 'Solstice': // Solar halo and fine rays
+  engraving='<g transform="translate('+(198+n*6)+' '+(102-n*4)+')">'+
+   repeat(4,i=>'<circle r="'+(51+i*17)+'"/>')+
+   band(72,i=>{
+    const rad=(i*5+n)*Math.PI/180,x=Math.round(300*Math.cos(rad)),y=Math.round(300*Math.sin(rad));
+    const start=(i%3?68:51)/300;
+    return 'M'+Math.round(x*start)+' '+Math.round(y*start)+'L'+x+' '+y;
+   })+'</g>';
+  break;
+ case 'Pinnacle': // Stepped gold facets
+  engraving=band(15,i=>{
+   const x=58+n*12+i*16;
+   return 'M'+(x-210)+' 210L'+x+' 0l210 210';
+  })+band(7,i=>'M'+(159+n*12+i*18)+' -10l-112 112 112 112');
+  break;
+ }
+ return '<span aria-hidden="true" class="card-print"><svg viewBox="0 0 320 200" preserveAspectRatio="none">'+engraving+'</svg>'+emblem(c)+'</span>';
+}
+
 function perkStrip(x){
  if(s.poolVersion<5)return '';
  const active=s.phase==='upgrade'?s.nextPerks:s.phase==='shop'?s.u.active:[];

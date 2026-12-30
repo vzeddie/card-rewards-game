@@ -1,19 +1,31 @@
 .emblem,.perk-art{display:inline-block;flex:none;width:30px;aspect-ratio:1;vertical-align:middle;pointer-events:none;background:url(@@emblems.webp) no-repeat;background-size:700% 500%;filter:drop-shadow(0 1px 1px #13072e52)}
 .perk-art{background-image:url(@@perks.webp);background-size:400% 400%}
-.plastic>.emblem{position:absolute;right:5%;top:6%;width:auto;height:48%;transform:rotate(6deg);filter:drop-shadow(0 4px 2px #120d4638) drop-shadow(0 0 10px #fff4)}
-.orbit-card .plastic>.emblem{height:58%;right:6%;top:6%}
-.card-sheet .plastic>.emblem{height:70%;top:14%;right:4%}
-.card-sheet .plastic{padding-right:78px}
-.pocket-title .emblem{margin-left:auto;width:calc(var(--peek) - 7px);max-width:43px}
 .cardicon .emblem{height:100%;width:auto;z-index:1}
 .tender .cardicon{width:46px;height:31px}
 .quick-card .emblem{width:27px}
-.plastic.face-Foundation{--deep:#064341;--shine:#39da93}
-.plastic.face-Cycle{--deep:#132f80;--shine:#33def4}
-.plastic.face-Affinity{--deep:#591469;--shine:#fa75b7}
-.plastic.face-Solstice{--deep:#892b15;--shine:#ffb631}
-.plastic.face-Pinnacle{--deep:#100f34;--shine:#deb657}
-.plastic:not(.mystery-face){background-image:radial-gradient(ellipse at 94% 12%,var(--shine),transparent 52%),linear-gradient(128deg,var(--color),var(--deep) 80%);text-shadow:0 1px 2px #19133988}
+/* Ink stays behind labels and the chip, even during the carousel foil pass. */
+.plastic.face-Foundation{--deep:#043b38;--shine:#36c996;--foil:#b8ffcf}
+.plastic.face-Cycle{--deep:#102565;--shine:#32bbdf;--foil:#a0f6ff}
+.plastic.face-Affinity{--deep:#50124e;--shine:#ee74ab;--foil:#ffd0e9}
+.plastic.face-Solstice{--deep:#822115;--shine:#ffad33;--foil:#ffeb94}
+.plastic.face-Pinnacle{--deep:#100f29;--shine:#887343;--foil:#ffd889}
+.plastic:not(.mystery-face){
+ background-image:radial-gradient(ellipse at 84% 17%,var(--shine),transparent 58%),linear-gradient(128deg,var(--color),var(--deep) 85%);
+ text-shadow:0 1px 3px #110c3a88
+}
+.card-print,.card-print svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.card-print{z-index:-1;overflow:hidden}
+.card-print svg{stroke:var(--foil);stroke-width:1;fill:none;opacity:.265}
+.card-print .emblem{
+ position:absolute;left:73%;top:46%;transform:translate(-50%,-50%);
+ width:71%;clip-path:inset(1%);filter:grayscale(1);mix-blend-mode:luminosity;opacity:.29
+}
+.plastic:after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(105deg,#1409323d,transparent 58%),linear-gradient(transparent 55%,#100b304a)
+}
+.card-sheet .card-print .emblem,.pocket-face .card-print .emblem{width:42%;left:79%}
+.pocket-face .card-print .emblem{top:37%}
 .perk-strip,.perk-pick,.perk-detail,.perk-note,.pocket-use{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .perk-detail{flex-wrap:nowrap;margin-bottom:10px}
 .perk-strip{margin:10px 0;padding:8px 10px;font-size:14px}
@@ -31,8 +43,5 @@
  .perk-set .shopcard h3{font-size:16px;gap:6px}
  .perk-set .shopcard .perk-art{width:42px}
  .perk-set .shopcard h3 small{font-size:10px;letter-spacing:.5px}
- .starterplastic .plastic>.emblem{position:static;width:28px;height:28px}
- .card-sheet .plastic>.emblem{height:auto;width:18%}
- .card-sheet .plastic{padding-right:20%}
  .pocket-face .pocket-title{gap:7px}
 }
