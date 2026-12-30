@@ -131,7 +131,7 @@ function weeklyOffers(fromCart=false){
    Companion:'First loyalty reward on this card pays ×2.5'+(x.unlocks?.includes('Royale')?' or ×3.5 at Grand Royale':''),
    Seasonal:'5 PT/CR on '+cats[promo.cat]+' · Separate from the weekly bonus',
    Pivot:'Change category once before shopping. Keep the rate and reservation.',
-   Navigator:'Unlock weeks free in Calendar · One free Reserve',
+   Navigator:'Unlock week 3 free · One free Reserve',
    Summit:'6 PT/CR on the first 2,500+ CR purchase, up to 4,000 CR',
    Crown:'Spend 500+ CR on two cards, then 3,000+ CR on Crown for ×1.5',
    Exchange:cards.Exchange.effects[0],

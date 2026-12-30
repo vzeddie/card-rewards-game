@@ -202,8 +202,8 @@ function run(seed,forced,method='hotels'){
   assert.equal(s.points,plan.points);assert.equal(s.credits,plan.credits);
   end(s);
   function unlockWeeks(){
-   if(has(s,'Navigator'))for(const i of [2,3])if(!visible(s,i)){
-    calendarBuy(s,'reveal',i);actions.push('Unlock W'+(i+1));
+   if(has(s,'Navigator')&&!visible(s,2)){
+    calendarBuy(s,'reveal',2);actions.push('Unlock W3');
    }
   }
   unlockWeeks();

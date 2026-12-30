@@ -11,6 +11,8 @@ const window={location:{reload(){}},scrollTo(){},addEventListener(){}};
 const context=vm.createContext({checkPaper,localStorage,document,window,NodeFilter:{},setTimeout(){},clearTimeout(){},assert});
 new vm.Script(code).runInContext(context);
 const samples=vm.runInContext(String.raw`(()=>{
+ // Reproduce pre-rotation saves whose cart tests require specific items together.
+ const fullShelf=(seed,wallet,trip,mode,ids,campaign)=>newRun(seed,wallet,trip,mode,ids,campaign,6);
  const classicRun=(seed,wallet,trip,mode)=>newRun(seed,wallet,trip,mode,classicPool);
  const popup=()=>panel.innerHTML;
  // Follow the Passport and the postcard rotation, including later cycles.
@@ -109,7 +111,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(tripOf(upgradePool({trip:'vacation',vacation:6,phase:'shop'})).goal,460000);
  assert.equal(tripOf(upgradePool({trip:'island',totals:[]})).goal,250000);
  assert(!booked(upgradePool({...previousWin,finishedGoal:300000})));
- const pending=newRun('OLDVIP',['Trio'],'island');
+ const pending=fullShelf('OLDVIP',['Trio'],'island');
  pending.u.vip=true;pending.u.last={card:'Trio',cat:1};pending.u.rail=[1];
  pending.cart=[{id:0,card:'Trio',vip:true}];
  pending.points=8000;pending.log.push({pts:8000,details:[['VIP purchase','×2']]});
@@ -240,7 +242,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('close');assert.deepEqual(s,firstMonth);assert.equal(localStorage.getItem(storage),savedBefore);
  input('new');input('abandon:passport');assert.match(popup(),/draft-carousel/);
  input('select:Trio');input('close');assert.deepEqual(s,firstMonth);assert.equal(localStorage.getItem(storage),savedBefore);
- input('item:4');input('choose:Trio');input('add');input('cart');input('pay');
+ input('item:30');input('choose:Trio');input('add');input('cart');input('pay');
  input('finish');
  const shopHTML=app.innerHTML;
  for(const offer of upgrades(s).filter(o=>o.c))assert(shopHTML.includes(cardTerms(offer.c,s))&&shopHTML.includes(carouselFace(offer.c)));
@@ -275,7 +277,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   assert.equal(s.revealWeek,w);assert(!canReveal(s));assert.equal(upgrades(s).filter(u=>u.c).length,3);
  }
  input('replay');assert.deepEqual(s,firstMonth);
- for(const id of [4,1]){input('item:'+id);input('choose:Trio');input('add')}
+ for(const id of [5,1]){input('item:'+id);input('choose:Trio');input('add')}
  input('cart');input('pay');input('finish');input('reveal');
  const priceBefore=s.points,extra=upgrades(s)[2].c;
  assert(priceBefore>=4000);
@@ -302,7 +304,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  for(const d of s.deals)assert.equal(isSig(d),['Noodle','Byte'].includes(d.shop));
  input('offers');assert(popup().includes('4 PT/CR at Noodle Club & Byte Shop'));input('close');
  input('card:Signature');assert(popup().includes('Noodle Club & Byte Shop'));input('close');
- const meal=s.deals.find(d=>d.shop==='Noodle');
+ const meal=s.deals.find(d=>isSig(d));
  const purchase=preview(s,[{id:meal.id,card:'Signature'}]).rows[0];
  assert.match(rewardLabel(purchase,...purchase.details[0]),/Partner/);
  input('replay');assert.deepEqual(s.signaturePartners,['Noodle','Byte']);
@@ -388,7 +390,7 @@ const samples=vm.runInContext(String.raw`(()=>{
   for(const action of ['offers','help','card:'+c]){
    input(action);assert.doesNotMatch(popup(),offerUI);input('close');
   }
-  input('item:0');input('choose:'+c);assert.doesNotMatch(popup(),offerUI);input('close');
+  input('item:30');input('choose:'+c);assert.doesNotMatch(popup(),offerUI);input('close');
  }
  for(const c of allNames.filter(name=>cards[name].weeklyPT)){
   s=newRun('OFFER',['Trio',c],'cruise','custom',rewardIds);
@@ -465,7 +467,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  {
   const prior=s;
   assert(allItems.every(([id])=>art[id]&&!spr(id).includes('undefined')));
-  s=newRun('PERKS30',['Trio','Companion','Jubilee'],'cruise','custom',rewardIds,true);
+  s=fullShelf('PERKS30',['Trio','Companion','Jubilee'],'cruise','custom',rewardIds,true);
   const plain=shelfPass(findDeal(s,30),preview(s));
   assert.match(plain,/No perks/);assert.doesNotMatch(plain,/data-do/);
   input('loyal:Skyway');assert.match(popup(),/Frequent Flyer/);assert.match(popup(),/flight-weeks/);input('close');
@@ -670,7 +672,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('tab:cal');
  assert.equal((calendar().match(/class="planner-week/g)||[]).length,4);
  assert.match(calendar(),/Mon.*Sun/);assert.match(calendar(),/Week 3.*Hidden.*Week 4.*Hidden/);
- assert.equal((calendar().match(/data-do="buycal:reveal:[23]" disabled/g)||[]).length,2);
+ assert.equal((calendar().match(/data-do="buycal:reveal:[23]" disabled/g)||[]).length,1);
  assert.doesNotMatch(calendar(),/buycal:roll|buycal:bias|buycal:lock:2/);
  const hidden=calendar();s.cal[2].cat=(s.cal[2].cat+1)%5;s.cal[2].rate=4;
  assert.equal(calendar(),hidden);
@@ -704,7 +706,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.credits,funds);
  input('buycal:reveal:2');input('commitcal:reveal:2');input('commitcal:reveal:2');
  assert.equal(s.credits,funds-1500);assert.deepEqual(loadSave(),s);
- assert(!calendar().includes('buycal:reveal:2'));assert(calendar().includes('buycal:reveal:3'));
+ assert(!calendar().includes('buycal:reveal:2'));assert(!calendar().includes('buycal:reveal:3'));
  assert(!upgradeView().includes('Promotion hidden'));assert(cardTag('Seasonal').includes(cats[s.cal[2].cat]));
  assert.equal((calendar().match(/class="promo-secret"/g)||[]).length,1);
  s.pins=[1,4];save();s=loadSave();assert(!('pins' in s));
@@ -717,23 +719,25 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.deepEqual(s.weights,[0,1,0,1,0]);assert.deepEqual(s.cal,frozenWeeks);
  save();assert.deepEqual(loadSave().weights,s.weights);
  s=newRun('PLAN',['Navigator','Signature','Trio']);
- delete s.navigatorUsed;s.points=20000;s.cart=[planned(4,'Signature')];
+ delete s.navigatorUsed;s.points=20000;s.cart=[planned(30,'Signature')];
  s.log.push({kind:'Reserved week 2',week:1,pts:-750,cr:0,fullFee:1000,saved:250,calendar:'lock'},
   {kind:'Rescheduled promotions',week:1,pts:-1500,cr:0});
  save();s=loadSave();assert.equal(s.navigatorUsed,false);
  assert.match(ledger(),/saved 250 pts/);assert.match(ledger(),/saved 500 pts/);
  input('tab:cal');assert.match(app.innerHTML,/Reserve free between weeks/);
  assert.doesNotMatch(calendar(),/buycal:lock|data-do="plan:/);
- assert.equal((calendar().match(/Unlock · FREE/g)||[]).length,2);
+ assert.equal((calendar().match(/Unlock · FREE/g)||[]).length,1);
  const beforeUnlock=copy(s);
- input('buycal:reveal:3');input('buycal:reveal:3');
- assert(!panel.open&&!visible(s,2)&&visible(s,3)&&!s.navigatorUsed);
+ input('buycal:reveal:3');assert.deepEqual(s,beforeUnlock);
+ assert.doesNotMatch(calendar(),/buycal:reveal:3/);
+ input('buycal:reveal:2');input('buycal:reveal:2');
+ assert(!panel.open&&visible(s,2)&&!visible(s,3)&&!s.navigatorUsed);
  assert.equal(s.log.length,beforeUnlock.log.length+1);assert.deepEqual(s.cart,beforeUnlock.cart);
  assert.equal(s.credits,beforeUnlock.credits);assert.equal(s.points,beforeUnlock.points);
- s=loadSave();assert(!visible(s,2)&&visible(s,3));
+ s=loadSave();assert(visible(s,2)&&!visible(s,3));
  input('buycal:reveal:2');assert(!panel.open&&visible(s,2));
  assert.equal((calendar().match(/class="planner-week/g)||[]).length,4);
- assert.equal(influenceTiming(),'Takes effect on reroll.');assert.doesNotMatch(calendar(),/buycal:bias/);
+ assert.match(influenceTiming(),/Hidden weeks redraw now/);assert.doesNotMatch(calendar(),/buycal:bias/);
  input('plan:2');assert(!panel.open);s.cart=[];input('finish');input('tab:cal');
  const untouched=copy(s);
  input('buycal:lock:2');assert.match(popup(),/Reserve free/);assert.doesNotMatch(popup(),/25%/);
@@ -748,6 +752,18 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.log.length,untouched.log.length+1);assert.equal(s.log.filter(r=>r.card).length,0);
  assert.deepEqual(loadSave(),s);assert.equal(s.points,20000);
  assert.match(showWallet(),/Free reservation used/);
+ // The promotion never leaks through the last break or the Seasonal preview.
+ s=newRun('SEALED',['Navigator','Seasonal','Trio']);s.points=25000;
+ for(let i=0;i<2;i++){end(s);advance(s)}
+ end(s);goto('cal');
+ const blind=hiddenViews();s.cal[3].cat=(s.cal[3].cat+1)%5;s.cal[3].rate+=1;
+ assert.deepEqual(hiddenViews(),blind);
+ assert.doesNotMatch(calendar(),/buycal:(reveal|lock):3|data-do="plan:3/);
+ assert.match(calendar(),/Opens in week 4/);
+ for(const action of ['buycal:reveal:3','commitcal:reveal:3','plan:3','setpromo:3:1','buycal:lock:3'])input(action);
+ assert(!panel.open&&!visible(s,3));
+ input('next');assert(visible(s,3));assert(!calendar().includes('promo-secret'));
+ assert(cardTag('Seasonal').includes(cats[s.cal[3].cat]));
  // Locked offers re-evaluate after a same-shop purchase and on reload.
  s=classicRun('PAIR13',['Signature','Trio']);s.points=10000;
  s.bonus.Signature=1;s.bonus.Trio=1;input('finish');
@@ -852,8 +868,8 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.match(rewardArt(partialRow,steps[1]),/extra-slip.*900 PT/);
  // Cross-check playback stages against the scorer, including stacked multipliers.
  let samples=0;
- for(const card of allNames){
-  const t=newRun('EXAMPLE',[card,...familyMembers[cards[card].family].filter(c=>c!==card)].slice(0,5),'cruise','custom',rewardIds);
+ for(const start of [fullShelf,newRun])for(const card of allNames){
+  const t=start('EXAMPLE',[card,...familyMembers[cards[card].family].filter(c=>c!==card)].slice(0,5),'cruise','custom',rewardIds);
   t.credits=100000;t.voucher=40;
   t.u.used=['Signature','Trio'];
   t.bonus[card]=1;t.rank[cards[card].family]=1;
@@ -906,7 +922,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.deepEqual(upgrades(s).slice(2).map(u=>u.t),['fake','bogo','spree']);
  for(const i of [2,3,4]){input('upgrade:'+i);input('buy:'+i)}
  input('next');assert(activePerk(s,'spree'));assert.equal(pocketCount(s),2);
- input('item:0');input('choose:Trio');input('toggle-perk:bogo');input('perk-card:copy:Signature');input('add');
+ input('item:30');input('choose:Trio');input('toggle-perk:bogo');input('perk-card:copy:Signature');input('add');
  assert.deepEqual(s,loadSave());input('cart');assert.doesNotMatch(popup(),/-0 cr/);
  assert.equal(s.cart[1].card,'Signature');assert.equal(preview(s).rows[1].pts,0);
  input('edit:1');input('choose:Seasonal');input('add');assert.equal(s.cart[1].card,'Seasonal');
@@ -914,7 +930,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  s=pair;input('remove:1');assert.equal(s.cart.length,1);assert(!s.cart[0].pair);
  assert.equal(pocketCount(preview(s).next),2);input('close');
  // Two consumables can share one charge. The animation reconstructs both rates.
- s=newRun('DOUBLE',['Summit','Crown','Trio'],'cruise','custom',rewardIds);s.pocket=['fake','dip'];
+ s=fullShelf('DOUBLE',['Summit','Crown','Trio'],'cruise','custom',rewardIds);s.pocket=['fake','dip'];
  findDeal(s,5).price=3200;s.credits=1600;s.u.used=['Crown','Trio'];goto('shop');
  input('item:5');input('toggle-perk:fake');input('choose:Summit');input('toggle-perk:dip');
  input('perk-card:dip:Crown');input('add');
@@ -924,12 +940,12 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('close');
  // Week-end reward requires confirmation before committing a non-promo item.
  s=newRun('WEEKLY',['Trio']);s.u.active=['opportunity'];s.cal[0].cat=0;goto('shop');
- input('item:0');input('choose:Trio');input('add');input('cart');input('pay');input('close');
+ input('item:30');input('choose:Trio');input('add');input('cart');input('pay');input('close');
  const firstPts=s.points;
- input('item:4');input('choose:Trio');input('add');input('cart');input('pay');
+ input('item:31');input('choose:Trio');input('add');input('cart');input('pay');
  assert.match(popup(),/Give up Opportunity/);assert.equal(s.points,firstPts);assert(!s.u.missed);
  input('cart');input('remove:0');input('close');input('finish');assert.equal(s.points,firstPts+Math.round(firstPts/2));
- s=newRun('SUPPLY',['Trio']);s.pocket=['scale','restock'];goto('shop');
+ s=fullShelf('SUPPLY',['Trio']);s.pocket=['scale','restock'];goto('shop');
  input('item:0');input('toggle-perk:scale');input('choose:Trio');input('add');input('cart');input('pay');input('close');
  assert.equal(findDeal(s,0).stock,0);input('perk:restock');input('apply-perk:restock:0');input('use-perk:restock:0');
  assert.equal(findDeal(s,0).stock,findDeal(s,0).initial);assert.equal(pocketCount(s),0);
