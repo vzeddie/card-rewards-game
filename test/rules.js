@@ -900,13 +900,26 @@ check('Starter budget stalls earn normal card points without creating loyalty or
  eq(new Set(allItems.map(([id])=>id)).size,allItems.length);
  const x=newRun('BUDGET',['Scout','Ambassador','Trio'],'cruise','custom',['Ambassador']);
  for(const id of [30,31]){
-  const d=findDeal(x,id);eq(d.stock,1);assert(!loyaltyShops(x).includes(d.shop));
+  const d=findDeal(x,id);eq(d.stock,6);assert(!loyaltyShops(x).includes(d.shop));
   eq(transact(x,line(id,'Scout')).details[0][1],2*d.price);
  }
  eq(x.loyal,{});
  const old=newRun('BUDGET',['Trio'],'cruise','custom',[],true,3);
  assert(!old.deals.some(d=>merchants[d.shop].plain));
  assert(!runShops(old).includes('Deli'));
+});
+check('Budget staples sell out at six, refill each week and keep legacy stock on replay',()=>{
+ const x=newRun('STAPLES'),prior=newRun('STAPLES',x.wallet,'cruise','custom',[],false,5);
+ for(const id of [30,31]){
+  const d=findDeal(x,id),old=findDeal(prior,id);
+  eq(old.stock,1);eq(d.price,old.price);
+  for(let i=0;i<6;i++)play(x,id);
+  eq(d.stock,0);assert.throws(()=>play(x,id),/Unavailable purchase/);
+ }
+ x.pocket=['restock'];usePerk(x,'restock',30);
+ eq(findDeal(x,30).stock,6);eq(findDeal(x,31).stock,0);
+ end(x);advance(x);
+ for(const id of [30,31])eq(findDeal(x,id).stock,6);
 });
 check('Redeeming a prerequisite opens each specialist in future runs only',()=>{
  const x=newRun('UNLOCK',['Trio'],'cruise','custom',['Jetstream','Pixel','Harbor']);x.credits=30000;
