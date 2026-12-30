@@ -1,0 +1,60 @@
+/* A boarding pass with a punched paper edge and a flight path across the fold. */
+#redemption{
+ --funded:0%;width:min(570px,94vw);max-height:94dvh;overflow-x:hidden;overflow-y:auto;
+ border:3px solid var(--ink);background:#fffcf1;box-shadow:0 5px var(--ink),0 24px 80px #11083388;
+ text-align:center;isolation:isolate
+}
+#redemption::backdrop{background:#171234c9;backdrop-filter:blur(6px)}
+.redeem-banner{position:relative;isolation:isolate;overflow:hidden;color:white;text-align:left;background:#25204a}
+#redemption .scene{height:clamp(122px,24dvh,224px);min-height:0;transform-origin:65% 48%}
+.redeem-caption{position:absolute;inset:0;padding:clamp(15px,4vw,30px);display:flex;flex-direction:column;justify-content:flex-end;
+ background:linear-gradient(0deg,#150e3cef,transparent 83%);text-shadow:0 2px 3px #120b38}
+.redeem-caption span,.redeem-score>div{font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.12em}
+.redeem-caption span{color:#ffe174}
+#redeemTrip{font-size:clamp(23px,5.5vw,38px);line-height:1.04;letter-spacing:-.04em;margin-top:5px}
+.redeem-sheet{position:relative;overflow:clip;padding:clamp(18px,3.6dvh,33px) 7% clamp(12px,2.4dvh,22px)}
+.redeem-score{color:#5640ad}
+.redeem-score strong{display:flex;align-items:center;justify-content:center;gap:.16em;font-size:clamp(29px,8.5vw,54px);
+ font-variant-numeric:tabular-nums;line-height:1.22;letter-spacing:-.045em;color:#4b30ab}
+.redeem-score svg{width:.82em;height:.82em}
+#redeemExtras{font-size:14px;color:#4c416c;font-weight:700}
+.redeem-route{position:relative;margin:clamp(18px,3.6dvh,31px) 12px 17px;height:7px;
+ background:repeating-linear-gradient(90deg,#bcb1d9 0 8px,transparent 8px 15px) left center / auto 3px no-repeat}
+.redeem-route:before,.redeem-route:after{content:"";position:absolute;width:21px;height:21px;background:#241c43;top:50%;border-radius:50%;transform:translateY(-50%)}
+.redeem-route:before{left:calc(-8.14% - 25px)}
+.redeem-route:after{right:calc(-8.14% - 25px)}
+#pointsRoute{display:block;width:var(--funded);height:100%;border-radius:12px;background:linear-gradient(90deg,#7252d8,#a574ff)}
+#routePlane{position:absolute;top:50%;left:var(--funded);width:36px;transform:translate(-50%,-50%);line-height:0;filter:drop-shadow(0 2px 0 #2114453b)}
+.redeem-totals{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;color:#554e72;font-weight:700;font-size:clamp(14px,3.4vw,18px)}
+#pointsIn{color:var(--ink);font-size:1.27em;font-variant-numeric:tabular-nums}
+#redeemStatus{margin:clamp(12px,2.8dvh,22px) 0 14px;font-size:16px;font-weight:700;color:#605779}
+#redeemActions{display:grid;gap:8px;justify-items:center;align-content:center;min-height:98px}
+#redeemActions .big{font-size:clamp(17px,4vw,21px);min-height:52px}
+#redeemActions .link{min-height:38px}
+#redemption[data-stage=won] .redeem-score strong,#redemption[data-stage=departing] .redeem-score strong{color:#03634c}
+#redemption[data-stage=lost] .redeem-score strong{color:#992e54}
+.redeem-stamp{position:absolute;right:6%;top:14%;color:#1a2d44;background:#7ff8cd;border:5px double;border-radius:8px;
+ text-transform:uppercase;letter-spacing:.07em;padding:3px 12px;font-size:clamp(20px,5vw,36px);font-weight:900;transform:rotate(-12deg);visibility:hidden}
+#redemption[data-stage=departing] .redeem-stamp{visibility:visible}
+.confetti-clip{position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:3}
+.travel-confetti{position:absolute;z-index:3;pointer-events:none;top:-15px;width:8px;height:16px;border-radius:2px;animation:farewell-rain 1.42s ease-in both}
+@media(prefers-reduced-motion:no-preference){
+ #redemption[open]{animation:ticket-arrive .34s ease-out both}
+ #redemption:is([data-stage=won],[data-stage=lost]) .redeem-score strong{animation:ticket-arrive .31s ease-out both}
+ #redemption[data-stage=departing] .redeem-stamp{animation:ticket-hit .42s both}
+ #redemption[data-stage=departing] .scene{animation:vacation-zoom 1.88s ease-in-out both}
+ #redemption[data-stage=departing] #routePlane{animation:depart-flight .95s .22s ease-in both}
+}
+@keyframes ticket-arrive{from{opacity:0;transform:translateY(16px) scale(.96)}65%{transform:translateY(-3px) scale(1.01)}to{opacity:1;transform:none}}
+@keyframes ticket-hit{from{opacity:0;transform:rotate(-21deg) scale(2.6)}62%{opacity:1;transform:rotate(-12deg) scale(.86)}to{transform:rotate(-12deg) scale(1)}}
+@keyframes vacation-zoom{to{transform:scale(1.22)}}
+@keyframes depart-flight{to{transform:translate(160px,-113px) rotate(-30deg) scale(1.6)}}
+@keyframes farewell-rain{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(-24px,100dvh) rotate(530deg) rotateY(380deg)}}
+@media(max-height:620px){
+ #redemption .scene{height:94px}
+ .redeem-sheet{padding-block:10px}
+ .redeem-score strong{font-size:31px}
+ .redeem-route{margin-block:13px}
+ #redeemStatus{margin-block:8px}
+ #redeemActions{gap:2px;min-height:92px}
+}

@@ -34,9 +34,9 @@ function checkoutSteps(r){
 // Each beat has its own reading time. Long carts may speed up ordinary
 // purchases, but a multiplier always gets its own reveal and hold.
 const fillHold=580,rewardHold=620,ripDuration=520;
-function paymentBeats(r,length,crossing=false){
+function paymentBeats(r,length,crossing=false,finalWeek=false,lastItem=false){
  const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
- const pace=big?1:Math.max(.65,Math.min(1,4/length));
+ const pace=(big?1:Math.max(.65,Math.min(1,4/length)))*(finalWeek?1.2:1);
  // The reader and score share a clock so long carts can speed up together.
  let duration=(big?680:560)*pace,combo=0;
  for(const step of steps){
@@ -46,6 +46,7 @@ function paymentBeats(r,length,crossing=false){
    // Count actual multipliers, independent of the payout and flat bonuses.
    step.combo=++combo;
    step.ms=Math.max(410,Math.round(875*.69**(combo-1)));
+   if(finalWeek)step.ms=Math.round(step.ms*1.2);
    step.strike+=Math.round(step.ms*.30);
    step.shake=Math.min(18,6+4*combo);
   }else{
@@ -56,14 +57,14 @@ function paymentBeats(r,length,crossing=false){
  // Let the final amount settle after a rapid chain.
  if(combo>1)duration+=235;
  // Keep the completed score readable even when long carts speed up.
- duration+=1200;
+ duration+=finalWeek&&lastItem?2250:1200;
  // A fill gets its own short pause. Ordinary progress shares the deposit.
  const progress=r.stamps&&(!r.stamps.spent||r.cashback||r.vip)&&r.note?
   {at:duration,filled:!!(r.cashback||r.vip||r.note.includes('next purchase'))}:null;
  if(progress?.filled)duration+=fillHold;
  // Print the settled amount before tearing. A funded trip gets its stamp first.
  const bankAt=duration,bankEnd=bankAt+(big?535:260*pace);
- const ripAt=bankEnd+(crossing?1540:220);
+ const ripAt=bankEnd+(crossing?1540:220)+(finalWeek&&lastItem?600:0);
  return {steps,big,pace,progress,bankAt,bankEnd,ripAt,end:ripAt+ripDuration};
 }
 function checkoutTrip(cart,practice){
@@ -139,7 +140,7 @@ function playCheckout(cart,finish){
   blip(4,.13);finish();return;
  }
  const rows=cart.rows,trip=checkoutTrip(cart,inGuide);
- const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,trip,hold:null,speed:1};
+ const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,trip,hold:null,speed:1,finalWeek:!inGuide&&cart.next.week===WEEKS};
  settlement.classList.toggle('island',inGuide||cart.next.trip==='resort');
  settlement.innerHTML='<div class="till">'+
   '<div class="checkout-head spread"><div class="grow" id="paying" role="status"></div>'+
@@ -307,7 +308,7 @@ function paperRip(){
 function runSwipe(play){
  if(checkoutPlaying!==play)return;
  const {index,rows,trip}=play,r=rows[index],crossing=index===trip.crossing;
- const timing=paymentBeats(r,rows.length,crossing);
+ const timing=paymentBeats(r,rows.length,crossing,play.finalWeek,index===rows.length-1);
  const {steps,pace,bankAt,bankEnd,ripAt,end,big}=timing;
  const strip=settlement.querySelector('.paystrip'),stage=$('paystage'),number=$('hitValue'),total=$('tally');
  const fill=$('tripFill'),balance=$('tripNow'),starts=trip.start+play.credit;

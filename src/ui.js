@@ -653,13 +653,18 @@ function receipt(x){
  '<div class="ticket col">'+x.rows.map((r,i)=>'<details class="details" style="--i:'+Math.min(i,5)+'" '+(x.rows.length<4?'open':'')+'><summary>'+row(dealName(r)+small(paidCard(r.card)),ptChip('+'+pts(r.pts)))+'</summary>'+breakdown(r)+'</details>').join('')+'</div></div>',
  btn('close','Shop more','big')+btn('end','End week '+s.week,'big mint'));
 }
+function settleWeek(){
+ shopFront=1;end(s);
+ if(s.phase==='done')recordRun();
+}
 function endModal(){
  if(s.cart.length){cartDialog();return}
+ if(s.week===WEEKS)return redemption.open();
  const history=s.log.filter(r=>r.week===s.week),items=history.filter(r=>r.card);
- const last=s.week===4,bonus=weekReward(s),final=s.points+bonus.pts;
+ const bonus=weekReward(s);
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
  (bonus.pts?row('Opportunity','+'+pts(bonus.pts)):'')+(bonus.cr?row('Capitalism','+'+cr(bonus.cr)):'')+
- '<p class="subtle">'+(last?(final>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-final)+' short. Ending this week will close the run.'):'Credits carry over. Stock expires.')+'</p>','finish',last?(final>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
+ '<p class="subtle">Credits carry over. Stock expires.</p>','finish','See upgrades')
 }
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
@@ -815,7 +820,7 @@ function refreshDraft(){
 }
 document.addEventListener('input',e=>{if(e.target.id==='seed')refreshDraft()});
 function newDialog(reset=false,keep=false){
- if(reset)return setupWallet();
+ if(reset)return setupWallet(s.startRoute);
  const {mode,seed,cards:chosen}=draft,custom=mode==='custom';
  const modeSwitch='<div class="draft-modes">'+btn('mode:draft','Wallet draft',custom?'':'mint',!custom)+btn('mode:custom','Custom Mode',custom?'mint':'',custom)+'</div>';
  const settings='<details class="run-settings"'+(custom||!draft.campaign?' open':'')+'><summary>'+
@@ -854,6 +859,7 @@ function commitPayment(payment,pos,origin){
 function input(action){
  quickAdd.dismiss();
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
+ if(redemption.active()){redemption.handle(action);return}
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
  let [k,a,b]=action.split(':'),i=Number(a),acquired;
@@ -1085,7 +1091,8 @@ function input(action){
  case 'finish':{
   if(s.phase!=='shop'||s.cart.length)return;
   const bonus=weekReward(s);
-  shopFront=1;end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();
+  settleWeek();
+  blip(4,.14);goto('shop');dealWeek();
   if(bonus.pts||bonus.cr)say([bonus.pts?'Opportunity +'+pts(bonus.pts):'',bonus.cr?'Capitalism +'+cr(bonus.cr):''].filter(Boolean).join(' · '));
   return;
  }

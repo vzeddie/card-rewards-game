@@ -2076,6 +2076,67 @@ body{background:#181639;--travel-ink:#25224b}
  .card-sheet .plastic{padding-right:20%}
  .pocket-face .pocket-title{gap:7px}
 }
+
+/* A boarding pass with a punched paper edge and a flight path across the fold. */
+#redemption{
+ --funded:0%;width:min(570px,94vw);max-height:94dvh;overflow-x:hidden;overflow-y:auto;
+ border:3px solid var(--ink);background:#fffcf1;box-shadow:0 5px var(--ink),0 24px 80px #11083388;
+ text-align:center;isolation:isolate
+}
+#redemption::backdrop{background:#171234c9;backdrop-filter:blur(6px)}
+.redeem-banner{position:relative;isolation:isolate;overflow:hidden;color:white;text-align:left;background:#25204a}
+#redemption .scene{height:clamp(122px,24dvh,224px);min-height:0;transform-origin:65% 48%}
+.redeem-caption{position:absolute;inset:0;padding:clamp(15px,4vw,30px);display:flex;flex-direction:column;justify-content:flex-end;
+ background:linear-gradient(0deg,#150e3cef,transparent 83%);text-shadow:0 2px 3px #120b38}
+.redeem-caption span,.redeem-score>div{font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.12em}
+.redeem-caption span{color:#ffe174}
+#redeemTrip{font-size:clamp(23px,5.5vw,38px);line-height:1.04;letter-spacing:-.04em;margin-top:5px}
+.redeem-sheet{position:relative;overflow:clip;padding:clamp(18px,3.6dvh,33px) 7% clamp(12px,2.4dvh,22px)}
+.redeem-score{color:#5640ad}
+.redeem-score strong{display:flex;align-items:center;justify-content:center;gap:.16em;font-size:clamp(29px,8.5vw,54px);
+ font-variant-numeric:tabular-nums;line-height:1.22;letter-spacing:-.045em;color:#4b30ab}
+.redeem-score svg{width:.82em;height:.82em}
+#redeemExtras{font-size:14px;color:#4c416c;font-weight:700}
+.redeem-route{position:relative;margin:clamp(18px,3.6dvh,31px) 12px 17px;height:7px;
+ background:repeating-linear-gradient(90deg,#bcb1d9 0 8px,transparent 8px 15px) left center / auto 3px no-repeat}
+.redeem-route:before,.redeem-route:after{content:"";position:absolute;width:21px;height:21px;background:#241c43;top:50%;border-radius:50%;transform:translateY(-50%)}
+.redeem-route:before{left:calc(-8.14% - 25px)}
+.redeem-route:after{right:calc(-8.14% - 25px)}
+#pointsRoute{display:block;width:var(--funded);height:100%;border-radius:12px;background:linear-gradient(90deg,#7252d8,#a574ff)}
+#routePlane{position:absolute;top:50%;left:var(--funded);width:36px;transform:translate(-50%,-50%);line-height:0;filter:drop-shadow(0 2px 0 #2114453b)}
+.redeem-totals{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;color:#554e72;font-weight:700;font-size:clamp(14px,3.4vw,18px)}
+#pointsIn{color:var(--ink);font-size:1.27em;font-variant-numeric:tabular-nums}
+#redeemStatus{margin:clamp(12px,2.8dvh,22px) 0 14px;font-size:16px;font-weight:700;color:#605779}
+#redeemActions{display:grid;gap:8px;justify-items:center;align-content:center;min-height:98px}
+#redeemActions .big{font-size:clamp(17px,4vw,21px);min-height:52px}
+#redeemActions .link{min-height:38px}
+#redemption[data-stage=won] .redeem-score strong,#redemption[data-stage=departing] .redeem-score strong{color:#03634c}
+#redemption[data-stage=lost] .redeem-score strong{color:#992e54}
+.redeem-stamp{position:absolute;right:6%;top:14%;color:#1a2d44;background:#7ff8cd;border:5px double;border-radius:8px;
+ text-transform:uppercase;letter-spacing:.07em;padding:3px 12px;font-size:clamp(20px,5vw,36px);font-weight:900;transform:rotate(-12deg);visibility:hidden}
+#redemption[data-stage=departing] .redeem-stamp{visibility:visible}
+.confetti-clip{position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:3}
+.travel-confetti{position:absolute;z-index:3;pointer-events:none;top:-15px;width:8px;height:16px;border-radius:2px;animation:farewell-rain 1.42s ease-in both}
+@media(prefers-reduced-motion:no-preference){
+ #redemption[open]{animation:ticket-arrive .34s ease-out both}
+ #redemption:is([data-stage=won],[data-stage=lost]) .redeem-score strong{animation:ticket-arrive .31s ease-out both}
+ #redemption[data-stage=departing] .redeem-stamp{animation:ticket-hit .42s both}
+ #redemption[data-stage=departing] .scene{animation:vacation-zoom 1.88s ease-in-out both}
+ #redemption[data-stage=departing] #routePlane{animation:depart-flight .95s .22s ease-in both}
+}
+@keyframes ticket-arrive{from{opacity:0;transform:translateY(16px) scale(.96)}65%{transform:translateY(-3px) scale(1.01)}to{opacity:1;transform:none}}
+@keyframes ticket-hit{from{opacity:0;transform:rotate(-21deg) scale(2.6)}62%{opacity:1;transform:rotate(-12deg) scale(.86)}to{transform:rotate(-12deg) scale(1)}}
+@keyframes vacation-zoom{to{transform:scale(1.22)}}
+@keyframes depart-flight{to{transform:translate(160px,-113px) rotate(-30deg) scale(1.6)}}
+@keyframes farewell-rain{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(-24px,100dvh) rotate(530deg) rotateY(380deg)}}
+@media(max-height:620px){
+ #redemption .scene{height:94px}
+ .redeem-sheet{padding-block:10px}
+ .redeem-score strong{font-size:31px}
+ .redeem-route{margin-block:13px}
+ #redeemStatus{margin-block:8px}
+ #redeemActions{gap:2px;min-height:92px}
+}
 </style>
 <!-- Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 
@@ -2640,6 +2701,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. --></head>
 <div id="app"></div>
 <dialog id="panel" aria-labelledby="dialogtitle"></dialog>
 <dialog id="spotlight" aria-labelledby="tipTitle" aria-describedby="tipBody"></dialog>
+<dialog id="redemption" aria-labelledby="redeemTrip"></dialog>
 <dialog id="settlement" aria-label="Checkout"></dialog>
 <dialog id="build-about" aria-labelledby="about-title">
   <div class="dhead"><h2 id="about-title">About Swipe &amp; Scheme</h2></div>
@@ -4340,13 +4402,18 @@ function receipt(x){
  '<div class="ticket col">'+x.rows.map((r,i)=>'<details class="details" style="--i:'+Math.min(i,5)+'" '+(x.rows.length<4?'open':'')+'><summary>'+row(dealName(r)+small(paidCard(r.card)),ptChip('+'+pts(r.pts)))+'</summary>'+breakdown(r)+'</details>').join('')+'</div></div>',
  btn('close','Shop more','big')+btn('end','End week '+s.week,'big mint'));
 }
+function settleWeek(){
+ shopFront=1;end(s);
+ if(s.phase==='done')recordRun();
+}
 function endModal(){
  if(s.cart.length){cartDialog();return}
+ if(s.week===WEEKS)return redemption.open();
  const history=s.log.filter(r=>r.week===s.week),items=history.filter(r=>r.card);
- const last=s.week===4,bonus=weekReward(s),final=s.points+bonus.pts;
+ const bonus=weekReward(s);
  confirmAction('End week '+s.week+'?',row('Purchases',items.length)+row('Net points this week',pts(history.reduce((a,b)=>a+b.pts,0)))+row('Credits remaining',cr(s.credits))+
  (bonus.pts?row('Opportunity','+'+pts(bonus.pts)):'')+(bonus.cr?row('Capitalism','+'+cr(bonus.cr)):'')+
- '<p class="subtle">'+(last?(final>=tripOf(s).goal?'Book '+tripOf(s).name+' for '+pts(tripOf(s).goal)+'.':pts(tripOf(s).goal-final)+' short. Ending this week will close the run.'):'Credits carry over. Stock expires.')+'</p>','finish',last?(final>=tripOf(s).goal?'Book trip':'Finish run'):'See upgrades')
+ '<p class="subtle">Credits carry over. Stock expires.</p>','finish','See upgrades')
 }
 function upgradeButton(u,i){
  if(u.sold)return '<div class="purchased">'+ic('check')+'Purchased</div>';
@@ -4502,7 +4569,7 @@ function refreshDraft(){
 }
 document.addEventListener('input',e=>{if(e.target.id==='seed')refreshDraft()});
 function newDialog(reset=false,keep=false){
- if(reset)return setupWallet();
+ if(reset)return setupWallet(s.startRoute);
  const {mode,seed,cards:chosen}=draft,custom=mode==='custom';
  const modeSwitch='<div class="draft-modes">'+btn('mode:draft','Wallet draft',custom?'':'mint',!custom)+btn('mode:custom','Custom Mode',custom?'mint':'',custom)+'</div>';
  const settings='<details class="run-settings"'+(custom||!draft.campaign?' open':'')+'><summary>'+
@@ -4541,6 +4608,7 @@ function commitPayment(payment,pos,origin){
 function input(action){
  quickAdd.dismiss();
  if(checkoutPlaying){if(action==='skip-show')endCheckout();return}
+ if(redemption.active()){redemption.handle(action);return}
  if(action==='tip-next'||action==='tip-skip'){stepTip(action==='tip-skip');return}
  if(action==='tips'){toggleTips();return}
  let [k,a,b]=action.split(':'),i=Number(a),acquired;
@@ -4772,7 +4840,8 @@ function input(action){
  case 'finish':{
   if(s.phase!=='shop'||s.cart.length)return;
   const bonus=weekReward(s);
-  shopFront=1;end(s);if(s.phase==='done')recordRun();blip(4,.14);goto('shop');dealWeek();
+  settleWeek();
+  blip(4,.14);goto('shop');dealWeek();
   if(bonus.pts||bonus.cr)say([bonus.pts?'Opportunity +'+pts(bonus.pts):'',bonus.cr?'Capitalism +'+cr(bonus.cr):''].filter(Boolean).join(' · '));
   return;
  }
@@ -6459,9 +6528,9 @@ function checkoutSteps(r){
 // Each beat has its own reading time. Long carts may speed up ordinary
 // purchases, but a multiplier always gets its own reveal and hold.
 const fillHold=580,rewardHold=620,ripDuration=520;
-function paymentBeats(r,length,crossing=false){
+function paymentBeats(r,length,crossing=false,finalWeek=false,lastItem=false){
  const steps=checkoutSteps(r),stack=steps.some(t=>t.factor>1),big=stack||r.pts>=10000;
- const pace=big?1:Math.max(.65,Math.min(1,4/length));
+ const pace=(big?1:Math.max(.65,Math.min(1,4/length)))*(finalWeek?1.2:1);
  // The reader and score share a clock so long carts can speed up together.
  let duration=(big?680:560)*pace,combo=0;
  for(const step of steps){
@@ -6471,6 +6540,7 @@ function paymentBeats(r,length,crossing=false){
    // Count actual multipliers, independent of the payout and flat bonuses.
    step.combo=++combo;
    step.ms=Math.max(410,Math.round(875*.69**(combo-1)));
+   if(finalWeek)step.ms=Math.round(step.ms*1.2);
    step.strike+=Math.round(step.ms*.30);
    step.shake=Math.min(18,6+4*combo);
   }else{
@@ -6481,14 +6551,14 @@ function paymentBeats(r,length,crossing=false){
  // Let the final amount settle after a rapid chain.
  if(combo>1)duration+=235;
  // Keep the completed score readable even when long carts speed up.
- duration+=1200;
+ duration+=finalWeek&&lastItem?2250:1200;
  // A fill gets its own short pause. Ordinary progress shares the deposit.
  const progress=r.stamps&&(!r.stamps.spent||r.cashback||r.vip)&&r.note?
   {at:duration,filled:!!(r.cashback||r.vip||r.note.includes('next purchase'))}:null;
  if(progress?.filled)duration+=fillHold;
  // Print the settled amount before tearing. A funded trip gets its stamp first.
  const bankAt=duration,bankEnd=bankAt+(big?535:260*pace);
- const ripAt=bankEnd+(crossing?1540:220);
+ const ripAt=bankEnd+(crossing?1540:220)+(finalWeek&&lastItem?600:0);
  return {steps,big,pace,progress,bankAt,bankEnd,ripAt,end:ripAt+ripDuration};
 }
 function checkoutTrip(cart,practice){
@@ -6564,7 +6634,7 @@ function playCheckout(cart,finish){
   blip(4,.13);finish();return;
  }
  const rows=cart.rows,trip=checkoutTrip(cart,inGuide);
- const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,trip,hold:null,speed:1};
+ const play=checkoutPlaying={finish,rows,index:0,credit:0,frame:0,trip,hold:null,speed:1,finalWeek:!inGuide&&cart.next.week===WEEKS};
  settlement.classList.toggle('island',inGuide||cart.next.trip==='resort');
  settlement.innerHTML='<div class="till">'+
   '<div class="checkout-head spread"><div class="grow" id="paying" role="status"></div>'+
@@ -6732,7 +6802,7 @@ function paperRip(){
 function runSwipe(play){
  if(checkoutPlaying!==play)return;
  const {index,rows,trip}=play,r=rows[index],crossing=index===trip.crossing;
- const timing=paymentBeats(r,rows.length,crossing);
+ const timing=paymentBeats(r,rows.length,crossing,play.finalWeek,index===rows.length-1);
  const {steps,pace,bankAt,bankEnd,ripAt,end,big}=timing;
  const strip=settlement.querySelector('.paystrip'),stage=$('paystage'),number=$('hitValue'),total=$('tally');
  const fill=$('tripFill'),balance=$('tripNow'),starts=trip.start+play.credit;
@@ -6846,6 +6916,123 @@ function runSwipe(play){
  }
  play.frame=requestAnimationFrame(frame);
 }
+
+// The ticket transfers the final score visually. Committed points remain the
+// source of truth for the ledger, booking, records and the next destination.
+function redemptionAmount(score,progress){
+ const t=Math.max(0,Math.min(1,progress));
+ return score-Math.ceil(score*(1-t)**3);
+}
+const redemption=(()=>{
+ const screen=$('redemption');
+ let phase='',frame=0,timer=0;
+ const active=()=>!!phase;
+ const controls=html=>{
+  $('redeemActions').innerHTML=html;
+  $('redeemActions').querySelector('button')?.focus({preventScroll:true});
+ };
+ function open(){
+  if(inGuide||s.phase!=='shop'||s.week!==WEEKS||s.cart.length||active())return;
+  close();
+  const trip=tripOf(s),bonus=weekReward(s),score=s.points+bonus.pts;
+  phase='ready';
+  screen.className=s.trip==='resort'?'island':'';
+  screen.dataset.stage=phase;
+  screen.innerHTML='<div class="redeem-banner">'+scenery.panel(s,'scene')+
+   '<div class="redeem-caption"><span>Week 4 · Final week</span><h2 id="redeemTrip">'+trip.name+'</h2></div>'+
+   '<div class="redeem-stamp" aria-hidden="true">Booked</div></div>'+
+   '<div class="redeem-sheet">'+
+   '<div class="redeem-score"><div id="redeemLabel">Final score</div><strong>'+star+'<span id="pointsLeft">'+money(score)+'</span> PT</strong></div>'+
+   '<div id="redeemExtras">'+[bonus.pts?'Opportunity +'+pts(bonus.pts):'',bonus.cr?'Capitalism +'+cr(bonus.cr):''].filter(Boolean).join(' · ')+'</div>'+
+   '<div class="redeem-route"><span id="pointsRoute"></span><span id="routePlane" aria-hidden="true">'+
+   '<svg viewBox="0 0 36 32"><path d="M2 5h4l6 7 5-1L11 1h5l11 10c10 0 10 9 0 9L16 31h-5l6-11-5-1-6 7H2l3-11Z" fill="#ffdf70" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span></div>'+
+   '<div class="redeem-totals"><span>Trip fund</span><span><b id="pointsIn">0</b> / '+pts(trip.goal)+'</span></div>'+
+   '<div id="redeemStatus" role="status">Redeeming ends this month.</div>'+
+   '<div id="redeemActions">'+btn('redeem','Redeem','yellow big fit')+btn('back-to-market','Keep shopping','link')+'</div></div>';
+  screen.oncancel=e=>{e.preventDefault();handle('escape')};
+  screen.showModal();screen.scrollTop=0;
+ }
+ function paint(amount){
+  $('pointsLeft').textContent=money(s.points-amount);
+  $('pointsIn').textContent=money(amount);
+  screen.style.setProperty('--funded',Math.min(100,amount/tripOf(s).goal*100)+'%');
+ }
+ function finishCount(){
+  cancelAnimationFrame(frame);
+  paint(s.points);
+  const won=booked(s),diff=Math.abs(s.points-tripOf(s).goal);
+  phase=won?'won':'lost';screen.dataset.stage=phase;
+  $('redeemLabel').textContent='Month complete';
+  screen.querySelector('.redeem-score strong').textContent=won?'Trip funded!':'Goal missed';
+  $('redeemStatus').textContent=diff?money(diff)+(diff===1?' point':' points')+(won?' over goal!':' short.'):'Right on the mark!';
+  controls(won?btn('celebrate','Vacation Time!','yellow big fit'):
+   btn('next-month','Try Again Next Month?','yellow big fit')+btn('results','View results','link'));
+  blip(won?7:1,.21);
+ }
+ function redeem(){
+  // Settle weekly perks and save exactly once, before the first animation frame.
+  phase='counting';screen.dataset.stage=phase;
+  settleWeek();save();
+  $('redeemLabel').textContent='Points left';
+  $('redeemStatus').textContent='Redeeming…';
+  controls(btn('skip-count','Skip','link'));
+  if(!s.points||!canAnimate()){finishCount();return}
+  let start,lastTick=-1;
+  function tick(now){
+   if(phase!=='counting')return;
+   start??=now;
+   const progress=Math.min(1,Math.max(0,(now-start-420)/2900));
+   const amount=redemptionAmount(s.points,progress);
+   paint(amount);
+   const step=Math.floor(16*amount/s.points);
+   if(step!==lastTick){lastTick=step;blip(step/3,.075)}
+   if(progress===1){
+    timer=setTimeout(finishCount,420);
+   }else frame=requestAnimationFrame(tick);
+  }
+  frame=requestAnimationFrame(tick);
+ }
+ function leave(restart=false){
+  cancelAnimationFrame(frame);clearTimeout(timer);
+  phase='';screen.close();screen.innerHTML='';screen.style.removeProperty('--funded');
+  if(s.phase!=='done')return;
+  if(restart){
+   // Replace the run, never the collection, records or previous result.
+   const route=s.campaign?'passport':s.trip;
+   newRewards=[];
+   s={...newRun(freshSeed()),needsWallet:true,startRoute:route};
+   goto('shop');
+  }else goto('done');
+ }
+ function celebrate(){
+  if(!canAnimate()){leave();return}
+  phase='departing';screen.dataset.stage=phase;
+  controls(btn('results','Skip','link'));
+  $('redeemStatus').textContent='Bon voyage!';
+  const confetti=document.createElement('div');
+  confetti.className='confetti-clip';confetti.setAttribute('aria-hidden','true');
+  screen.append(confetti);
+  for(let i=0;i<24;i++){
+   const piece=document.createElement('i');
+   piece.className='travel-confetti';
+   piece.style.cssText='left:'+(i*41%100)+'%;animation-delay:'+(i%6*46)+'ms;background:'+['#ffdb53','#fe8cac','#76efcf','#a88bff','#fff'][i%5];
+   confetti.append(piece);
+  }
+  blip(4,.15);blip(8,.25,.18);
+  timer=setTimeout(()=>leave(),1860);
+ }
+ function handle(action){
+  if(phase==='ready'){
+   if(action==='redeem')redeem();
+   else if(action==='back-to-market'||action==='escape')leave();
+  }else if(phase==='counting'){
+   if(action==='skip-count'||action==='escape'){clearTimeout(timer);finishCount()}
+  }else if(action==='escape'||action==='results')leave();
+  else if(phase==='won'&&action==='celebrate')celebrate();
+  else if(phase==='lost'&&action==='next-month')leave(true);
+ }
+ return {open,active,handle};
+})();
 
 // Tutorial prompts live in the practice save. Replaying a week reopens its lessons.
 const spotlight=$('spotlight');
