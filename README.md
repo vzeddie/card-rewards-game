@@ -250,7 +250,7 @@ To inspect a local revision, copy `dist/index.html` to a separate file and run `
 - Pick a deal and choose one card to see the applicable rate, covered credits, active offers, progress and separate multipliers. The trip meter uses settled points. Pay to discover each payout and inspect the arithmetic in the receipt or ledger.
 - Build the sequence by adding purchases. Edit a payment in place to see which later claims would change. Remove any unpaid occurrence to release its stock, credits and voucher. The other purchases retain their order. Adding a removed deal again puts it last.
 - Navigator unlocks hidden weeks individually for free and lets its holder change one future unreserved category per month. Confirming reserves the week for free and keeps the rate. Stock remains a surprise. Without Navigator a reservation costs 1,000 PT. Influence and rerolls cost 1,500 and 2,000 PT respectively for every wallet.
-- Checkout shows stamp progress and pauses briefly when a reward becomes ready. Trio completion gets a dedicated marker. Skip, Escape or reduced motion lead to the scored receipt. The upgrade reminder lists optional credit costs. The selection appears when the week ends.
+- Checkout shows stamp progress and pauses briefly when a reward becomes ready. Trio completion gets a dedicated marker. Skip, Escape or reduced motion lead to the scored receipt. The upgrade lineup and its prices appear when the week ends.
 
 The purchase scorer, rates, goals, fixed practice inventory and safety thresholds are unchanged. Existing v1 runs keep their cart and settled history. A missing Navigator flag still allows a free change if the card is held and no week is reserved. Replacing it cannot restore a spent choice. The ledger still explains past discounts, without refunds or new charges. The Everyday migration and separate practice replay still apply.
 
@@ -283,7 +283,7 @@ Run `node test/depth.cjs 200 chains` for a separate paired comparison. Both loya
 
 Each group used 375 boosts and 77 raises. The exchange wallet traded 600 times per destination. The script also prints quartiles, Signature extra stamps and Companion redemptions. A calendar change can affect card offers and tie-breaking through display order. The fixed shopping policy rarely adapts to trip objectives. These scripted outcomes leave the wallet gap and World tour strategy open for testing. No balance adjustments were made.
 
-In fresh-player sessions, ask which line will use the reward before checkout and why. Watch for transfer to another merchant, whether the fee reminder supports planning, and whether players want another run. Record seed, starters, discoveries, score and confusion separately. Human sessions and physical touch testing remain open.
+In fresh-player sessions, ask which line will use the reward before checkout and why. Watch for transfer to another merchant, and whether players want another run. Record seed, starters, discoveries, score and confusion separately. Human sessions and physical touch testing remain open.
 
 ## Play experience plan
 

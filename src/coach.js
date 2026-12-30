@@ -147,10 +147,3 @@ function dismissFirstTip(key){
  storeGuide();
  document.querySelector('[data-tip="'+key+'"]')?.remove();
 }
-function feeReminder(cart){
- if(s.week>=4||s.phase!=='shop')return '';
- const x=cart.next,fees=upgrades(x).filter(u=>u.unit==='credits');
- if(!fees.length)return '';
- const what=fees.map(u=>(u.t==='card'?'New card':'Family status (pair required)')+' '+cr(u.fee)).join(' · ');
- return '<div class="fee-note">'+ic('gift')+'<div><b>Between weeks</b><br>'+what+'</div></div>';
-}

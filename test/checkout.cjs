@@ -243,6 +243,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('item:4');input('choose:Trio');input('add');input('cart');input('pay');
  input('finish');
  const shopHTML=app.innerHTML;
+ for(const offer of upgrades(s).filter(o=>o.c))assert(shopHTML.includes(cardTerms(offer.c,s))&&shopHTML.includes(carouselFace(offer.c)));
  assert.match(shopHTML,/Week 1 Complete!.*Choose your upgrades for the next week/);
  assert(shopHTML.includes('Week 2 · '+cats[s.cal[1].cat]+' +'+s.cal[1].rate+' PT/CR'));
  assert.equal(shopHTML.match(/data-do="skip"/g).length,1);
@@ -404,11 +405,10 @@ const samples=vm.runInContext(String.raw`(()=>{
   sellCard(s,c);assert.doesNotMatch(showWallet(),offerUI);
  }
  s=starterSave;input('tab:shop');
- assert.match(feeReminder(preview(s)),/600 cr/);
+ input('tab:gift');assert.equal(tab,'shop');assert.doesNotMatch(app.innerHTML,/shop-carousel|data-upgrade=/);
  input('tab:index');for(const c of names)assert(app.innerHTML.includes(cardTerms(c,undefined,null)));input('index-back');
  input('new');input('abandon:passport');input('mode:custom');for(const c of names)assert(popup().includes(cardTerms(c,undefined,newRun(draft.seed))));input('close');
  for(const c of s.wallet)assert(showWallet().includes(cardSheet(c,s)));
- for(const offer of upgrades(s).filter(o=>o.c))assert(upgradeView().includes(cardTerms(offer.c,s))&&upgradeView().includes(carouselFace(offer.c)));
  input('item:4');noChoice();input('choose:Signature');input('add');
  input('item:5');noChoice();input('choose:Signature');input('add');
  assert.match($('notice').textContent,/Added .*Signature · 2 items · Loyalty ×2/);
@@ -419,6 +419,10 @@ const samples=vm.runInContext(String.raw`(()=>{
  }
  input('offers');assert.match(popup(),/My cards/);assert.doesNotMatch(popup(),offerUI);input('close');
  input('edit:0');noChoice();input('cart');
+ assert.match(app.innerHTML,/Credits left/);
+ for(const html of [app.innerHTML,popup()]){
+  assert.doesNotMatch(html,/fee-note|Between weeks|New card|Family status|data-upgrade=/);
+ }
  assert.doesNotMatch(popup(),/Reordered|from reordering/);
  for(const html of [popup(),app.innerHTML,showWallet(),miniCart(preview(s)),calendar()]){
   assert.doesNotMatch(html,/31,000 pts|Cart so far|Show math|Cart reward|Trip balance after payment/);

@@ -453,7 +453,7 @@ function side(x){
  if(s.phase==='upgrade')return '<aside class="box right">'+walletMini()+'<div class="gutter">'+btn('tab:gift','View upgrades','yellow big fit')+'</div></aside>';
  return '<aside class="box right"><div class="carthead spread"><h2 class="row">'+ic('cart')+'Your cart <span class="count">'+n+'</span></h2>'+exchangeButton('Exchange','link')+'</div>'+
  (n?miniCart(x):'<div class="empty">'+basket+'<h3>Pick a deal to get started</h3></div>')+
- '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+feeReminder(x)+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x)+'</aside>';
+ '<div class="gutter col divider">'+(n?row('Credits left',cr(x.next.credits))+btn('cart','Review cart','yellow big fit'):'')+btn('end','End week '+s.week,'fit '+(n?'':'mint'),!!n)+'</div><div class="stripe"></div>'+walletMini(x)+'</aside>';
 }
 let layout='grid';
 try{const last=localStorage.getItem(storage+'-layout');if(['grid','list'].includes(last))layout=last}catch{}
@@ -635,7 +635,7 @@ function cartDialog(keep=false){
  dialog('Your cart · '+s.cart.length,
  row('<b>'+cr(s.credits)+'</b>',exchangeButton('Exchange points','link'))+
  btn('offers:cart',ic('index')+'Week guide','plain offer-link')+
- (s.cart.length?feeReminder(x)+cartList(x.rows)+
+ (s.cart.length?cartList(x.rows)+
  cartTotals(x):'<div class="empty">'+basket+'<h3>Cart is empty</h3>'+small('Choose a deal from the market.')+'</div>'),
  s.cart.length?btn('close','Keep shopping')+btn('pay','Pay '+cr(x.cost),'big yellow'):btn('tab:shop','Shop deals','yellow big')+btn('end','End week '+s.week),keep);
 }
@@ -766,6 +766,7 @@ function render(top=false){
  if(s.needsWallet){
   app.innerHTML=welcomePage();newDialog(true);return;
  }
+ if(tab==='gift'&&s.phase!=='upgrade')tab='shop';
  if(s.phase==='upgrade'&&tab==='shop')tab='gift';
  if(s.phase==='done'&&tab==='shop')tab='done';
  const projecting=s.cart.length>0&&tab==='shop';
