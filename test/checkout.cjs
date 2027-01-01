@@ -671,8 +671,11 @@ const samples=vm.runInContext(String.raw`(()=>{
  input('close');input('item:0');assert.match(popup(),/Hotels · 5 PT\/CR/);input('close');
  input('tab:cal');
  assert.equal((calendar().match(/class="planner-week/g)||[]).length,4);
- assert.match(calendar(),/Mon.*Sun/);assert.match(calendar(),/Week 3.*Hidden.*Week 4.*Hidden/);
- assert.equal((calendar().match(/data-do="buycal:reveal:[23]" disabled/g)||[]).length,1);
+ assert.match(calendar(),/Mon.*Sun/);assert.match(calendar(),/Week 3.*Hidden.*Week 4/);
+ assert(calendar().includes(cats[s.cal[3].cat]+' · +'+s.cal[3].rate+' PT/CR'));
+ assert.match(calendar(),/data-do="buycal:reveal:2" aria-label/);
+ assert.match(calendar(),/data-do="buycal:lock:3" aria-label/);
+ input('buycal:lock:3');assert.match(popup(),/Reserve week 4/);input('close');
  assert.doesNotMatch(calendar(),/buycal:roll|buycal:bias|buycal:lock:2/);
  const hidden=calendar();s.cal[2].cat=(s.cal[2].cat+1)%5;s.cal[2].rate=4;
  assert.equal(calendar(),hidden);
@@ -680,7 +683,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  s.cart=[];input('finish');input('tab:cal');
  assert.match(calendar(),/buycal:roll/);assert.match(calendar(),/buycal:bias:1/);
  assert.match(calendar(),/Hidden weeks redraw now/);
- assert.equal((calendar().match(/class="promo-secret"/g)||[]).length,2);
+ assert.equal((calendar().match(/class="promo-secret"/g)||[]).length,1);
  assert.doesNotMatch(calendar(),/data-do="buycal:reveal:[23]" disabled/);
  assert.match(calendar(),/20% → 50%/);
  input('buycal:bias:1');
@@ -698,7 +701,6 @@ const samples=vm.runInContext(String.raw`(()=>{
  const hiddenViews=()=>[calendar(),upgradeView(),cardTag('Seasonal'),cardSheet('Seasonal',s)];
  const beforeReveal=hiddenViews();
  s.cal[2].cat=(s.cal[2].cat+1)%5;s.cal[2].rate=2;
- s.cal[3].cat=(s.cal[3].cat+1)%5;s.cal[3].rate=4;
  assert.deepEqual(hiddenViews(),beforeReveal);
  input('tab:cal');assert.match(calendar(),/Reveal week 3 · 1,500 cr/);
  const funds=s.credits;
@@ -708,7 +710,7 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.credits,funds-1500);assert.deepEqual(loadSave(),s);
  assert(!calendar().includes('buycal:reveal:2'));assert(!calendar().includes('buycal:reveal:3'));
  assert(!upgradeView().includes('Promotion hidden'));assert(cardTag('Seasonal').includes(cats[s.cal[2].cat]));
- assert.equal((calendar().match(/class="promo-secret"/g)||[]).length,1);
+ assert(!calendar().includes('promo-secret'));
  s.pins=[1,4];save();s=loadSave();assert(!('pins' in s));
  // Old saves have trip-local weights. Recover the previous ledger exactly once.
  s=newRun('CARRY',['Trio'],'cruise','custom',[],true);s.points=5000;end(s);
@@ -724,21 +726,23 @@ const samples=vm.runInContext(String.raw`(()=>{
   {kind:'Rescheduled promotions',week:1,pts:-1500,cr:0});
  save();s=loadSave();assert.equal(s.navigatorUsed,false);
  assert.match(ledger(),/saved 250 pts/);assert.match(ledger(),/saved 500 pts/);
- input('tab:cal');assert.match(app.innerHTML,/Reserve free between weeks/);
- assert.doesNotMatch(calendar(),/buycal:lock|data-do="plan:/);
+ input('tab:cal');assert.match(app.innerHTML,/1 free reservation/);
+ assert.match(calendar(),/buycal:lock:3/);assert.match(calendar(),/data-do="plan:3"/);
+ assert.doesNotMatch(calendar(),/buycal:lock:2|data-do="plan:2"/);
  assert.equal((calendar().match(/Unlock · FREE/g)||[]).length,1);
  const beforeUnlock=copy(s);
  input('buycal:reveal:3');assert.deepEqual(s,beforeUnlock);
  assert.doesNotMatch(calendar(),/buycal:reveal:3/);
  input('buycal:reveal:2');input('buycal:reveal:2');
- assert(!panel.open&&visible(s,2)&&!visible(s,3)&&!s.navigatorUsed);
+ assert(!panel.open&&visible(s,2)&&visible(s,3)&&!s.navigatorUsed);
  assert.equal(s.log.length,beforeUnlock.log.length+1);assert.deepEqual(s.cart,beforeUnlock.cart);
  assert.equal(s.credits,beforeUnlock.credits);assert.equal(s.points,beforeUnlock.points);
- s=loadSave();assert(visible(s,2)&&!visible(s,3));
+ s=loadSave();assert(visible(s,2)&&visible(s,3));
  input('buycal:reveal:2');assert(!panel.open&&visible(s,2));
  assert.equal((calendar().match(/class="planner-week/g)||[]).length,4);
- assert.match(influenceTiming(),/Hidden weeks redraw now/);assert.doesNotMatch(calendar(),/buycal:bias/);
- input('plan:2');assert(!panel.open);s.cart=[];input('finish');input('tab:cal');
+ assert.match(influenceTiming(),/Takes effect on reroll/);assert.doesNotMatch(calendar(),/buycal:bias/);
+ input('plan:2');assert(panel.open);input('close');assert.deepEqual(s.cart,beforeUnlock.cart);
+ s.cart=[];input('finish');input('tab:cal');
  const untouched=copy(s);
  input('buycal:lock:2');assert.match(popup(),/Reserve free/);assert.doesNotMatch(popup(),/25%/);
  input('close');input('plan:2');
@@ -752,16 +756,16 @@ const samples=vm.runInContext(String.raw`(()=>{
  assert.equal(s.log.length,untouched.log.length+1);assert.equal(s.log.filter(r=>r.card).length,0);
  assert.deepEqual(loadSave(),s);assert.equal(s.points,20000);
  assert.match(showWallet(),/Free reservation used/);
- // The promotion never leaks through the last break or the Seasonal preview.
+ // Week 4 remains visible and reservable through the final break.
  s=newRun('SEALED',['Navigator','Seasonal','Trio']);s.points=25000;
  for(let i=0;i<2;i++){end(s);advance(s)}
  end(s);goto('cal');
- const blind=hiddenViews();s.cal[3].cat=(s.cal[3].cat+1)%5;s.cal[3].rate+=1;
- assert.deepEqual(hiddenViews(),blind);
- assert.doesNotMatch(calendar(),/buycal:(reveal|lock):3|data-do="plan:3/);
- assert.match(calendar(),/Opens in week 4/);
- for(const action of ['buycal:reveal:3','commitcal:reveal:3','plan:3','setpromo:3:1','buycal:lock:3'])input(action);
- assert(!panel.open&&!visible(s,3));
+ assert(visible(s,3));assert.doesNotMatch(calendar(),/buycal:reveal:3|promo-secret/);
+ assert.match(calendar(),/buycal:lock:3/);assert.match(calendar(),/data-do="plan:3"/);
+ assert(cardTag('Seasonal').includes(cats[s.cal[3].cat]));
+ const lastRate=s.cal[3].rate,otherCat=(s.cal[3].cat+1)%5;
+ input('plan:3');input('plan:3:'+otherCat);input('setpromo:3:'+otherCat);
+ assert.equal(reservedWeek(s),3);assert.equal(s.cal[3].cat,otherCat);assert.equal(s.cal[3].rate,lastRate);
  input('next');assert(visible(s,3));assert(!calendar().includes('promo-secret'));
  assert(cardTag('Seasonal').includes(cats[s.cal[3].cat]));
  // Locked offers re-evaluate after a same-shop purchase and on reload.
