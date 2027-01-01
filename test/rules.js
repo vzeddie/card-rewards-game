@@ -40,7 +40,7 @@ check('Navigator, visible and hidden calendar, price and locks',()=>{
  let s=fixture(['Navigator']);s.points=50000;eq(calendarFee(s,'roll'),2000);
  eq(visible(s,2),false);eq(visible(s,3),true);
  calendarBuy(s,'reveal',2);eq(visible(s,2),true);eq(visible(s,3),true);
- assert.throws(()=>calendarBuy(s,'reveal',2));assert.throws(()=>calendarBuy(s,'lock',2));
+ assert.throws(()=>calendarBuy(s,'reveal',2));assert(calendarAllowed(s,'lock',2));
  end(s);calendarBuy(s,'lock',1);assert.throws(()=>calendarBuy(s,'reveal',3));
  eq(visible(s,3),true);eq(s.credits,100000);eq(reservedWeek(s),1);
  let original=copy(s.cal);calendarBuy(s,'bias',1);eq(s.cal.slice(0,3),original.slice(0,3));eq(s.weights,[0,1,0,0,0]);assert.throws(()=>calendarBuy(s,'bias',4));
@@ -140,7 +140,7 @@ check('Paid reveals while shopping preserve the cart and charge only once',()=>{
   assert(!calendarAllowed(s,'reveal',2));assert.throws(()=>calendarBuy(s,'reveal',2));eq(s,before);
   s.credits++;calendarBuy(s,'reveal',2);
   eq(s.credits,cost);eq(s.log.at(-1).cr,-fee);eq(s.cart,before.cart);
-  eq(s.phase,'shop');assert(visible(s,2));assert(!calendarAllowed(s,'lock',2));
+  eq(s.phase,'shop');assert(visible(s,2));assert(calendarAllowed(s,'lock',2));
   assert.throws(()=>calendarBuy(s,'reveal',2));eq(checkout(s).next.credits,0);
  }
 });
@@ -149,7 +149,7 @@ check('Week 4 is public from the start and shares the monthly reservation',()=>{
   const x=newRun('FINAL',[card]);x.points=50000;
   const final=copy(x.cal[3]);
   assert(visible(x,3));assert(!visible(x,2));
-  assert.throws(()=>calendarBuy(x,'lock',3));
+  assert(calendarAllowed(x,'lock',3));
   end(x);calendarBuy(x,'bias',1);eq(x.cal[3],final);
   if(card==='Navigator')navigatorChoose(x,3,(final.cat+1)%5);
   else calendarBuy(x,'lock',3);
@@ -170,12 +170,31 @@ check('weeks open on arrival without payment',()=>{
   if(week<4)advance(s);
  }
 });
-check('one reservation per month, changes only between weeks',()=>{
+check('Shopping reservations use settled points and preserve unpaid items',()=>{
+ for(const mode of ['paid','free','change']){
+  const s=fixture(mode==='paid'?['Trio']:['Trio','Navigator']);
+  s.cart=[line(0)];s.points=mode==='paid'?999:0;
+  calendarBuy(s,'reveal',2);
+  if(mode==='paid'){
+   const before=copy(s);assert.throws(()=>calendarBuy(s,'lock',2));eq(s,before);
+   s.points++;
+  }
+  const cart=copy(s.cart),credits=s.credits,rate=s.cal[2].rate,cat=(s.cal[2].cat+1)%5;
+  if(mode==='change'){navigatorChoose(s,2,cat);eq(s.cal[2].cat,cat)}
+  else calendarBuy(s,'lock',2);
+  eq(s.points,0);eq(s.credits,credits);eq(s.cart,cart);eq(s.phase,'shop');
+  eq(s.cal[2].rate,rate);eq(reservedWeek(s),2);
+  assert.throws(()=>calendarBuy(s,'lock',3));
+  const next=checkout(s).next;end(next);
+  assert.throws(()=>calendarBuy(next,'lock',3));eq(reservedWeek(next),2);
+ }
+});
+check('one reservation per month across shopping and upgrades',()=>{
  for(const mode of ['paid','free','change']){
   const s=newRun('CAL',mode==='paid'?['Trio']:['Navigator']);s.points=30000;
   const reject=fn=>{const before=copy(s);assert.throws(fn);eq(s,before)};
   const reserve=()=>navigatorChoose(s,3,(s.cal[3].cat+1)%5);
-  reject(()=>calendarBuy(s,'lock',1));reject(reserve);
+  reject(()=>calendarBuy(s,'lock',0));reject(()=>calendarBuy(s,'lock',2));
   for(let i=1;i<=3;i++){
    reject(()=>calendarBuy(s,'roll'));reject(()=>calendarBuy(s,'bias',2));
    end(s);
@@ -467,7 +486,7 @@ check('Navigator rejects invalid commands atomically',()=>{
  const fail=(i,cat)=>{
   const before=copy(s);assert.throws(()=>navigatorChoose(s,i,cat));eq(s,before);
  };
- fail(3,(s.cal[3].cat+1)%5);end(s);
+ fail(2,(s.cal[2].cat+1)%5);end(s);
  for(const i of [-1,0,1.5,'1',4,NaN])fail(i,1);
  for(const c of [-1,5,'2',1.5,NaN,s.cal[1].cat])fail(1,c);
  const other=(s.cal[3].cat+1)%5;

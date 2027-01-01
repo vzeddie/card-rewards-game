@@ -541,7 +541,7 @@ function navigatorStatus(x){
  if(x.navigatorUsed)return 'Free reservation used';
  if(reservedWeek(x)>=0)return 'Reservation used';
  if(!has(x,'Navigator'))return 'Requires Navigator in your wallet';
- return x.week===WEEKS?'Final week':x.phase==='upgrade'?'1 free reservation':'Reserve free between weeks';
+ return x.week===WEEKS?'Final week':'1 free reservation';
 }
 function navigatorPicker(i){
  const p=s.cal[i];
@@ -579,8 +579,7 @@ function calendar(){
   '<p>Weekly cap · '+cr(PROMO_CAP)+' across all cards</p>'+
   (reserved<0&&s.week<WEEKS?small('Reserve to keep a promotion through rerolls.'):'')+
   (!visible(s,2)&&s.credits>=calendarFee(s,'reveal')&&!revealFitsCart(s)?small('Adjust your cart to leave enough credits for the reveal.'):'')+
-  pivotAction()+(has(s,'Navigator')||s.navigatorUsed?'<b class="row">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</b>':'')+
-  (!buying&&s.week<WEEKS&&reserved<0&&!has(s,'Navigator')?small('Reserve between weeks.'):'')+'</div>';
+  pivotAction()+(has(s,'Navigator')||s.navigatorUsed?'<b class="row">'+ic('compass')+' Navigator · '+navigatorStatus(s)+'</b>':'')+'</div>';
  return section('Promotion calendar',s.phase==='shop'?btn('tab:shop','Back to market','link'):'')+
   '<div class="plan-layout">'+page+'<div class="col">'+info+(buying?calendarControls():'')+'</div></div>';
 }
@@ -807,7 +806,7 @@ function help(){
  (hasWeeklyOffer(s)?'<p>A ticket marks a <b>weekly card offer</b>. Pay with that card on a matching deal to claim it once.</p>':'')+
  '<h3>Loyalty · Once per vendor each month</h3><p>Most vendors double the next purchase after you fill their stamps or CR goal. Check Wallet for special rewards.</p>'+
  '<h3>Plan as you shop</h3><p>Items pay in the order you add them. Check each row’s effects, then pay to discover the points. Open a receipt or ledger entry for the math. Edit a payment in place or remove any unpaid item. Loyalty and gold vouchers multiply your points after bonuses.</p>'+
- '<h3>Between weeks</h3><p>Run upgrades stack across trips. Reroll unpurchased perks for 250 CR more each time. The price resets next shop.</p><p>You can reveal week 3 while shopping or between weeks. Reserve one visible future promotion per month to protect it from rerolls. Navigator unlocks week 3 free and gives one free reservation. Week 4 is visible from the start.</p></div>',btn('close','Got it','big yellow'))
+ '<h3>Between weeks</h3><p>Run upgrades stack across trips. Reroll unpurchased perks for 250 CR more each time. The price resets next shop.</p><h3>Promotion calendar</h3><p>While shopping or between weeks, you can reveal week 3 and reserve one visible future promotion per month. A reservation protects it from rerolls. Navigator unlocks week 3 free and gives one free reservation. Week 4 is visible from the start.</p></div>',btn('close','Got it','big yellow'))
 }
 function setupWallet(trip='passport',prior){
  const campaign=prior?!!prior.campaign:trip==='passport';

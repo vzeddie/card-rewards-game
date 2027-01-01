@@ -664,10 +664,10 @@ function revealFitsCart(s){
 function calendarAllowed(s,type,i){
  if(s.practice||s.week>=WEEKS)return false;
  const future=Number.isInteger(i)&&i>=s.week&&i<WEEKS;
- if(type==='reveal')return i===2&&future&&!visible(s,i)&&
-  (s.phase==='upgrade'||s.phase==='shop')&&revealFitsCart(s);
- if(s.phase!=='upgrade')return false;
+ if(s.phase!=='shop'&&s.phase!=='upgrade')return false;
+ if(type==='reveal')return i===2&&future&&!visible(s,i)&&revealFitsCart(s);
  if(type==='lock')return future&&visible(s,i)&&reservedWeek(s)<0;
+ if(s.phase!=='upgrade')return false;
  const canRedraw=s.cal.slice(s.week).some(p=>!p.locked);
  if(type==='roll')return canRedraw&&s.u.rerolls<2;
  return type==='bias'&&(canRedraw||!!s.campaign)&&Number.isInteger(i)&&!!cats[i]&&!s.u.influenced;
