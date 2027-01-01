@@ -48,7 +48,7 @@ const cards={
  Seasonal:def('Solstice','5 pts/cr on the weekly promotion','5 PT/CR on the first '+money(SEASON_CAP)+' CR in each week’s promoted category',
   '2 PT/CR otherwise.'),
  Navigator:def('Solstice','Choose a future promo','2 PT/CR',
-  'Unlock week 3 free. Reserve week 2 or 3 free once, with a category change at the same rate.'),
+  'Unlock week 3 free. Reserve one future promotion free, with a category change at the same rate.'),
  Summit:def('Pinnacle','6 pts/cr on a big buy','6 PT/CR on this card’s first 2,500+ CR purchase each week',
   'First 4,000 CR only. 2 PT/CR otherwise.'),
  Crown:def('Pinnacle','×1.5 after two cards','2 PT/CR',
@@ -386,8 +386,8 @@ function holdDeal(s,id){
  s.heldDeal=id;
 }
 const value=s=>(has(s,'Exchange')?2500:1500)*(has(s,'Dividend')?1.4:1);
-// Only week 3 can be opened early. Even an old reveal flag must not expose the finale.
-const visible=(s,i)=>i<2||i<s.week||(i===2&&(!!s.cal[i]?.locked||!!s.revealedPromos?.includes(i)));
+// Only week 3 needs an early reveal.
+const visible=(s,i)=>i<2||i===WEEKS-1||i<s.week||(i===2&&(!!s.cal[i]?.locked||!!s.revealedPromos?.includes(i)));
 // Filter after shuffling so unaffected seeds retain both partners.
 // Keep practice and pre-partner saves on the original pair.
 const classicPartners=['Evergreen','Orchard'];
