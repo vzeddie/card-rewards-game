@@ -654,11 +654,18 @@ function calendarFee(s,type){
 }
 // A reservation stays on the calendar after its week closes.
 const reservedWeek=s=>s.cal.findIndex(p=>p.locked);
+// A paid reveal must leave every unpaid line playable in checkout order.
+function revealFitsCart(s){
+ const fee=calendarFee(s,'reveal');
+ if(!fee||!s.cart.length)return true;
+ try{preview({...s,credits:s.credits-fee});return true}
+ catch(e){if(e.message==='Unavailable purchase')return false;throw e}
+}
 function calendarAllowed(s,type,i){
  if(s.practice||s.week>=WEEKS)return false;
  const future=Number.isInteger(i)&&i>=s.week&&i<WEEKS;
  if(type==='reveal')return i===2&&future&&!visible(s,i)&&
-  (s.phase==='upgrade'||(s.phase==='shop'&&has(s,'Navigator')));
+  (s.phase==='upgrade'||s.phase==='shop')&&revealFitsCart(s);
  if(s.phase!=='upgrade')return false;
  if(type==='lock')return future&&visible(s,i)&&reservedWeek(s)<0;
  const canRedraw=s.cal.slice(s.week).some(p=>!p.locked);

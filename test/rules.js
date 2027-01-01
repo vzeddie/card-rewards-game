@@ -114,7 +114,7 @@ check('Only week 3 can be revealed early, costs credits and resets at the next s
   const fee=500*Math.min(index+1,5);
   const reject=(type,i)=>{const old=copy(s);assert.throws(()=>calendarBuy(s,type,i));eq(s,old)};
   eq(s.cal.map((p,i)=>visible(s,i)),[true,true,false,true]);
-  reject('reveal',2);reject('lock',1);end(s);
+  assert(calendarAllowed(s,'reveal',2));reject('lock',1);end(s);
   eq(calendarFee(s,'reveal'),fee);
   for(const i of [-1,0,1,2.5,'2',4,NaN])reject('reveal',i);
   reject('lock',3);s.credits=fee-1;reject('reveal',2);
@@ -130,6 +130,19 @@ check('Only week 3 can be revealed early, costs credits and resets at the next s
  end(s);calendarBuy(s,'reveal',2);
  s.phase='done';s.points=TARGET;
  eq(visible(continuePassport(s),2),false);
+});
+check('Paid reveals while shopping preserve the cart and charge only once',()=>{
+ for(const week of [1,2]){
+  const s=fixture(['Trio']);s.week=week;s.cart=[line(0)];
+  const fee=calendarFee(s,'reveal'),cost=s.deals.find(d=>d.id===0).price;
+  s.credits=cost+fee-1;
+  const before=copy(s);
+  assert(!calendarAllowed(s,'reveal',2));assert.throws(()=>calendarBuy(s,'reveal',2));eq(s,before);
+  s.credits++;calendarBuy(s,'reveal',2);
+  eq(s.credits,cost);eq(s.log.at(-1).cr,-fee);eq(s.cart,before.cart);
+  eq(s.phase,'shop');assert(visible(s,2));assert(!calendarAllowed(s,'lock',2));
+  assert.throws(()=>calendarBuy(s,'reveal',2));eq(checkout(s).next.credits,0);
+ }
 });
 check('Week 4 is public from the start and shares the monthly reservation',()=>{
  for(const card of ['Trio','Navigator']){
